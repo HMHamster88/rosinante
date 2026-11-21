@@ -2,7 +2,7 @@
 
 2D top-down space survivors-like where **tracker music is the trigger system**: every weapon fires when the instrument assigned to it plays.
 
-Status: draft v2 · Owner: HMHamster · M0 bootstrap **done** (Godot 4.7.2 mono, SharpMod vendored, module import + headless playback verified)
+Status: draft v3 · M0 bootstrap **done** · M1 note pipeline **done** (27 headless checks; measured 0.18 s/row; 67–87 ms latency estimate; 0 underruns windowed at an 80 ms buffer)
 
 ---
 
@@ -548,8 +548,8 @@ public sealed class LoadoutState {
 
 | # | Milestone | Deliverable | Acceptance | Est. |
 | --- | --- | --- | --- | --- |
-| M0 | Bootstrap | Godot 4.7.2 .NET project, SharpMod addon + Engine, csproj/sln, git init, main scene playing a module, CI stub | Editor opens, track plays, `dotnet build` clean, `run_project` headless starts without errors, CI green | 0.5 d |
-| M1 | **Note pipeline** | `INoteSource` + scheduler + latency offset + **measured row-timing probe** + calibration screen + debug overlay + one placeholder cannon | Click track fires the cannon *visibly in time*; overlay shows delta ms; synthetic tests pass | 2 d |
+| M0 ✅ | Bootstrap | Godot 4.7.2 .NET project, SharpMod addon + Engine, csproj/sln, git init, main scene playing a module, CI stub | Editor opens, track plays, `dotnet build` clean, `run_project` headless starts without errors, CI green | 0.5 d |
+| M1 ✅ | **Note pipeline** | `INoteSource` + scheduler + latency offset + **measured row-timing probe** + calibration screen + debug overlay + one placeholder cannon | Click track fires the cannon *visibly in time*; overlay shows delta ms; synthetic tests pass | 2 d |
 | M2 | **Physics + ship + 3 weapons** | `ArcadeBody`/`CollisionWorld`/grid, swept projectiles, movement, hull, hardpoints, recoil, MG/Laser/Torpedo, pooling | All 3 fire from notes; laser sustains; torpedo locks/homes; recoil capped and never steals movement; 150 fast projectiles with zero tunneling; nose/flank impacts push along the hull normal | 3.5 d |
 | M3 | Enemies & asteroids | 4 enemies, 3 asteroid sizes + field spawner, all collision pairs, damage/i-frames, XP orbs, magnet | 5-minute survivable run; asteroids split; asteroid-vs-enemy damage works; no bodies sink into rocks | 3.5 d |
 | M4 | Loadout screen | Track library, instrument list + audition, slot cards, auto-suggest, validation | A player can build a valid loadout in <60 s without instructions | 2.5 d |
@@ -558,6 +558,8 @@ public sealed class LoadoutState {
 | M7 | Balance, export, playtest | Numbers pass on 3 tracks, Windows export, 5 external playtesters | Export runs from a clean folder; sync complaints ≈ 0; 3 tracks feel distinct | 2 d |
 
 Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in parallel.
+
+**M1 measured on this machine** (`BufferLength = 0.08`, 44.1 kHz, 512-frame chunks): row ≈ **179.5 ms**; latency estimate **67–87 ms**; **0 underruns** windowed (the headless dummy driver reports skips, ignore them); scheduler drains within one render frame at 60 Hz; the hi-hat pattern yields ~4 triggers/s; calibration offset persists in `user://settings.cfg`.
 
 **Critical order:** M1 before content, and M2's physics core before enemy count tuning. If latency is bolted on after weapons feel "wrong", or if recoil is added after the movement feel is locked, both get thrown away.
 

@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+env:
+  GODOT_VERSION: 4.7.2
+
 jobs:
   build:
     runs-on: windows-latest
@@ -30,5 +33,25 @@ jobs:
       - name: Build
         run: dotnet build Rosinante.sln -c Debug
 
-      # The Godot headless smoke run lands here once the M1 harness exists
-      # (needs Godot 4.7.2 mono downloaded in CI).
+      - name: Install Godot
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "godot.zip"
+          $url = "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION-stable/Godot_v$env:GODOT_VERSION-stable_mono_win64.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $env:RUNNER_TEMP -Force
+          $exe = Get-ChildItem $env:RUNNER_TEMP -Filter "*_console.exe" -Recurse |
+            Where-Object { $_.Name -like "Godot_v$env:GODOT_VERSION*" } |
+            Select-Object -First 1
+          if (-not $exe) { throw "Godot console executable not found after extraction" }
+          $exe.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          Write-Host "using $($exe.FullName)"
+
+      - name: Import project
+        run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --import --path .
+
+      - name: M1 pipeline smoke test
+        run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/tests/M1Smoke.tscn
+
+      - name: Playground headless run
+        run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . -- --autoquit=6
