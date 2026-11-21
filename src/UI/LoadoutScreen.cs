@@ -23,6 +23,7 @@ public partial class LoadoutScreen : Control
     private static readonly Color SlotBColor = new("ffb86b");
     private static readonly Color UnassignedAccent = new("4a6182");
     private static readonly Color RowTextColor = new("dbe7f5");
+    private static readonly Color CardBase = new("0d1524");
 
     private sealed class SlotCard
     {
@@ -36,10 +37,9 @@ public partial class LoadoutScreen : Control
         public bool Unlocked;
 
         public PanelContainer? Panel;
-        public StyleBoxFlat? BaseStyle;
-        public StyleBoxFlat? HighlightStyle;
+        public StyleBoxFlat? Style;
+        public Color Accent = SlotAColor;
         public float Flash;
-        public bool Lit;
     }
 
     private sealed class InstrumentInfo
@@ -269,34 +269,21 @@ public partial class LoadoutScreen : Control
         };
 
         bool unlocked = index < UnlockedSlots;
-        Color accent = index == 1 ? SlotBColor : SlotAColor;
+        Color accent = unlocked ? (index == 1 ? SlotBColor : SlotAColor) : UnassignedAccent;
 
         var style = new StyleBoxFlat
         {
-            BgColor = unlocked ? new Color("121a2a") : new Color("0b0f18"),
-            BorderColor = unlocked ? new Color("1f3350") : new Color("141c2a"),
-            BorderWidthBottom = 1,
+            BgColor = CardBase.Lerp(accent, 0.10f),
+            BorderColor = new Color(accent, 0.35f),
+            BorderWidthLeft = 4,
             BorderWidthTop = 1,
-            BorderWidthLeft = 1,
+            BorderWidthBottom = 1,
             BorderWidthRight = 1,
-            CornerRadiusTopLeft = 6,
-            CornerRadiusTopRight = 6,
-            CornerRadiusBottomLeft = 6,
-            CornerRadiusBottomRight = 6,
-        };
-
-        var highlight = new StyleBoxFlat
-        {
-            BgColor = accent.Darkened(0.78f),
-            BorderColor = accent,
-            BorderWidthBottom = 2,
-            BorderWidthTop = 2,
-            BorderWidthLeft = 2,
-            BorderWidthRight = 2,
-            CornerRadiusTopLeft = 6,
-            CornerRadiusTopRight = 6,
-            CornerRadiusBottomLeft = 6,
-            CornerRadiusBottomRight = 6,
+            ContentMarginLeft = 8,
+            CornerRadiusTopLeft = 8,
+            CornerRadiusTopRight = 8,
+            CornerRadiusBottomLeft = 8,
+            CornerRadiusBottomRight = 8,
         };
 
         panel.AddThemeStyleboxOverride("panel", style);
@@ -317,8 +304,8 @@ public partial class LoadoutScreen : Control
                 InstrumentPicker = new OptionButton(),
                 Unlocked = false,
                 Panel = panel,
-                BaseStyle = style,
-                HighlightStyle = highlight,
+                Style = style,
+                Accent = accent,
             });
             return;
         }
@@ -343,8 +330,8 @@ public partial class LoadoutScreen : Control
             InstrumentPicker = instrumentPicker,
             Unlocked = true,
             Panel = panel,
-            BaseStyle = style,
-            HighlightStyle = highlight,
+            Style = style,
+            Accent = accent,
         };
 
         weaponPicker.ItemSelected += selected =>
@@ -701,13 +688,15 @@ public partial class LoadoutScreen : Control
 
     private static void ApplySlotHighlight(SlotCard card)
     {
-        if (card.Panel is null || card.BaseStyle is null || card.HighlightStyle is null) return;
+        if (card.Style is null) return;
 
-        bool lit = card.Flash > 0.05f;
-        if (lit == card.Lit) return;
+        float flash = Mathf.Clamp(card.Flash, 0f, 1f);
 
-        card.Lit = lit;
-        card.Panel.AddThemeStyleboxOverride("panel", lit ? card.HighlightStyle : card.BaseStyle);
+        Color baseBackground = CardBase.Lerp(card.Accent, 0.10f);
+        Color flashBackground = CardBase.Lerp(card.Accent.Lerp(Colors.White, 0.20f), 0.55f);
+
+        card.Style.BgColor = baseBackground.Lerp(flashBackground, flash);
+        card.Style.BorderColor = new Color(card.Accent, Mathf.Lerp(0.35f, 1f, flash));
     }
 
     // ---------------------------------------------------------------- loadout
