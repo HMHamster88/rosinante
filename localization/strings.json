@@ -52,6 +52,8 @@
     "hud.hull": "HULL {0}/{1}",
     "hud.enemies": "enemies",
     "hud.intensity": "intensity",
+    "hud.levelup": "LEVEL UP",
+    "hud.levelupCount": "LEVEL UP ×{0}",
 
     "pause.title": "PAUSED",
     "pause.resume": "Resume",
@@ -140,6 +142,8 @@
     "hud.hull": "КОРПУС {0}/{1}",
     "hud.enemies": "враги",
     "hud.intensity": "интенсивность",
+    "hud.levelup": "НОВЫЙ УРОВЕНЬ",
+    "hud.levelupCount": "НОВЫЙ УРОВЕНЬ ×{0}",
 
     "pause.title": "ПАУЗА",
     "pause.resume": "Продолжить",

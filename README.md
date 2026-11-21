@@ -55,9 +55,11 @@ Provenance and licensing notes are in [THIRD_PARTY.md](THIRD_PARTY.md).
   when the music is quiet.
 - **Spawn rate** follows measured note density; quiet sections breathe, dense
   ones escalate.
-- **XP orbs** drop from kills and are pulled in by a magnet. Level-ups freeze the
-  sim and offer three cards: weapon tiers or ship upgrades. Levels 5 and 12 offer
-  a new hardpoint instead (choose its weapon; it binds to a free instrument).
+- **XP orbs** drop from kills and are pulled in by a magnet. A level-up queues a
+  **LEVEL UP [E]** button in the HUD; play continues until you click it or press
+  **E/Space**, which pauses the music and opens three cards: weapon tiers or ship
+  upgrades. Levels 5 and 12 offer a new hardpoint instead (choose its weapon; it
+  binds to a free instrument).
 - The arena edge is a soft force field with a hard reflective limit.
 - **Death** ends the run with stats; retry, change loadout or quit.
 
@@ -67,6 +69,7 @@ Provenance and licensing notes are in [THIRD_PARTY.md](THIRD_PARTY.md).
 | A / D | rotate the hull |
 | RMB (hold) | manual weapon aim at cursor (the turret tracks independently otherwise) |
 | 1 / 2 / 3 | loadout preset; during a level-up, pick that card |
+| **E / Space** | open a pending level-up (pauses the music) |
 | C | calibration mode (flash on each shot; ←/→ offset ±5 ms, saved) |
 | V | toggle hitbox debug drawing |
 | F3 | debug overlay |

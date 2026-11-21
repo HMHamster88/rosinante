@@ -161,6 +161,7 @@ public partial class Playground : Node2D
 
         _hud = new Hud { Name = "Hud" };
         AddChild(_hud);
+        _hud.LevelUpPressed += TryOpenLevelUp;
 
         _overlay = new DebugOverlay { Name = "DebugOverlay" };
         AddChild(_overlay);
@@ -289,6 +290,9 @@ public partial class Playground : Node2D
             PrintStats();
         }
 
+        if (_autoPick && _state == RunState.Running && _pendingLevelUps > 0)
+            TryOpenLevelUp();
+
         if (_autoPick && _state == RunState.LevelUp)
         {
             _autoPickTimer += delta;
@@ -334,6 +338,10 @@ public partial class Playground : Node2D
                 break;
             case Key.V:
                 _view.DebugShapes = !_view.DebugShapes;
+                break;
+            case Key.E:
+            case Key.Space:
+                TryOpenLevelUp();
                 break;
             case Key.Key1:
                 HandleNumberKey(0);
@@ -527,16 +535,19 @@ public partial class Playground : Node2D
         int levels = _progress.AddXp(Math.Max(1, value * _xpMultiplier));
         if (levels <= 0) return;
 
+        // Do not interrupt the run: the player opens the card screen when ready.
         _pendingLevelUps += levels;
-        BeginLevelUp();
+        UpdateHud();
     }
 
-    private void BeginLevelUp()
+    private void TryOpenLevelUp()
     {
-        if (_state != RunState.Running) return;
+        if (_state != RunState.Running || _pendingLevelUps <= 0) return;
 
         _state = RunState.LevelUp;
+        _player.PauseSong();
         _scheduler.Flush();
+        UpdateHud();
         ShowNextLevelUp();
     }
 
@@ -617,6 +628,7 @@ public partial class Playground : Node2D
 
         _state = RunState.Running;
         _modal.HideModal();
+        _player.ResumeSong();
         _scheduler.Flush();
         UpdateHud();
     }
@@ -629,6 +641,7 @@ public partial class Playground : Node2D
 
         _state = RunState.Paused;
         _player.PauseSong();
+        UpdateHud();
         _modal.ShowModal(Loc.T("pause.title"),
             Loc.T("pause.subtitle", FormatTime(_runTime), _progress.Level),
             (Loc.T("pause.resume"), ResumeGame),
@@ -645,6 +658,7 @@ public partial class Playground : Node2D
         _modal.HideModal();
         _player.ResumeSong();
         _scheduler.Flush();
+        UpdateHud();
     }
 
     private void EndRun()
@@ -654,6 +668,7 @@ public partial class Playground : Node2D
         _state = RunState.Dead;
         _player.StopSong();
         _scheduler.Flush();
+        UpdateHud();
 
         _modal.ShowModal(Loc.T("end.title"),
             Loc.T("end.stats", FormatTime(_runTime), _director.Kills, _progress.Level, _pickups.Collected),
@@ -867,6 +882,8 @@ public partial class Playground : Node2D
             _slots,
             (float)_clock.Intensity01,
             _director.Enemies.Count);
+
+        _hud.SetLevelUpPrompt(_state == RunState.Running && _pendingLevelUps > 0, _pendingLevelUps);
     }
 
     private void PrintStats()
@@ -874,7 +891,7 @@ public partial class Playground : Node2D
         if (!OS.IsDebugBuild()) return;
 
         GD.Print($"[M5 {_runtime,5:F1}s] state {_state}  run {FormatTime(_runTime)}  " +
-                 $"lvl {_progress.Level} ({_progress.Xp}/{_progress.XpToNext})  " +
+                 $"lvl {_progress.Level} ({_progress.Xp}/{_progress.XpToNext})  pending {_pendingLevelUps}  " +
                  $"enemies {_director.Enemies.Count}  rocks {_field.Asteroids.Count}  " +
                  $"kills {_director.Kills}  orbs {_pickups.ActiveCount}/{_pickups.Collected}  " +
                  $"hp {_ship.Body.Hp:F0}  slots {_slots.Count}  bolts {_projectiles.ActiveBolts}  " +
@@ -897,9 +914,9 @@ public partial class Playground : Node2D
         };
 
         var text = new StringBuilder(1200);
-        text.AppendLine("M5 · F3 overlay · C calibrate · V hitboxes · 1-3 loadout/card · RMB aim · R restart · Esc pause");
+        text.AppendLine("M5 · F3 overlay · C calibrate · V hitboxes · E level-up · 1-3 loadout/card · RMB aim · R restart · Esc pause");
         text.AppendLine($"State {state}  run {FormatTime(_runTime)}  level {_progress.Level} " +
-                        $"({_progress.Xp}/{_progress.XpToNext} xp)  magnet {_progress.MagnetRadius:F0}  " +
+                        $"({_progress.Xp}/{_progress.XpToNext} xp)  pending {_pendingLevelUps}  magnet {_progress.MagnetRadius:F0}  " +
                         $"hardpoints {_slots.Count}/{_progress.SlotsUnlocked}");
         text.AppendLine($"Track: {_player.Song?.ModuleTitle} [{_player.Song?.Format}]  " +
                         $"row {_player.CurrentRow}/63  row ≈ {_clock.RowSeconds * 1000.0:F0} ms  " +

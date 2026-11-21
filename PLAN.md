@@ -377,7 +377,7 @@ Lightweight AI: `Approach / Attack / Die`, no behaviour trees.
 ## 10. Progression
 
 - **XP → level**, curve `xpToNext = 8 + 4*level + 0.6*level²`.
-- **Level-up:** pause, 3 cards from a weighted pool: weapon upgrades (per owned weapon), ship upgrades (+HP, +speed, +magnet, +i-frames, −recoil), and at level 5/12 the **slot unlock** card (guaranteed, not random).
+- **Level-up:** XP thresholds queue level-ups behind a HUD button instead of interrupting play; pressing **E/Space** or clicking it pauses the music and the sim, then shows 3 cards drawn from a weighted pool (weapon upgrades per owned weapon, ship upgrades), with slot 3/4 unlock cards at levels 5 and 12. Multiple queued levels are resolved back-to-back, and the music resumes after the last pick.
 - **Reroll:** 1 free reroll per run.
 - **No meta-progression in the slice.** Keep `SaveStore` schema ready for it.
 - **Death:** 3 s slow-mo explosion, HUD freeze, Results screen with "Music did X% of your damage" — reinforces the pillar.
