@@ -31,11 +31,9 @@ public static class SongLength
         double seconds = 0;
         int ticks = 0;
 
-        while (order >= 0 && order < module.OrderList.Count)
+        while (ResolveOrder(module, ref order, out int pattern))
         {
-            int pattern = module.OrderList[order];
-            if (pattern < 0 || pattern >= module.Patterns.Count)
-                break;
+            nextOrder = order + 1;
 
             int jumpOrder = -1;
             int jumpRow = 0;
@@ -111,7 +109,6 @@ public static class SongLength
                     break; // first pass ends at the loop point
                 order = jumpOrder;
                 row = jumpRow;
-                nextOrder = order + 1;
             }
             else
             {
@@ -120,12 +117,32 @@ public static class SongLength
                 {
                     order = nextOrder;
                     row = 0;
-                    nextOrder = order + 1;
                 }
             }
         }
 
         return seconds;
+    }
+
+    private static bool ResolveOrder(TrackerModule module, ref int order, out int pattern)
+    {
+        while (order >= 0 && order < module.OrderList.Count)
+        {
+            pattern = module.OrderList[order];
+            if (pattern == 0xFE)
+            {
+                order++;
+                continue;
+            }
+
+            if (pattern >= module.Patterns.Count)
+                break;
+
+            return true;
+        }
+
+        pattern = 0;
+        return false;
     }
 
     private static void ApplyModExtended(

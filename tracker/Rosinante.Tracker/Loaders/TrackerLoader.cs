@@ -18,8 +18,8 @@ public static class TrackerLoader
         if (data.Length >= XMMagic.Length && data[..XMMagic.Length].SequenceEqual(XMMagic))
             throw new UnsupportedModuleException("XM support lands in milestone M5");
 
-        if (data.Length >= 0x30 && data.Slice(0x2C, 4).SequenceEqual(S3MMagic))
-            throw new UnsupportedModuleException("S3M support lands in milestone M4");
+        if (S3MLoader.LooksLikeS3M(data))
+            return S3MLoader.Load(data);
 
         if (ModLoader.LooksLikeMod(data))
             return ModLoader.Load(data);
@@ -31,7 +31,7 @@ public static class TrackerLoader
     public static string DetectFormat(ReadOnlySpan<byte> data)
     {
         if (data.Length >= XMMagic.Length && data[..XMMagic.Length].SequenceEqual(XMMagic)) return "XM";
-        if (data.Length >= 0x30 && data.Slice(0x2C, 4).SequenceEqual(S3MMagic)) return "S3M";
+        if (S3MLoader.LooksLikeS3M(data)) return "S3M";
         if (ModLoader.LooksLikeMod(data)) return "MOD";
         return "unknown";
     }

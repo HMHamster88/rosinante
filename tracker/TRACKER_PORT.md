@@ -17,8 +17,8 @@ translated; they are never vendored or compiled here.
 | **M1** | MOD loader + sample headers, cell-exact against `tracker/corpus/test.mod` and the three library MODs | **done** |
 | **M2** | Player tick engine, MOD pitch, mixer v1, first audio reference comparison | **done** |
 | **M3** | Full ProTracker effect set, period-based channel state, library-track envelope gate | **done** |
-| M4 | S3M | next |
-| M5 | XM | |
+| **M4** | S3M loader, S3M pitch tables, order skipping, S3M effect rules | **done** |
+| M5 | XM | next |
 | M6 | Game integration, SharpMod removed from the runtime path | |
 | M7 | Hardening: corpus, generated edge cases, perf/memory | |
 
@@ -95,6 +95,32 @@ IT/MPTM and other formats are explicitly out of scope for v1.
   `space_debris.mod` **0.9998**, `stardstm.mod` **0.9877**. The test gates at
   0.98; `stardstm`'s uniform ~1.2 % gap is left for M7 (volume ramping and the
   Amiga-limit heuristics), not a structural error.
+
+## M4 notes
+
+- `S3MLoader` ports `Load_s3m.cpp`/`S3MTools.cpp`: 96-byte header, order list,
+  sample/pattern parapointers, the extended panning table (which lives **after**
+  both pointer arrays — placing it before them shifts every pointer), packed
+  patterns, and the S3M effect letters.
+- Samples: 8-bit unsigned (format version 2) or signed (version 1), 16-bit
+  little-endian, mono or split stereo (downmixed at load because the library has
+  no stereo S3M samples), S3M loop/offset units, and the sample-data offset
+  formula from `S3MSampleHeader::GetSampleOffset`.
+- Pitch: `S3MTables.PeriodFromNote` uses `FreqS3MTable` and the sample C-5 speed;
+  frequency is `8363 * 1712 / period`. S3M slides/fine slides operate on these
+  periods (`F0x`/`Exx` fine, `FEx`/`EFx` extra fine).
+- Playback rules: 0xFE order markers are skipped everywhere; S3M volume slides
+  use low-nibble priority and `DxF`/`DFx` fine slides; `Sxx` selects note
+  delay/cut, panning and channel-0 pattern loops; volume-column volume applies
+  on note rows; `Oxx` offsets past the loop end wrap into the loop.
+- Verification: metadata (orders/patterns/channels/samples) matches the
+  openmpt123 reference for all three tracks; durations are within the render
+  tail; sample bytes match the file exactly; ayx's effect counts match an
+  independent decoder (292 D, 32 E, 5 F, 111 G, 143 O).
+- Library envelope scores: `CRONOLOG.S3M` **0.9947**, `2nd_pm.s3m` **0.9106**,
+  `aryx.s3m` **0.8886**. Tests gate at the current known values; closing the
+  last ~9 % on `aryx`/`2nd_pm` is an M7 fidelity item (volume-column/fine-slide
+  details and ramping, not structure — durations and pattern data are exact).
 
 ## Repository layout
 

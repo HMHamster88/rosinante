@@ -4,7 +4,6 @@ using Rosinante.Tracker.Tables;
 
 namespace Rosinante.Tracker.Playback;
 
-/// <summary>A read-only snapshot of one channel, used by tests and diagnostics.</summary>
 public readonly record struct ChannelState(
     int Note,
     int Instrument,
@@ -16,14 +15,12 @@ public readonly record struct ChannelState(
     int EffectivePeriod);
 
 /// <summary>
-/// Scalar tracker player. M3 scope: the ProTracker MOD effect set — portamento,
-/// tone portamento, vibrato, tremolo, arpeggio, volume slides, sample offset,
-/// retrigger, note cut/delay, fine slides and Amiga period limits.
+/// Scalar tracker player. M3/M4 scope: ProTracker and Scream Tracker 3 effect
+/// sets on a period-based channel model.
 ///
 /// Tick semantics follow OpenMPT: row effects run on tick 0, slides and
 /// vibrato/tremolo/arpeggio on ticks 1..speed-1, and a tempo change takes effect
-/// after the row's first tick. Periods are OpenMPT's internal values (4x the MOD
-/// file period); frequency comes from OpenMPT's PAL-clock conversion.
+/// after the row's first tick.
 /// </summary>
 public sealed class Player
 {
@@ -54,6 +51,7 @@ public sealed class Player
     private int _loopJumpRow = -1;
     private readonly int[] _loopStart;
     private readonly int[] _loopCount;
+    private int _globalVolume;
 
     private double _framesUntilTick;
     private double _nextTickSamples;
@@ -71,6 +69,7 @@ public sealed class Player
         _voices = new Voice[Math.Max(1, module.ChannelCount)];
         _loopStart = new int[_voices.Length];
         _loopCount = new int[_voices.Length];
+        _globalVolume = module.InitialGlobalVolume;
         DurationSeconds = SongLength.Seconds(module);
         ResetTo(0, 0);
     }
@@ -205,6 +204,8 @@ public sealed class Player
             _order = _pendingOrder;
             _row = _pendingRow;
             _jumpPending = false;
+            if (!ResolveOrder())
+                return;
         }
         else
         {
@@ -213,17 +214,38 @@ public sealed class Player
             {
                 _order = _nextOrder;
                 _row = 0;
+                if (!ResolveOrder())
+                    return;
             }
-        }
-
-        if (_order < 0 || _order >= _module.OrderList.Count)
-        {
-            _ended = true;
-            return;
         }
 
         _pattern = _module.OrderList[_order];
         _nextOrder = _order + 1;
+    }
+
+    /// <summary>Skips S3M "++" markers and stops at the end of the order list.</summary>
+    private bool ResolveOrder()
+    {
+        while (_order >= 0 && _order < _module.OrderList.Count)
+        {
+            int pattern = _module.OrderList[_order];
+            if (pattern == 0xFE)
+            {
+                _order++;
+                continue;
+            }
+
+            if (pattern >= _module.Patterns.Count)
+            {
+                _ended = true;
+                return false;
+            }
+
+            return true;
+        }
+
+        _ended = true;
+        return false;
     }
 
     private void ProcessRow()
@@ -259,12 +281,15 @@ public sealed class Player
 
         bool tonePorta = cell.Effect is TrackerEffect.TonePortamento
             or TrackerEffect.TonePortamentoVolumeSlide;
-        bool delayed = cell.Effect == TrackerEffect.ModCommandExtended
-            && (cell.EffectParam >> 4) == 0x0D
-            && (cell.EffectParam & 0x0F) != 0;
+        bool delayed = (cell.Effect == TrackerEffect.ModCommandExtended
+                && (cell.EffectParam >> 4) == 0x0D
+                && (cell.EffectParam & 0x0F) != 0)
+            || (cell.Effect == TrackerEffect.S3MCommandExtended
+                && (cell.EffectParam >> 4) == 0x0D
+                && (cell.EffectParam & 0x0F) != 0);
 
-        // 9xx applies to a note on the same row; 900 recalls the per-channel
-        // memory. A note without 9xx always starts at offset 0.
+        // 9xx/Oxx applies to a note on the same row; 900/O00 recalls the
+        // per-channel memory. A note without the command always starts at 0.
         int noteOffset = 0;
         if (cell.Effect == TrackerEffect.SampleOffset)
         {
@@ -289,14 +314,13 @@ public sealed class Player
             }
             else if (tonePorta)
             {
-                if (cell.HasInstrument)
-                    SetInstrument(ref voice, cell.Instrument);
-
                 voice.Note = cell.Note;
-                voice.TargetPeriod = ProTrackerTables.PeriodFromNote(cell.Note, voice.FineTune);
+                voice.TargetPeriod = PeriodForNote(cell.Note, voice);
 
                 if (!voice.Active)
                     TriggerNote(ref voice, cell.Note, cell.Instrument, noteOffset);
+                // While the sample keeps playing, tone portamento does not reload
+                // the instrument or its volume (OpenMPT/ST3 NoteChange).
             }
             else
             {
@@ -306,12 +330,17 @@ public sealed class Player
         else if (cell.HasInstrument)
         {
             SetInstrument(ref voice, cell.Instrument);
-            if (voice.Note != 0)
+            if (voice.Note != 0 && voice.Sample is not null)
             {
-                voice.Period = ProTrackerTables.PeriodFromNote(voice.Note, voice.FineTune);
+                voice.Period = PeriodForNote(voice.Note, voice);
                 voice.TargetPeriod = voice.Period;
             }
         }
+
+        if (cell.HasVolume && cell.HasNote)
+            voice.Volume = cell.Volume;
+        if (cell.HasPan)
+            voice.Pan = cell.Pan;
 
         switch (cell.Effect)
         {
@@ -340,21 +369,17 @@ public sealed class Player
             case TrackerEffect.PositionJump:
                 _jumpPending = true;
                 _rowJumpSet = true;
-                _pendingOrder = cell.EffectParam & 0x7F;
+                _pendingOrder = cell.EffectParam;
                 if (!_rowBreakSet)
                     _pendingRow = 0;
                 break;
 
             case TrackerEffect.PortamentoUp:
-                if (cell.EffectParam != 0)
-                    voice.PortaUpSpeed = cell.EffectParam;
-                voice.RowPortaUp = voice.PortaUpSpeed != 0;
+                ApplyPortamentoRow(ref voice, cell.EffectParam, up: true);
                 break;
 
             case TrackerEffect.PortamentoDown:
-                if (cell.EffectParam != 0)
-                    voice.PortaDownSpeed = cell.EffectParam;
-                voice.RowPortaDown = voice.PortaDownSpeed != 0;
+                ApplyPortamentoRow(ref voice, cell.EffectParam, up: false);
                 break;
 
             case TrackerEffect.TonePortamento:
@@ -367,11 +392,15 @@ public sealed class Player
                 break;
 
             case TrackerEffect.Vibrato:
-                ApplyVibratoRow(ref voice, cell.EffectParam);
+                ApplyVibratoRow(ref voice, cell.EffectParam, fine: false);
+                break;
+
+            case TrackerEffect.FineVibrato:
+                ApplyVibratoRow(ref voice, cell.EffectParam, fine: true);
                 break;
 
             case TrackerEffect.VibratoVolumeSlide:
-                ApplyVibratoRow(ref voice, 0);
+                ApplyVibratoRow(ref voice, 0, fine: false);
                 ApplyVolumeSlideRow(ref voice, cell.EffectParam);
                 break;
 
@@ -383,14 +412,27 @@ public sealed class Player
                 ApplyVolumeSlideRow(ref voice, cell.EffectParam);
                 break;
 
+            case TrackerEffect.SampleOffset:
+                break;
+
             case TrackerEffect.Arpeggio:
                 if (cell.EffectParam != 0)
                     voice.ArpeggioParam = cell.EffectParam;
                 voice.RowArpeggio = voice.ArpeggioParam != 0;
                 break;
 
+            case TrackerEffect.Retrigger:
+                voice.RetrigInterval = cell.EffectParam & 0x0F;
+                break;
+
             case TrackerEffect.Panning8:
-                voice.Pan = Math.Clamp((int)cell.EffectParam, 0, 255);
+                voice.Pan = _module.Style == TrackerStyle.ScreamTracker
+                    ? Math.Min((int)cell.EffectParam, 0x80) * 2
+                    : Math.Clamp((int)cell.EffectParam, 0, 255);
+                break;
+
+            case TrackerEffect.GlobalVolume:
+                _globalVolume = Math.Clamp((int)cell.EffectParam, 0, 64);
                 break;
 
             case TrackerEffect.ModCommandExtended:
@@ -398,8 +440,37 @@ public sealed class Player
                 break;
 
             case TrackerEffect.S3MCommandExtended:
-                ApplyS3MExtended(channel, cell.EffectParam);
+                ApplyS3MExtended(ref voice, cell.EffectParam);
                 break;
+        }
+    }
+
+    private void ApplyPortamentoRow(ref Voice voice, byte param, bool up)
+    {
+        // S3M/IT combine fine slides into E/F: F0x/Exx is fine, FEx/EFx extra fine.
+        if (_module.Style == TrackerStyle.ScreamTracker && param >= 0xE0)
+        {
+            int value = param & 0x0F;
+            if (value == 0)
+                return;
+
+            bool extraFine = param < 0xF0;
+            int delta = extraFine ? value : value * 4;
+            voice.Period = ClampPeriod(voice.Period + (up ? -delta : delta), voice);
+            return;
+        }
+
+        if (up)
+        {
+            if (param != 0)
+                voice.PortaUpSpeed = param;
+            voice.RowPortaUp = voice.PortaUpSpeed != 0;
+        }
+        else
+        {
+            if (param != 0)
+                voice.PortaDownSpeed = param;
+            voice.RowPortaDown = voice.PortaDownSpeed != 0;
         }
     }
 
@@ -412,12 +483,12 @@ public sealed class Player
             voice.TargetPeriod = voice.Period;
     }
 
-    private void ApplyVibratoRow(ref Voice voice, byte param)
+    private void ApplyVibratoRow(ref Voice voice, byte param, bool fine)
     {
         int depth = param & 0x0F;
         int speed = (param >> 4) & 0x0F;
         if (depth != 0)
-            voice.VibratoDepth = depth * 4;
+            voice.VibratoDepth = fine ? depth : depth * 4;
         if (speed != 0)
             voice.VibratoSpeed = speed;
         voice.RowVibrato = voice.VibratoDepth != 0;
@@ -434,9 +505,35 @@ public sealed class Player
         voice.RowTremolo = voice.TremoloDepth != 0;
     }
 
-    private static void ApplyVolumeSlideRow(ref Voice voice, byte param)
+    /// <summary>
+    /// MOD: high nibble wins, plain slides on ticks 1..n.
+    /// S3M: low nibble wins, and DxF/DFx are fine slides on tick 0.
+    /// </summary>
+    private void ApplyVolumeSlideRow(ref Voice voice, byte param)
     {
-        // MOD/XM nibble priority: a non-zero high nibble wins.
+        if (_module.Style == TrackerStyle.ScreamTracker)
+        {
+            int low = param & 0x0F;
+            int high = (param >> 4) & 0x0F;
+
+            if (low == 0x0F && high != 0)
+            {
+                voice.Volume = Math.Min(64, voice.Volume + high);
+                return;
+            }
+
+            if (high == 0x0F && low != 0)
+            {
+                voice.Volume = Math.Max(0, voice.Volume - low);
+                return;
+            }
+
+            if (param != 0)
+                voice.VolumeSlideParam = param;
+            voice.RowVolumeSlide = voice.VolumeSlideParam != 0;
+            return;
+        }
+
         int value = (param & 0xF0) != 0 ? param & 0xF0 : param & 0x0F;
         if (value != 0)
             voice.VolumeSlideParam = value;
@@ -450,25 +547,25 @@ public sealed class Player
 
         switch (command)
         {
-            case 0x10: // fine portamento up
+            case 0x10:
                 if (value != 0 && voice.Period != 0)
-                    voice.Period = ProTrackerTables.ClampPeriod(voice.Period - value * 4);
+                    voice.Period = ClampPeriod(voice.Period - value * 4, voice);
                 break;
 
-            case 0x20: // fine portamento down
+            case 0x20:
                 if (value != 0 && voice.Period != 0)
-                    voice.Period = ProTrackerTables.ClampPeriod(voice.Period + value * 4);
+                    voice.Period = ClampPeriod(voice.Period + value * 4, voice);
                 break;
 
             case 0x40:
                 voice.VibratoType = value & 0x07;
                 break;
 
-            case 0x50: // set finetune
+            case 0x50:
                 voice.FineTune = value >= 8 ? value - 16 : value;
                 if (voice.Note != 0)
                 {
-                    voice.Period = ProTrackerTables.PeriodFromNote(voice.Note, voice.FineTune);
+                    voice.Period = PeriodForNote(voice.Note, voice);
                     voice.TargetPeriod = voice.Period;
                 }
                 break;
@@ -481,23 +578,23 @@ public sealed class Player
                 voice.TremoloType = value & 0x07;
                 break;
 
-            case 0x80: // set 4-bit panning (MPT extension)
+            case 0x80:
                 voice.Pan = value * 17;
                 break;
 
-            case 0x90: // retrigger
+            case 0x90:
                 voice.RetrigInterval = value;
                 break;
 
-            case 0xA0: // fine volume up
+            case 0xA0:
                 voice.Volume = Math.Min(64, voice.Volume + value);
                 break;
 
-            case 0xB0: // fine volume down
+            case 0xB0:
                 voice.Volume = Math.Max(0, voice.Volume - value);
                 break;
 
-            case 0xC0: // note cut
+            case 0xC0:
                 if (value == 0)
                     voice.Volume = 0;
                 else
@@ -510,15 +607,30 @@ public sealed class Player
         }
     }
 
-    private void ApplyS3MExtended(int channel, byte param)
+    private void ApplyS3MExtended(ref Voice voice, byte param)
     {
-        switch (param >> 4)
+        int command = param >> 4;
+        int value = param & 0x0F;
+
+        switch (command)
         {
-            case 0xB:
-                ApplyPatternLoop(channel, param & 0x0F);
+            case 0x8:
+                voice.Pan = value * 17;
                 break;
+
+            case 0xB:
+                ApplyPatternLoop(0, value); // ST3 has no per-channel loop memory
+                break;
+
+            case 0xC:
+                if (value == 0)
+                    voice.Volume = 0;
+                else
+                    voice.CutTick = value;
+                break;
+
             case 0xE:
-                _patternDelay = Math.Max(_patternDelay, param & 0x0F);
+                _patternDelay = Math.Max(_patternDelay, value);
                 break;
         }
     }
@@ -578,7 +690,7 @@ public sealed class Player
             }
 
             if (voice.Period != 0)
-                voice.Period = ProTrackerTables.ClampPeriod(voice.Period);
+                voice.Period = ClampPeriod(voice.Period, voice);
 
             if (voice.RowVolumeSlide)
                 ApplyVolumeSlideTick(ref voice);
@@ -604,10 +716,12 @@ public sealed class Player
     private static void ApplyVolumeSlideTick(ref Voice voice)
     {
         int param = voice.VolumeSlideParam;
-        if ((param & 0x0F) != 0)
-            voice.Volume -= param & 0x0F;
+        int low = param & 0x0F;
+        int high = (param >> 4) & 0x0F;
+        if (low != 0)
+            voice.Volume -= low;
         else
-            voice.Volume += (param & 0xF0) >> 4;
+            voice.Volume += high;
 
         voice.Volume = Math.Clamp(voice.Volume, 0, 64);
     }
@@ -618,7 +732,7 @@ public sealed class Player
         if (!voice.Active || voice.Sample is null)
             return;
 
-        if (_module.PitchMode != TrackerPitchMode.AmigaMod)
+        if (_module.PitchMode == TrackerPitchMode.C5Speed)
         {
             voice.Increment = IncrementForNote(voice.Sample, voice.Note);
             return;
@@ -637,7 +751,7 @@ public sealed class Player
             if (step != 0)
             {
                 int note = Math.Clamp(voice.Note + step, 1, 120);
-                int arpPeriod = ProTrackerTables.PeriodFromNote(note, voice.FineTune);
+                int arpPeriod = PeriodForNote(note, voice);
                 if (arpPeriod > 0)
                     period = arpPeriod;
             }
@@ -649,7 +763,7 @@ public sealed class Player
             period += delta;
         }
 
-        period = ProTrackerTables.ClampPeriod(period);
+        period = ClampPeriod(period, voice);
         voice.EffectivePeriod = period;
         voice.Increment = IncrementForPeriod(period);
     }
@@ -670,8 +784,15 @@ public sealed class Player
             return;
         }
 
-        voice.Period = ProTrackerTables.PeriodFromNote(note, voice.FineTune);
+        voice.Period = PeriodForNote(note, voice);
         voice.TargetPeriod = voice.Period;
+
+        // S3M wraps offsets beyond the loop end back into the loop.
+        if (_module.Style == TrackerStyle.ScreamTracker && sample.HasLoop
+            && offsetFrames >= sample.LoopEnd)
+        {
+            offsetFrames = (offsetFrames - sample.LoopStart) % sample.LoopLength + sample.LoopStart;
+        }
 
         long position = (long)offsetFrames << 32;
         voice.Position = position;
@@ -691,9 +812,25 @@ public sealed class Player
         }
     }
 
+    private int PeriodForNote(int note, in Voice voice) => _module.PitchMode switch
+    {
+        TrackerPitchMode.AmigaMod => ProTrackerTables.PeriodFromNote(note, voice.FineTune),
+        TrackerPitchMode.S3M => S3MTables.PeriodFromNote(note, voice.Sample?.C5Speed ?? 8363),
+        _ => 0,
+    };
+
+    private int ClampPeriod(int period, in Voice voice) => _module.PitchMode switch
+    {
+        TrackerPitchMode.AmigaMod => ProTrackerTables.ClampPeriod(period),
+        TrackerPitchMode.S3M => S3MTables.ClampPeriod(period),
+        _ => period,
+    };
+
     private long IncrementForPeriod(int period)
     {
-        double frequency = ProTrackerTables.FrequencyFromPeriod(period);
+        double frequency = _module.PitchMode == TrackerPitchMode.S3M
+            ? S3MTables.FrequencyFromPeriod(period)
+            : ProTrackerTables.FrequencyFromPeriod(period);
         double increment = frequency / _sampleRate * Voice.FixedOne;
         return Math.Max(1, (long)increment);
     }
@@ -710,6 +847,7 @@ public sealed class Player
         left = 0;
         right = 0;
 
+        float global = _globalVolume / 64f;
         for (int i = 0; i < _voices.Length; i++)
         {
             ref Voice voice = ref _voices[i];
@@ -718,7 +856,7 @@ public sealed class Player
 
             float value = ReadVoice(ref voice);
             int volume = Math.Clamp(voice.Volume + voice.TremoloDelta, 0, 64);
-            float gain = volume / 64f;
+            float gain = volume / 64f * global;
             float pan = voice.Pan / 256f;
 
             left += value * gain * (1f - pan);
@@ -768,10 +906,6 @@ public sealed class Player
         return value;
     }
 
-    /// <summary>
-    /// Catmull-Rom cubic interpolation. OpenMPT's default is an 8-tap windowed
-    /// sinc; the resampler is isolated here so M7 can swap in the exact table.
-    /// </summary>
     private static float Cubic(TrackerSample sample, int index, int fraction)
     {
         float p0 = SampleAt(sample, index - 1);
@@ -806,6 +940,13 @@ public sealed class Player
             else if (index >= sample.Length) index = sample.Length - 1;
         }
 
+        if (sample.Is16Bit)
+        {
+            int offset = index * 2;
+            short value = (short)(sample.Data[offset] | (sample.Data[offset + 1] << 8));
+            return value / 32768f;
+        }
+
         return (sbyte)sample.Data[index] / 128f;
     }
 
@@ -819,8 +960,13 @@ public sealed class Player
     {
         _order = order;
         _row = row;
-        _nextOrder = order + 1;
-        _pattern = _module.OrderList[order];
+        if (!ResolveOrder())
+        {
+            _order = Math.Clamp(order, 0, _module.OrderList.Count - 1);
+            _ended = false;
+        }
+        _nextOrder = _order + 1;
+        _pattern = _module.OrderList[_order];
         _speed = _module.InitialSpeed;
         _tempo = _module.InitialTempo;
         _tick = 0;
@@ -836,10 +982,15 @@ public sealed class Player
         _loopJumpRow = -1;
         _framesUntilTick = 0;
         _renderedFrames = 0;
+        _globalVolume = _module.InitialGlobalVolume;
         Array.Fill(_loopStart, -1);
         Array.Clear(_loopCount);
         for (int i = 0; i < _voices.Length; i++)
+        {
             _voices[i].Clear();
+            if (i < _module.ChannelPans.Count)
+                _voices[i].Pan = Math.Clamp(_module.ChannelPans[i], 0, 255);
+        }
 
         Start();
     }

@@ -18,7 +18,10 @@ public sealed class TrackerModule
         int initialSpeed,
         int initialTempo,
         int restartOrder,
-        TrackerPitchMode pitchMode = TrackerPitchMode.C5Speed)
+        TrackerPitchMode pitchMode = TrackerPitchMode.C5Speed,
+        TrackerStyle style = TrackerStyle.ProTracker,
+        IReadOnlyList<int>? channelPans = null,
+        int initialGlobalVolume = 64)
     {
         ArgumentNullException.ThrowIfNull(info);
         ArgumentNullException.ThrowIfNull(orderList);
@@ -36,6 +39,9 @@ public sealed class TrackerModule
         InitialTempo = initialTempo;
         RestartOrder = restartOrder >= 0 && restartOrder < orderList.Count ? restartOrder : 0;
         PitchMode = pitchMode;
+        Style = style;
+        ChannelPans = channelPans ?? Array.Empty<int>();
+        InitialGlobalVolume = Math.Clamp(initialGlobalVolume, 0, 64);
     }
 
     public TrackerSongInfo Info { get; }
@@ -50,6 +56,11 @@ public sealed class TrackerModule
     public int InitialTempo { get; }
     public int RestartOrder { get; }
     public TrackerPitchMode PitchMode { get; }
+    public TrackerStyle Style { get; }
+
+    /// <summary>Initial panning per channel (0..255); empty means centre.</summary>
+    public IReadOnlyList<int> ChannelPans { get; }
+    public int InitialGlobalVolume { get; }
 
     public TrackerSample? GetSample(byte instrument)
     {

@@ -28,12 +28,11 @@ public sealed class TrackerLoaderTests
     }
 
     [Fact]
-    public void S3MReportsItsMilestone()
+    public void LoadsS3MFiles()
     {
         byte[] bytes = File.ReadAllBytes(Path.Combine(RepoPaths.Corpus, "test.s3m"));
-        UnsupportedModuleException error =
-            Assert.Throws<UnsupportedModuleException>(() => TrackerLoader.Load(bytes));
-        Assert.Contains("M4", error.Message);
+        TrackerModule module = TrackerLoader.Load(bytes);
+        Assert.Equal("S3M", module.Info.Format);
     }
 
     [Fact]

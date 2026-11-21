@@ -8,4 +8,7 @@ public enum TrackerPitchMode
 
     /// <summary>Amiga/ProTracker: period tables and the PAL clock, as OpenMPT does for MOD.</summary>
     AmigaMod = 1,
+
+    /// <summary>Scream Tracker 3: 8363-tuned periods derived from the sample C-5 speed.</summary>
+    S3M = 2,
 }
