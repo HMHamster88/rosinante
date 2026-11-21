@@ -65,7 +65,7 @@ not the loadout. Provenance and licensing: [THIRD_PARTY.md](THIRD_PARTY.md).
 - **Laser charge:** each laser recovers charge while idle and drains while
   beaming. Damage scales 35 % → 100 %, the beam thins to 40 % width when drained
   and shifts blue → red, and the HUD shows a charge bar per laser; multiple lasers
-  are independent.
+  are independent. Torpedo launchers get a cooldown ring in the same rack.
 - **Asteroids** — three sizes, split when destroyed, damage enemies too, denser
   when the music is quiet.
 - **Spawn rate** follows measured note density; quiet sections breathe, dense

@@ -438,6 +438,20 @@ public partial class SmokeTests : Node
 
         Check("torpedo caps missiles in flight", CountMissiles(projectiles) == 3);
         Check("torpedo banks the blocked shot", launcher.Banked == 1);
+
+        var cdWorld = new CollisionWorld();
+        var cdShots = new ProjectileSystem();
+        var cdCtx = MakeContext(cdWorld, cdShots);
+        var cd = (TorpedoWeapon)WeaponLibrary.Create(WeaponKind.Torpedo);
+
+        cd.Trigger(Note("bass", 1, instrument: 1), cdCtx);
+        cdCtx.Now = 0.7;
+        cd.Tick(0.1, cdCtx);
+        Check("torpedo cooldown progresses", cd.Cooldown01 is > 0.3f and < 0.7f);
+
+        cdCtx.Now = 2.0;
+        cd.Tick(0.1, cdCtx);
+        Check("torpedo cooldown reaches ready", cd.Cooldown01 > 0.999f);
     }
 
     private void TestShipSteering()

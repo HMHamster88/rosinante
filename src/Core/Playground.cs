@@ -290,7 +290,7 @@ public partial class Playground : Node2D
         if (!_ready) return;
 
         _runtime += delta;
-        _hud.UpdateWeapons(_slots);
+        _hud.UpdateWeapons(_slots, delta);
         _muzzleFlash = Mathf.Max(0f, _muzzleFlash - (float)delta * 8f);
         _view.MuzzleFlash = _muzzleFlash;
         _view.ShipInvulnerable = _ship.IsInvulnerable(_now);
@@ -1014,7 +1014,6 @@ public partial class Playground : Node2D
             _progress.XpToNext,
             _runTime,
             _director.Kills,
-            _slots,
             (float)_clock.Intensity01,
             _director.Enemies.Count);
 

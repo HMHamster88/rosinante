@@ -12,6 +12,9 @@ public sealed class TorpedoWeapon : WeaponRuntime
 {
     private double _nextFire = double.NegativeInfinity;
 
+    /// <summary>0 = just fired, 1 = ready. Drives the HUD ring.</summary>
+    public float Cooldown01 { get; private set; } = 1f;
+
     public TorpedoWeapon(WeaponDef def) : base(def)
     {
     }
@@ -36,6 +39,9 @@ public sealed class TorpedoWeapon : WeaponRuntime
 
     public override void Tick(double delta, WeaponContext ctx)
     {
+        float remaining = (float)(_nextFire - ctx.Now);
+        Cooldown01 = Mathf.Clamp(1f - remaining / Mathf.Max(0.01f, (float)Def.MinInterval), 0f, 1f);
+
         if (_charge <= 0 || ctx.Now < _nextFire) return;
         if (ctx.Projectiles.CountActiveMissiles(this) >= Def.MaxInFlight) return;
 
@@ -48,6 +54,7 @@ public sealed class TorpedoWeapon : WeaponRuntime
     {
         base.Reset();
         _nextFire = double.NegativeInfinity;
+        Cooldown01 = 1f;
     }
 
     private void Fire(WeaponContext ctx)

@@ -8,21 +8,43 @@ using Rosinante.Weapons;
 namespace Rosinante.UI;
 
 /// <summary>
-/// In-run HUD (PLAN §12): XP bar, level, timer, kills, hull and the hardpoint
-/// rack. Fixed 1280x720 layout, matching the project viewport.
+/// In-run HUD: XP, level, timer, kills, hull, and the hardpoint rack.
+///
+/// Rack rows are custom controls rather than one text block: each row carries a
+/// background that flashes when its weapon fires (matching the loadout), a laser
+/// charge bar and a torpedo cooldown ring, all vertically centred on the row.
 /// </summary>
 public partial class Hud : CanvasLayer
 {
+    private static readonly Color[] SlotAccents =
+    {
+        new("62fff0"), new("ffb86b"), new("c084fc"), new("8dffb0"),
+    };
+
+    private static readonly Color RowText = new("dbe7f5");
+    private static readonly Color BaseText = new("9fb4cc");
+
+    private sealed class SlotRow
+    {
+        public required Control Root;
+        public required ColorRect Background;
+        public required Label Name;
+        public required Bar Charge;
+        public required CooldownCircle Cooldown;
+        public WeaponRuntime? Weapon;
+        public long LastFired;
+        public float Flash;
+    }
+
     private Bar _xp = null!;
     private Bar _hull = null!;
     private Label _level = null!;
     private Label _timer = null!;
     private Label _kills = null!;
     private Label _hullText = null!;
-    private Label _slots = null!;
     private Label _status = null!;
     private Button _levelUp = null!;
-    private readonly Bar[] _chargeBars = new Bar[4];
+    private readonly SlotRow[] _rows = new SlotRow[4];
 
     /// <summary>Raised when the player clicks the pending level-up prompt.</summary>
     public Action? LevelUpPressed;
@@ -31,9 +53,9 @@ public partial class Hud : CanvasLayer
     {
         Layer = 5;
 
-        var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
-        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        AddChild(root);
+        var canvas = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        canvas.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        AddChild(canvas);
 
         _xp = new Bar
         {
@@ -41,36 +63,71 @@ public partial class Hud : CanvasLayer
             Size = new Vector2(1280f, 6f),
             FillColor = new Color("62fff0"),
         };
-        root.AddChild(_xp);
+        canvas.AddChild(_xp);
 
-        _level = AddLabel(root, "LV 1", new Vector2(16f, 10f), 17, new Color("9ff5ff"));
-        _timer = AddLabel(root, "00:00", new Vector2(600f, 8f), 18, new Color("dbe7f5"));
-        _kills = AddLabel(root, "0 KILLS", new Vector2(1130f, 12f), 14, new Color("8fa3bf"));
+        _level = AddLabel(canvas, "LV 1", new Vector2(16f, 10f), 17, new Color("9ff5ff"));
+        _timer = AddLabel(canvas, "00:00", new Vector2(600f, 8f), 18, new Color("dbe7f5"));
+        _kills = AddLabel(canvas, "0 KILLS", new Vector2(1130f, 12f), 14, new Color("8fa3bf"));
 
-        _slots = AddLabel(root, "", new Vector2(20f, 552f), 13, new Color("9fb4cc"));
-        _slots.Size = new Vector2(420f, 80f);
-
-        for (int i = 0; i < _chargeBars.Length; i++)
+        for (int i = 0; i < _rows.Length; i++)
         {
-            _chargeBars[i] = new Bar
+            var root = new Control
             {
-                Position = new Vector2(340f, 556f + i * 18f),
-                Size = new Vector2(100f, 8f),
+                Position = new Vector2(20f, 540f + i * 22f),
+                Size = new Vector2(360f, 20f),
                 Visible = false,
             };
-            root.AddChild(_chargeBars[i]);
+            canvas.AddChild(root);
+
+            var background = new ColorRect { Color = new Color(SlotAccents[i], 0.06f) };
+            root.AddChild(background);
+            background.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
+            var stripe = new ColorRect { Color = SlotAccents[i], Size = new Vector2(3f, 20f) };
+            root.AddChild(stripe);
+
+            var name = new Label { Position = new Vector2(10f, 1f), Size = new Vector2(186f, 18f) };
+            name.AddThemeFontSizeOverride("font_size", 13);
+            name.AddThemeColorOverride("font_color", RowText);
+            root.AddChild(name);
+
+            var charge = new Bar
+            {
+                Position = new Vector2(200f, 6f),
+                Size = new Vector2(90f, 8f),
+                Visible = false,
+            };
+            root.AddChild(charge);
+
+            var cooldown = new CooldownCircle
+            {
+                Position = new Vector2(300f, 2f),
+                Size = new Vector2(16f, 16f),
+                Visible = false,
+                FillColor = SlotAccents[i],
+            };
+            root.AddChild(cooldown);
+
+            _rows[i] = new SlotRow
+            {
+                Root = root,
+                Background = background,
+                Name = name,
+                Charge = charge,
+                Cooldown = cooldown,
+            };
         }
 
-        _hullText = AddLabel(root, "HULL 100/100", new Vector2(20f, 632f), 13, new Color("c9d6e8"));
+        _hullText = AddLabel(canvas, "HULL 100/100", new Vector2(20f, 632f), 13, new Color("c9d6e8"));
         _hull = new Bar
         {
             Position = new Vector2(20f, 654f),
             Size = new Vector2(240f, 12f),
             FillColor = new Color("7fe7ff"),
         };
-        root.AddChild(_hull);
+        canvas.AddChild(_hull);
 
-        _status = AddLabel(root, "", new Vector2(960f, 654f), 12, new Color("6f89a8"));
+        _status = AddLabel(canvas, "", new Vector2(960f, 654f), 12, new Color("6f89a8"));
         _status.Size = new Vector2(300f, 40f);
         _status.HorizontalAlignment = HorizontalAlignment.Right;
 
@@ -92,20 +149,11 @@ public partial class Hud : CanvasLayer
             CornerRadiusBottomRight = 6,
         });
         _levelUp.Pressed += () => LevelUpPressed?.Invoke();
-        root.AddChild(_levelUp);
-    }
-
-    public void SetLevelUpPrompt(bool visible, int pending)
-    {
-        _levelUp.Visible = visible;
-        if (!visible) return;
-
-        string label = pending <= 1 ? Loc.T("hud.levelup") : Loc.T("hud.levelupCount", pending);
-        _levelUp.Text = $"{label}  [E]";
+        canvas.AddChild(_levelUp);
     }
 
     public void UpdateValues(float hp, float maxHp, int level, int xp, int xpNext,
-        double time, int kills, IReadOnlyList<WeaponSlot> slots, float intensity, int enemies)
+        double time, int kills, float intensity, int enemies)
     {
         _xp.Set(xp, xpNext);
         _hull.Set(hp, maxHp);
@@ -115,42 +163,84 @@ public partial class Hud : CanvasLayer
         _kills.Text = Loc.T("hud.kills", kills);
         _hullText.Text = Loc.T("hud.hull", $"{hp:F0}", $"{maxHp:F0}");
 
-        var text = new StringBuilder(160);
-        for (int i = 0; i < slots.Count; i++)
+        _status.Text = $"{Loc.T("hud.enemies")} {enemies}   {Loc.T("hud.intensity")} {intensity:F2}";
+    }
+
+    /// <summary>
+    /// Per-frame rack update: flash, laser charge and torpedo cooldown. Rows show
+    /// weapon and tier only; the instrument binding lives in the loadout screen.
+    /// </summary>
+    public void UpdateWeapons(IReadOnlyList<WeaponSlot> slots, double delta)
+    {
+        float dt = (float)delta;
+
+        for (int i = 0; i < _rows.Length; i++)
         {
-            var slot = slots[i];
-            string weapon = slot.Weapon.Def.Kind switch
+            var row = _rows[i];
+            bool present = i < slots.Count;
+            row.Root.Visible = present;
+            if (!present)
+            {
+                row.Weapon = null;
+                continue;
+            }
+
+            var weapon = slots[i].Weapon;
+
+            if (!ReferenceEquals(row.Weapon, weapon))
+            {
+                row.Weapon = weapon;
+                row.LastFired = weapon.Fired;
+                row.Flash = 0f;
+            }
+
+            if (weapon.Fired != row.LastFired)
+            {
+                row.LastFired = weapon.Fired;
+                row.Flash = 1f;
+            }
+
+            row.Flash = Mathf.Max(0f, row.Flash - dt * 4f);
+
+            Color accent = SlotAccents[i];
+            row.Background.Color = new Color(accent, Mathf.Lerp(0.06f, 0.40f, row.Flash));
+
+            string name = weapon.Def.Kind switch
             {
                 WeaponKind.MachineGun => Loc.T("weapon.mg.short"),
                 WeaponKind.Laser => Loc.T("weapon.laser.short"),
                 WeaponKind.Torpedo => Loc.T("weapon.torpedo.short"),
                 _ => "?",
             };
+            row.Name.Text = $"{i + 1}  {name} Mk{weapon.Tier}";
 
-            string line = $"{i + 1}  {weapon} Mk{slot.Weapon.Tier} ← {slot.InstrumentName}";
-            if (slot.Weapon is LaserWeapon laser)
-                line += $"  {laser.Charge01 * 100f:F0}%";
+            bool isLaser = weapon is LaserWeapon;
+            row.Charge.Visible = isLaser;
+            if (isLaser)
+            {
+                var laser = (LaserWeapon)weapon;
+                row.Charge.Set(laser.Charge01, 1f);
+                row.Charge.FillColor = LaserWeapon.ChargeColor(laser.Charge01);
+            }
 
-            text.AppendLine(line);
+            bool isTorpedo = weapon is TorpedoWeapon;
+            row.Cooldown.Visible = isTorpedo;
+            if (isTorpedo)
+            {
+                var launcher = (TorpedoWeapon)weapon;
+                row.Cooldown.FillColor = accent;
+                row.Cooldown.Set(launcher.Cooldown01);
+            }
         }
-        _slots.Text = text.ToString().TrimEnd();
-
-        _status.Text = $"{Loc.T("hud.enemies")} {enemies}   {Loc.T("hud.intensity")} {intensity:F2}";
     }
 
-    /// <summary>Charge bars update every frame; text can stay at 10 Hz.</summary>
-    public void UpdateWeapons(IReadOnlyList<WeaponSlot> slots)
+    public void SetLevelUpPrompt(bool visible, int pending)
     {
-        for (int i = 0; i < _chargeBars.Length; i++)
-        {
-            bool isLaser = i < slots.Count && slots[i].Weapon is LaserWeapon;
-            _chargeBars[i].Visible = isLaser;
-            if (!isLaser) continue;
+        _levelUp.Visible = visible;
+        if (!visible) return;
 
-            var laser = (LaserWeapon)slots[i].Weapon;
-            _chargeBars[i].Set(laser.Charge01, 1f);
-            _chargeBars[i].FillColor = LaserWeapon.ChargeColor(laser.Charge01);
-        }
+        string label = pending <= 1 ? Loc.T("hud.levelup") : Loc.T("hud.levelupCount", pending);
+        _levelUp.Text = $"{label}  [E]";
     }
 
     private static Label AddLabel(Control parent, string text, Vector2 position, int fontSize, Color color)

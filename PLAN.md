@@ -396,7 +396,7 @@ Lightweight AI: `Approach / Attack / Die`, no behaviour trees.
 
 ## 12. UI / UX
 
-- **HUD:** hull bar, XP bar + level, run timer, slot rack (slot icon + bound instrument name + cooldown sweep), combo/kill counter, intensity meter (small, optional).
+- **HUD:** hull bar, XP bar + level, run timer, kills, and a hardpoint rack that shows each weapon with its Mk tier, flashes its row when it fires (matching the loadout), draws a charge bar for lasers and a cooldown ring for torpedo launchers. Bound instrument names stay in the loadout screen.
 - **LoadoutScreen:** 3-pane — track picker + preview | instrument list sorted by whole-track play count, colour-coded by bound slot (`[1]` cyan, `[2]` amber, `[1+2]` shared), showing **first-play time**, click-to-listen (rows flash their background while the track loops; the addon exposes no pattern scanner at runtime, so the timeline is scanned at import) | four slot cards, two unlocked, the rest advertising their level gate. A density ribbon under the list highlights the bound slots' coverage. Slot cards pulse in their own accent when their bound instrument fires. Auto-suggest prefers instruments that start within the first 8 s, resolves by name (`hat`→MG, `bass`→torpedo), and falls back to play counts. Validation blocks launch only when a slot has no instrument; slow, late-starting or shared instruments warn, and sub-70 % coverage warns.
 - **Accessibility:** UI scale 0.8–1.5, reduce flashes toggle, colour-blind-safe palette, pause on focus loss.
 - **Input:** keyboard+mouse and gamepad; all UI navigation gamepad-friendly (`focus_neighbor` wired, no mouse-only steps).
