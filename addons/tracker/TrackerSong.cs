@@ -9,7 +9,7 @@ using Rosinante.Tracker.Playback;
 namespace Rosinante.TrackerGodot;
 
 /// <summary>
-/// A tracker module (MOD / S3M / XM) plus the metadata the managed engine can
+/// A tracker module (MOD / S3M / XM / IT) plus the metadata the managed engine can
 /// extract from it. Instances are created by <see cref="TrackerSongImporter"/>
 /// in the editor, or at runtime from <see cref="FromFile"/>.
 /// </summary>

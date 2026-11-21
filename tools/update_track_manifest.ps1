@@ -8,7 +8,7 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 if ([string]::IsNullOrEmpty($MusicDir)) { $MusicDir = Join-Path $root "..\assets\music" }
 if ([string]::IsNullOrEmpty($OutFile)) { $OutFile = Join-Path $MusicDir "tracks.txt" }
 
-$extensions = @(".mod", ".s3m", ".xm", ".stm", ".669")
+$extensions = @(".mod", ".s3m", ".xm", ".it", ".stm", ".669")
 $files = Get-ChildItem -Path $MusicDir -File |
     Where-Object { $extensions -contains $_.Extension.ToLowerInvariant() } |
     Sort-Object Name

@@ -2,7 +2,7 @@
 
 2D top-down space survivors-like where **tracker music is the trigger system**: every weapon fires when the instrument assigned to it plays.
 
-Status: draft v11 · M0–M6 **done** · M7: tracker playback audited against libopenmpt 0.8.10 (9/10 tracks within 1.5%, one open S3M timing delta in TRACKS.md), Windows export re-verified; balance report in `BALANCE.md`; external playtest pending; managed OpenMPT port M7 complete; M8 (IT) planned (`tracker/TRACKER_PORT.md`, `tracker/IT_PLAN.md`)
+Status: draft v11 · M0–M6 **done** · M7: tracker playback audited against libopenmpt 0.8.10 (library envelope cosine 0.96–0.99, exact durations), Windows export re-verified; balance report in `BALANCE.md`; external playtest pending; managed OpenMPT port M7 complete and M8.1 (IT sample mode) **done** (`tracker/TRACKER_PORT.md`, `tracker/IT_PLAN.md`)
 
 ---
 
@@ -28,7 +28,7 @@ You fly the **Rosinante**, a near-future gunship, through an asteroid field swar
 | Engine | **Godot 4.7.2 .NET (mono)** — verified installed | `Godot.NET.Sdk 4.7.2`, `net8.0` |
 | Language | **C#** only | The tracker port is C#; mixing GDScript would double the interop noise |
 | Runtime | .NET SDK 8+ | Machine has SDK 9.0.318 / 10.0.402 — fine, `net8.0` targeting works |
-| Music | **Managed OpenMPT port** (`tracker/`) | `MOD/S3M/XM` (+`IT` in M8), pure C#, BSD-3-Clause translation |
+| Music | **Managed OpenMPT port** (`tracker/`) | `MOD/S3M/XM/IT`, pure C#, BSD-3-Clause translation |
 | Physics | **Custom arcade physics** (§7) | Circles + one oriented ship capsule, fixed 60 Hz, deterministic |
 | Tooling | **Godot MCP** (`godot` server) | Version check, scene create/edit, headless project runs, debug output |
 | VCS | git + GitHub Actions (Windows) | repo is not initialized yet |
@@ -579,7 +579,7 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 
 **Known M6 shortcuts:** UI scale (0.8–1.5) is deferred to polish — the layout is fixed 1280×720; settings are reachable from the main menu only (not from pause); gamepad focus works through Godot's default focus neighbours but has not been tested on a physical pad; debug overlay text stays English.
 
-**Music library (curated):** `assets/music` now holds exactly ten tracks — `CRONOLOG.S3M`, `Godown.xm` and eight project tracks (`2nd_pm.s3m`, `aryx.s3m`, `DEADLOCK.XM`, `elw-sick.xm`, `ELYSIUM.MOD`, `external.xm`, `space_debris.mod`, `stardstm.mod`). The generated `rosinante_test.mod` moved to `tests/music` and is no longer listed in the loadout. Auto-suggest gained a coverage fallback: if the name/play-count pair covers less than 60 % of the track, it searches candidate pairs and picks the best coverage. Direct runs (no loadout screen) fall back to the two busiest non-credit samples, since the old `hat`/`bass` presets do not exist in real modules. Credit/speech sample names are detected by a shared `InstrumentNaming` helper (markers, bylines, multi-word text, digit-only names).
+**Music library (curated):** `assets/music` now holds thirteen tracks — `CRONOLOG.S3M`, `Godown.xm`, eight project tracks (`2nd_pm.s3m`, `aryx.s3m`, `DEADLOCK.XM`, `elw-sick.xm`, `ELYSIUM.MOD`, `external.xm`, `space_debris.mod`, `stardstm.mod`) and three IT tracks (`Run.it`, `Organic.it`, `Uttitle.it`). The generated `rosinante_test.mod` moved to `tests/music` and is no longer listed in the loadout. Auto-suggest gained a coverage fallback: if the name/play-count pair covers less than 60 % of the track, it searches candidate pairs and picks the best coverage. Direct runs (no loadout screen) fall back to the two busiest non-credit samples, since the old `hat`/`bass` presets do not exist in real modules. Credit/speech sample names are detected by a shared `InstrumentNaming` helper (markers, bylines, multi-word text, digit-only names).
 
 **Performance findings (post-M6):** the reported late-run FPS drop was rendering, not simulation. Measured at +120 enemies / +60 rocks / +256 orbs / ~100 bolts: `sim 0.3 ms`, `draw 1.1–1.5 ms`, 194 draw calls, 8.6k primitives, 337–435 fps uncapped. Before the fix the same scene was 23 fps with 2229 draw calls and 108k primitives; physics never exceeded 5.5 ms. Fixes: multiline batching for bolts/orbs/stars, camera-bounds culling (the spawn ring is outside the viewport), no per-frame array allocations, skipped arena arcs when far away, cheaper antialiasing. Migrating to Godot physics was evaluated and rejected: 0.3 ms of sim time cannot be the bottleneck, and it would trade away the capsule/kinematic control model. The F1 overlay now reports `sim / draw / proc / draws / prims / objs`.
 

@@ -21,12 +21,14 @@ translated; they are never vendored or compiled here.
 | **M5** | XM loader, instruments/envelopes/keymap, delta samples, ping-pong, key-off/fadeout | **done** |
 | **M6** | Game integration: managed player, exact row timeline, SharpMod removed | **done** |
 | **M7** | Hardening + fidelity pass: tick clock, pre-amp, panning, loader contract, perf | **done** |
-| **M8** | IT loader, IT sample compression, sample mode, linear slides, IT effects | next |
+| **M8.1** | IT loader, compression, sample mode, linear slides, IT effects, game integration | **done** |
+| M8.2 | IT instrument mode, envelopes, NNA/DCT/DNA, virtual voices | next |
+| M8.3 | Filters, surround, auto-vibrato, broader IT fidelity | |
 
-M8 is scoped in [`IT_PLAN.md`](IT_PLAN.md). The three IT sample modules are in
-`assets/music/` but stay out of `tracks.txt` until the loader can play them.
+M8 is scoped in [`IT_PLAN.md`](IT_PLAN.md). The three IT modules are now in
+`assets/music/` and `tracks.txt`; all thirteen library tracks play in the game.
 
-IT/MPTM and other formats are explicitly out of scope for v1 (M8 covers IT).
+MPTM and other formats are explicitly out of scope for v1.
 
 ## M1 notes
 
@@ -244,6 +246,31 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 - `tests/music/rosinante_test.mod` is generated; the tracker corpus still has
   three upstream fixtures, so broader real-world coverage remains a long-term
   hardening task.
+
+## M8.1 notes
+
+- `ItLoader` ports the IT 2.14/2.15 header, orders, packed patterns with the
+  channel-mask memory bits, sample headers, sample mode, the IT effect set and
+  the IT volume column. Instrument-mode files are rejected with an explicit
+  M8.2 message.
+- IT sample **compression** is ported from `ITCompression.cpp`. Mode B uses the
+  `lowerB`/`upperB` constants (-4/+3 for 8-bit, -8/+7 for 16-bit), not the
+  compressor's squish tables; the wrong tables silently corrupted every
+  compressed sample.
+- **Linear period** math (`64` units per semitone, C-5 = `3776`) is shared by
+  XM and IT. The IT gates render at **44100 Hz** because OpenMPT's classic tick
+  is an integer sample count; at 22050 the truncation loses more and appears as
+  a ~0.1 % drift against the 44100 reference.
+- IT out-of-range sample offsets reset to the sample start (clip to the end
+  with old effects), not silence. This fixed missing notes in `Run.it`.
+- Added sustain loops, per-channel `SBx` loops, `Mxx`/`Nxx` channel volume,
+  `Pxy` panning slides, `S8x`/`S3x`/`S4x` and `SAx` handling, and the IT
+  volume-column pitch/volume/vibrato/offset commands.
+- Results (44100 Hz): `Run.it` **0.98995**, `Organic.it` **0.98312**,
+  `Uttitle.it` **0.98339**; levels within 0.5 dB; durations within 0.1 s.
+- Game integration: importer/track-library extensions and the manifest now
+  include `it`; 328 managed tests, 188 Godot checks, export and packaged
+  `--smoke-launch` green.
 
 ## Repository layout
 

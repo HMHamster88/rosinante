@@ -1,8 +1,34 @@
 # M8 — Impulse Tracker (`.it`)
 
-Status: **planned (next milestone)**. The three sample modules are in
-`assets/music/` but are deliberately **not** in `tracks.txt` or the importer
-extension list until the loader can play them; the game ignores them today.
+Status: **M8.1 done** — the three sample-mode modules load, decode and play from
+the game library; M8.2 (instrument mode, NNA/DCT/DNA) is next.
+
+## M8.1 notes
+
+- `ItLoader` ports the IT header, orders, packed patterns (including the
+  channel-mask memory bits), sample headers, sample mode and the IT effect and
+  volume-column sets. Instrument-mode files are rejected with an explicit
+  M8.2 message.
+- **IT compression** is ported from `ITCompression.cpp`. The decompressor's
+  Mode B uses the `lowerB`/`upperB` constants (−4/+3 for 8-bit, −8/+7 for
+  16-bit), **not** the compressor's squish tables; using the tables silently
+  corrupted every compressed sample.
+- **Linear slides** use 64 period units per semitone with C-5 at 3776 (shared
+  with XM linear modules). The envelope gates render at **44100 Hz** because
+  OpenMPT's classic tick is an integer sample count: at 22050 the truncation
+  is twice as coarse and shows up as a slow drift against the 44100 reference.
+- IT **out-of-range sample offsets** reset to the sample start (or clip to the
+  end with old effects), not silence; this fixed missing notes in `Run.it`.
+- Sustain loops, per-channel `SBx` pattern loops, `Mxx`/`Nxx` channel volume,
+  `Pxy` panning slides, `S8x`/`S3x`/`S4x`/`SAx` (subset) and the IT volume
+  column are implemented. `S6x` frame delay, `Yxy` panbrello, `Zxx` filters,
+  `S9x` surround and IT instrument features remain M8.2/M8.3 work.
+- Game integration: `it` is in the importer and track-library extension lists,
+  the manifest now lists all thirteen tracks, and the importer produced
+  resources for all three.
+- Results at 44100 Hz: `Run.it` **0.98995**, `Organic.it` **0.98312**,
+  `Uttitle.it` **0.98339**; absolute levels within 0.5 dB; durations within
+  0.1 s of the reference (the reference carries a 0.1 s render tail).
 
 ## Sample pack
 
@@ -81,15 +107,15 @@ compression and linear slides are.
 
 ## Acceptance
 
-- **M8.1**: the three sample files load with exact metadata, durations within
-  0.5 s, envelope gates initially at the measured values (target ≥ 0.90),
-  compressed-sample lengths/peaks match openmpt123, the game imports and plays
-  them, and all existing MOD/S3M/XM gates stay green.
+- **M8.1 (done)**: the three sample files load with exact metadata, durations
+  within 0.1 s, envelope gates at **0.988 / 0.980 / 0.980**, compressed-sample
+  lengths and levels match openmpt123, the game imports and plays them, and all
+  existing MOD/S3M/XM/IT gates stay green (328 managed tests, 188 Godot checks).
 - **M8.2**: at least one instrument-mode IT plays with NNA; gates documented.
 - **M8.3**: full library envelope gates and a clean export.
 
 ## Licensing
 
-The three `.it` files were supplied by the project owner as development
-fixtures. Their distribution rights must be confirmed before they are added to
-the shipped `tracks.txt` / export; record the outcome in `THIRD_PARTY.md`.
+The three `.it` files were supplied by the project owner and are now in the
+loadout library. Their distribution rights must be confirmed before a public
+release; `THIRD_PARTY.md` records them as rights-to-confirm.

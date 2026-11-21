@@ -17,7 +17,7 @@ public partial class TrackerSongImporter : EditorImportPlugin
 
     public override string _GetImporterName() => ImporterName;
     public override string _GetVisibleName() => "Rosinante Tracker Song";
-    public override string[] _GetRecognizedExtensions() => ["mod", "s3m", "xm"];
+    public override string[] _GetRecognizedExtensions() => ["mod", "s3m", "xm", "it"];
     public override string _GetSaveExtension() => "res";
     // Script-based resources are saved as plain Resource files with the script
     // attached; declaring "TrackerSong" here makes ResourceLoader reject the
@@ -60,7 +60,7 @@ public partial class TrackerSongImporter : EditorImportPlugin
         TrackerSong? song = TrackerSong.FromBytes(data);
         if (song == null)
         {
-            GD.PushError($"Tracker: '{sourceFile}' is not a valid MOD/S3M/XM module.");
+            GD.PushError($"Tracker: '{sourceFile}' is not a valid MOD/S3M/XM/IT module.");
             return Error.Failed;
         }
         song.SourceFile = sourceFile;

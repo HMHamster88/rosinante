@@ -133,7 +133,7 @@ internal static class Program
 
         Directory.CreateDirectory(outDir);
 
-        string[] extensions = { ".mod", ".s3m", ".xm" };
+        string[] extensions = { ".mod", ".s3m", ".xm", ".it" };
         var modules = musicDirs
             .SelectMany(dir => Directory.EnumerateFiles(dir, "*", SearchOption.TopDirectoryOnly))
             .Where(path => extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))

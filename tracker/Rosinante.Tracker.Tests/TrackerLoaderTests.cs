@@ -46,12 +46,12 @@ public sealed class TrackerLoaderTests
     }
 
     [Fact]
-    public void ImpulseTrackerIsRecognisedUntilM8()
+    public void LoadsItFiles()
     {
         byte[] bytes = File.ReadAllBytes(Path.Combine(RepoPaths.Music, "Organic.it"));
-        UnsupportedModuleException error =
-            Assert.Throws<UnsupportedModuleException>(() => TrackerLoader.Load(bytes));
-        Assert.Contains("M8", error.Message);
+        TrackerModule module = TrackerLoader.Load(bytes);
+        Assert.Equal("IT", module.Info.Format);
+        Assert.True(module.ChannelCount > 0);
     }
 
     [Fact]

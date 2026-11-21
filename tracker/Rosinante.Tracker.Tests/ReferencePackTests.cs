@@ -14,6 +14,7 @@ public sealed class ReferencePackTests
     {
         "2nd_pm.s3m", "aryx.s3m", "CRONOLOG.S3M", "DEADLOCK.XM", "elw-sick.xm",
         "ELYSIUM.MOD", "external.xm", "Godown.xm", "space_debris.mod", "stardstm.mod",
+        "Run.it", "Organic.it", "Uttitle.it",
     };
 
     public static IEnumerable<object[]> PackFiles() =>
@@ -46,7 +47,7 @@ public sealed class ReferencePackTests
         Assert.Equal(1, track.Schema);
         Assert.False(string.IsNullOrWhiteSpace(track.File));
         Assert.Equal(fileName, track.File + ".json");
-        Assert.Contains(track.Format, new[] { "MOD", "S3M", "XM" });
+        Assert.Contains(track.Format, new[] { "MOD", "S3M", "XM", "IT" });
         Assert.True(track.DurationSeconds > 1, $"{track.File}: suspicious duration");
         Assert.True(track.Orders > 0, $"{track.File}: no orders");
         Assert.True(track.Channels > 0, $"{track.File}: no channels");

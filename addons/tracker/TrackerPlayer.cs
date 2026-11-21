@@ -28,7 +28,7 @@ public partial class TrackerPlayer : AudioStreamPlayer
     [Export] public TrackerSong? Song { get; set; }
 
     /// <summary>Fallback path (res://, user:// or absolute) when <see cref="Song"/> is null.</summary>
-    [Export(PropertyHint.File, "*.mod, *.s3m, *.xm")]
+    [Export(PropertyHint.File, "*.mod, *.s3m, *.xm, *.it")]
     public string SongPath { get; set; } = "";
 
     [Export] public bool PlayOnLoad { get; set; }

@@ -36,6 +36,18 @@ public sealed class TrackerSample
     /// <summary>Default panning, 0..255 (128 = centre).</summary>
     public int DefaultPan { get; init; } = 128;
 
+    /// <summary>True when <see cref="DefaultPan"/> should override the channel pan.</summary>
+    public bool HasDefaultPan { get; init; }
+
+    /// <summary>Sustain loop start in frames (IT).</summary>
+    public int SustainStart { get; init; }
+
+    /// <summary>Sustain loop length in frames; 0 = none (IT).</summary>
+    public int SustainLength { get; init; }
+
+    /// <summary>IT ping-pong sustain loop.</summary>
+    public bool SustainPingPong { get; init; }
+
     public bool Is16Bit { get; init; }
 
     /// <summary>XM ping-pong loop (direction reverses at the loop edges).</summary>
@@ -50,4 +62,9 @@ public sealed class TrackerSample
 
     /// <summary>Loop end in frames, exclusive.</summary>
     public int LoopEnd => HasLoop ? LoopStart + LoopLength : 0;
+
+    /// <summary>IT sustain loop: loops until note-off, then the normal loop/end applies.</summary>
+    public bool HasSustainLoop => SustainLength > 0 && SustainStart + SustainLength <= Length;
+
+    public int SustainEnd => HasSustainLoop ? SustainStart + SustainLength : 0;
 }

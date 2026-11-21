@@ -22,7 +22,7 @@ public static class TrackLibrary
 {
     private const string ManifestPath = "res://assets/music/tracks.txt";
 
-    private static readonly string[] Extensions = { ".mod", ".s3m", ".xm", ".stm", ".669" };
+    private static readonly string[] Extensions = { ".mod", ".s3m", ".xm", ".it", ".stm", ".669" };
 
     public static List<TrackEntry> Discover()
     {

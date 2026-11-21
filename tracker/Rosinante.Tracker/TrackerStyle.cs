@@ -11,4 +11,7 @@ public enum TrackerStyle
 
     /// <summary>FastTracker 2: XM instruments, envelopes and volume column.</summary>
     FastTracker2 = 2,
+
+    /// <summary>Impulse Tracker: IT effects, sample/instrument mode, linear slides.</summary>
+    ImpulseTracker = 3,
 }

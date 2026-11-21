@@ -17,6 +17,7 @@ internal struct Voice
     public int Note;
     public int Instrument;
     public int SampleNumber;      // 1-based slot in TrackerModule.Samples
+    public int ChannelVolume;     // 0..64, IT/S3M Mxx
     public bool KeyOff;
     public int EnvelopeTick;
     public int FadeOutVolume;
@@ -37,6 +38,8 @@ internal struct Voice
     public int PortaDownSpeed;
     public int TonePortaSpeed;
     public int VolumeSlideParam;
+    public int ChannelVolumeSlideParam;
+    public int PanSlideParam;
     public int SampleOffset;  // in frames
     public int VibratoPos;
     public int VibratoSpeed;
@@ -57,6 +60,8 @@ internal struct Voice
     public bool RowPortaDown;
     public bool RowArpeggio;
     public bool RowVolumeSlide;
+    public bool RowChannelVolumeSlide;
+    public bool RowPanSlide;
     public int NoteDelay;
     public int NoteDelayNote;
     public int NoteDelayOffset;
@@ -73,6 +78,7 @@ internal struct Voice
     {
         this = default;
         Pan = 128;
+        ChannelVolume = 64;
     }
 
     /// <summary>Resets only the per-row effect activation, keeping memories.</summary>
@@ -85,6 +91,8 @@ internal struct Voice
         RowPortaDown = false;
         RowArpeggio = false;
         RowVolumeSlide = false;
+        RowChannelVolumeSlide = false;
+        RowPanSlide = false;
         NoteDelay = 0;
         NoteDelayNote = 0;
         NoteDelayOffset = 0;

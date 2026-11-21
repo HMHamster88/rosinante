@@ -14,4 +14,7 @@ public enum TrackerPitchMode
 
     /// <summary>FastTracker 2: note pitch from the sample C-5 speed (linear or Amiga slides).</summary>
     XM = 3,
+
+    /// <summary>Impulse Tracker: C-5 speed, linear or Amiga slides, IT effects.</summary>
+    IT = 4,
 }

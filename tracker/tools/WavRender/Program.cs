@@ -170,7 +170,8 @@ internal static class Program
         string extension = Path.GetExtension(path);
         return extension.Equals(".mod", StringComparison.OrdinalIgnoreCase)
             || extension.Equals(".s3m", StringComparison.OrdinalIgnoreCase)
-            || extension.Equals(".xm", StringComparison.OrdinalIgnoreCase);
+            || extension.Equals(".xm", StringComparison.OrdinalIgnoreCase)
+            || extension.Equals(".it", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string FindRepoRoot()
@@ -205,7 +206,7 @@ internal static class Program
             usage:
               WavRender [--out DIR] [--music DIR] [--rate HZ] [--tail SECONDS] [module ...]
 
-            With no module arguments, every .mod/.s3m/.xm under assets/music is rendered.
+            With no module arguments, every .mod/.s3m/.xm/.it under assets/music is rendered.
             Defaults: --out build/renders/ours, --rate 44100, --tail 0.1
             """);
     }

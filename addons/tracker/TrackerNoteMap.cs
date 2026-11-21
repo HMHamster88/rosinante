@@ -8,7 +8,8 @@ namespace Rosinante.TrackerGodot;
 /// <summary>
 /// Sample resolution shared by the timeline, the play counts and the note
 /// event builder. Format rules live here once so the three stay consistent:
-/// MOD/S3M instrument == sample slot, XM instrument == keymap over its samples.
+/// MOD/S3M instrument == sample slot, XM instrument == keymap over its samples,
+/// IT sample mode == sample slot (instrument mode is M8.2).
 /// </summary>
 internal static class TrackerNoteMap
 {

@@ -11,7 +11,8 @@ dotnet build tracker/Rosinante.Tracker.sln -c Release
 dotnet run --project tracker/tools/WavRender -c Release -- --out build/renders/ours
 ```
 
-With no file arguments the tool renders every `.mod` / `.s3m` / `.xm` under
+With no file arguments the tool renders every `.mod` / `.s3m` / `.xm` / `.it`
+under
 `assets/music`. The default output is `build/renders/ours` (git-ignored).
 
 Single files and options:

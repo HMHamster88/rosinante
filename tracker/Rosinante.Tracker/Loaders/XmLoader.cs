@@ -356,6 +356,7 @@ public static class XmLoader
             Finetune = 0,
             C5Speed = c5speed,
             DefaultPan = pan,
+            HasDefaultPan = true,
             Is16Bit = is16Bit,
             IsStereo = false,
             PingPong = pingPong,

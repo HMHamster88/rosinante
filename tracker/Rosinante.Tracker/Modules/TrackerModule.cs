@@ -24,7 +24,10 @@ public sealed class TrackerModule
         int initialGlobalVolume = 64,
         IReadOnlyList<TrackerInstrument>? instruments = null,
         bool linearFrequency = false,
-        int samplePreAmp = 48)
+        int samplePreAmp = 48,
+        IReadOnlyList<int>? channelVolumes = null,
+        IReadOnlyList<bool>? channelMuted = null,
+        bool oldEffects = false)
     {
         ArgumentNullException.ThrowIfNull(info);
         ArgumentNullException.ThrowIfNull(orderList);
@@ -48,6 +51,9 @@ public sealed class TrackerModule
         Instruments = instruments ?? Array.Empty<TrackerInstrument>();
         LinearFrequency = linearFrequency;
         SamplePreAmp = Math.Clamp(samplePreAmp, 0, 128);
+        ChannelVolumes = channelVolumes ?? Array.Empty<int>();
+        ChannelMuted = channelMuted ?? Array.Empty<bool>();
+        OldEffects = oldEffects;
     }
 
     public TrackerSongInfo Info { get; }
@@ -76,6 +82,15 @@ public sealed class TrackerModule
     /// to 48, and S3M derives it from the header's master volume.
     /// </summary>
     public int SamplePreAmp { get; }
+
+    /// <summary>Initial channel volumes (0..64); empty means all 64.</summary>
+    public IReadOnlyList<int> ChannelVolumes { get; }
+
+    /// <summary>Channels muted by the module header (IT).</summary>
+    public IReadOnlyList<bool> ChannelMuted { get; }
+
+    /// <summary>IT "old effects" compatibility flag.</summary>
+    public bool OldEffects { get; }
 
     public TrackerSample? GetSample(byte instrument)
     {

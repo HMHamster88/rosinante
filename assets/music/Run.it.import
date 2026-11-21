@@ -1,0 +1,15 @@
+[remap]
+
+importer="rosinante.tracker"
+importer_version=8
+type="Resource"
+uid="uid://dukucig4t0kp7"
+path="res://.godot/imported/Run.it-e37f807ff66c4a52b286405a52bfc07a.res"
+
+[deps]
+
+source_file="res://assets/music/Run.it"
+dest_files=["res://.godot/imported/Run.it-e37f807ff66c4a52b286405a52bfc07a.res"]
+
+[params]
+

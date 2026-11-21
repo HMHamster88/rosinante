@@ -24,16 +24,23 @@ $godot = "C:\Program Files\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mo
 
 | Track | Engine length | Playback | OpenMPT | Δ length | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| 2nd_pm.s3m | 368 s | ends 368 s | 404.8 s | −9.1 % | **open** (see below) |
-| aryx.s3m | 141 s | ends 142 s | 141.5 s | −0.4 % | match |
-| CRONOLOG.S3M | 238 s | ends 239 s | 241.7 s | −1.5 % | match |
-| DEADLOCK.XM | 259 s | ends 260 s | 259.2 s | −0.1 % | match |
-| elw-sick.xm | 280 s | ends 281 s | 280.0 s | 0.0 % | match |
-| ELYSIUM.MOD | 223 s | loops at 223 s (order 28→9) | 222.7 s | +0.1 % | match |
-| external.xm | 140 s | ends 141 s | 140.3 s | −0.2 % | match |
-| Godown.xm | 181 s | loops at 181 s (order 50→4) | 180.8 s | +0.1 % | match |
-| space_debris.mod | 306 s | ends 306 s | 305.9 s | 0.0 % | match |
-| stardstm.mod | 240 s | ends 240 s | 240.0 s | 0.0 % | match |
+| 2nd_pm.s3m | 404.8 s | ends 404.8 s | 404.8 s | 0.0 % | match |
+| aryx.s3m | 141.5 s | ends 142 s | 141.5 s | 0.0 % | match |
+| CRONOLOG.S3M | 241.7 s | ends 242 s | 241.7 s | 0.0 % | match |
+| DEADLOCK.XM | 259.3 s | ends 260 s | 259.2 s | +0.0 % | match |
+| elw-sick.xm | 280.0 s | ends 281 s | 280.0 s | 0.0 % | match |
+| ELYSIUM.MOD | 222.7 s | loops at 223 s (order 28→9) | 222.7 s | 0.0 % | match |
+| external.xm | 140.3 s | ends 141 s | 140.3 s | 0.0 % | match |
+| Godown.xm | 180.9 s | loops at 181 s (order 50→4) | 180.8 s | +0.1 % | match |
+| space_debris.mod | 305.9 s | ends 306 s | 305.9 s | 0.0 % | match |
+| stardstm.mod | 240.0 s | ends 240 s | 240.0 s | 0.0 % | match |
+| Run.it | 273.23 s | ends 273.23 s | 273.25 s | 0.0 % | match |
+| Organic.it | 183.08 s | ends 183.08 s | 183.20 s | −0.1 % | match |
+| Uttitle.it | 86.81 s | ends 86.81 s | 86.84 s | 0.0 % | match |
+
+The openmpt123 duration is the length of its render, which keeps going for a
+couple of seconds after the last audible note on some tracks (e.g. `CRONOLOG`
+ends with ~3 s of silence); the order/row traversal matches exactly.
 
 The two loop points are the modules' own design: OpenMPT's reported duration is
 the first pass, and our engine wraps at the same order/pattern the reference
@@ -72,8 +79,8 @@ does.
 The M4 port matches the OpenMPT reference duration within 0.5 s; the original
 investigation is kept below for context.
 
-Our engine plays 6:08; OpenMPT plays 6:44 (−9 %). This is not a crash or a
-premature loop: both the imported length and the offline render agree, the
+Our engine then played 6:08; OpenMPT plays 6:44 (−9 %). This was not a crash or a
+premature loop: both the imported length and the offline render agreed, the
 module has no pattern loops or pattern delays (`--effect-stats` shows only
 `D/G/O/H/E/F/K`, 30×`A03`, 23×`A06`), and both players traverse the same order
 slots (15 of the 100 slots are `0xFE` skips). The difference is in how the

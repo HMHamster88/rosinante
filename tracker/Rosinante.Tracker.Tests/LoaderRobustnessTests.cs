@@ -26,6 +26,7 @@ public sealed class LoaderRobustnessTests
             "CRONOLOG.S3M", "2nd_pm.s3m", "aryx.s3m",
             "DEADLOCK.XM", "elw-sick.xm", "external.xm", "Godown.xm",
             "ELYSIUM.MOD", "space_debris.mod", "stardstm.mod",
+            "Run.it", "Organic.it", "Uttitle.it",
         })
         {
             yield return new object[] { Path.Combine(RepoPaths.Music, name) };

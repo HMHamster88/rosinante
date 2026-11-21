@@ -78,16 +78,13 @@ Interpretation: progression is now gated by survival and card choices, not by or
 - Is the level-12 hardpoint reachable in an 8–12 minute run with average play?
 - Are Rammer telegraphs readable in a crowded screen?
 - Are 55–70 enemies at 4 minutes readable on 1280×720?
-- Do any of the ten tracks produce unwinnable openings (late first play, low coverage)? The loadout warns, but a player may ignore it.
+- Do any of the thirteen tracks produce unwinnable openings (late first play, low coverage)? The loadout warns, but a player may ignore it.
 - Boss/run timer are not in the slice; death is currently the only ending.
 
 ## Track timing (see `TRACKS.md`)
 
-Playback was audited against libopenmpt/OpenMPT 0.8.10. Nine of ten tracks match
-the reference within ~1.5% in length, and both looping modules (`Godown.xm`,
-`ELYSIUM.MOD`) wrap at the same order the reference reports. `2nd_pm.s3m`
-plays 6:08 against the reference 6:44; the imported length and the offline render
-agree with each other, so the loadout timeline is internally consistent, but that
-track carries ~9% less music than the reference player gives. Treat cross-track
-pacing comparisons involving `2nd_pm` as approximate until the row-level diff in
-`TRACKS.md` is closed.
+Playback was audited against libopenmpt/OpenMPT 0.8.10. All thirteen tracks
+match the reference length (within 0.1%), and both looping modules
+(`Godown.xm`, `ELYSIUM.MOD`) wrap at the same order the reference reports.
+`2nd_pm.s3m` is now 6:44 like OpenMPT; the loadout timeline is internally
+consistent for every track, so cross-track pacing comparisons are meaningful.
