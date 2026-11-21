@@ -34,7 +34,13 @@ public sealed class LaserWeapon : WeaponRuntime
     /// <summary>Damage multiplier at zero charge.</summary>
     public float MinDamageFactor = 0.35f;
 
+    /// <summary>Beam width at zero charge, as a fraction of the full width.</summary>
+    public float MinWidthFactor = 0.4f;
+
     public float DamageFactor => Mathf.Lerp(MinDamageFactor, 1f, Charge01);
+
+    /// <summary>Rendered and hit-tested width; thins out as the battery drains.</summary>
+    public float CurrentBeamWidth => Def.BeamWidth * Mathf.Lerp(MinWidthFactor, 1f, Charge01);
 
     public bool Beaming { get; private set; }
     public int LastHitCount { get; private set; }
@@ -85,8 +91,9 @@ public sealed class LaserWeapon : WeaponRuntime
 
         Vector2 from = ctx.Muzzle;
         Vector2 to = from + ctx.Aim * Def.Range;
+        float width = CurrentBeamWidth;
 
-        ctx.Projectiles.ShowBeam(from, to, Def.BeamWidth, 1f, ChargeColor(Charge01));
+        ctx.Projectiles.ShowBeam(from, to, width, 1f, ChargeColor(Charge01));
 
         _candidates.Clear();
         ctx.World.QuerySegmentBodies(from, to, _candidates);
@@ -98,7 +105,7 @@ public sealed class LaserWeapon : WeaponRuntime
             if (!body.Alive) continue;
             if (body.Layer is not (CollisionLayer.Enemy or CollisionLayer.Asteroid)) continue;
 
-            float reach = body.Radius + Def.BeamWidth * 0.5f;
+            float reach = body.Radius + width * 0.5f;
             if (CapsuleHit.DistanceSquaredSegmentToBody(from, to, body) > reach * reach) continue;
 
             body.Damage(damage);

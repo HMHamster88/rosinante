@@ -139,7 +139,7 @@ Per tick: `if (charge > 0 && cooldownTimer <= 0) { Fire(consume 1); cooldownTime
 Behaviour per archetype:
 - **Machine gun** — `MinInterval 0.05`, `Bank 2`. Dense notes → continuous stream, sparse notes → still instant.
 - **Laser** — `Sustain`. Beam is on while the instrument is *audible*, not merely retriggered: gate on `GetPlayingInstruments()` (or note `duration`/`looping`) with 80 ms release hysteresis, `MinInterval 0.20` between re-ignitions. Damage is a per-second tick, so note density changes *uptime*, not tick rate.
-  - **Charge:** each laser owns a 0–1 charge. It recovers at 0.25/s while idle and drains at 0.45/s while beaming. Damage scales 35 % → 100 % with charge; the beam hue walks 0.6 → 0 (blue → red). Two or more lasers charge and deal damage independently, and the HUD shows a per-laser charge bar.
+  - **Charge:** each laser owns a 0–1 charge. It recovers at 0.25/s while idle and drains at 0.45/s while beaming. Damage scales 35 % → 100 % with charge, beam width scales 40 % → 100 % (hit reach follows the rendered width), and the beam hue walks 0.6 → 0 (blue → red). Two or more lasers charge and deal damage independently, and the HUD shows a per-laser charge bar.
 - **Torpedo** — `MinInterval 1.4`, `Bank 1`, `MaxInFlight 3`. Fast passages don't get free missiles.
 
 Optional musical expressiveness (toggleable):

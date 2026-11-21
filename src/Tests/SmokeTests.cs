@@ -307,6 +307,7 @@ public partial class SmokeTests : Node
 
         var laser = (LaserWeapon)WeaponLibrary.Create(WeaponKind.Laser);
         float start = laser.Charge01;
+        float thinWidth = laser.CurrentBeamWidth;
 
         for (int i = 0; i < 60; i++)
         {
@@ -322,6 +323,7 @@ public partial class SmokeTests : Node
         }
         Check("laser charge caps at full", Math.Abs(laser.Charge01 - 1f) < 0.001f);
         Check("full charge gives full damage", laser.DamageFactor > 0.999f);
+        Check("beam widens with charge", laser.CurrentBeamWidth > thinWidth * 1.5f);
 
         Color cold = LaserWeapon.ChargeColor(0f);
         Color hot = LaserWeapon.ChargeColor(1f);

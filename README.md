@@ -61,8 +61,9 @@ Provenance and licensing notes are in [THIRD_PARTY.md](THIRD_PARTY.md).
   then dashes; **Elite** — three-shot spread, spawns every 60 s after 3:00.
 - **Weapons** — machine gun, laser, torpedo, each bound to an instrument.
 - **Laser charge:** each laser recovers charge while idle and drains while
-  beaming. Damage scales 35 % → 100 %, the beam shifts blue → red, and the HUD
-  shows a charge bar per laser; multiple lasers are independent.
+  beaming. Damage scales 35 % → 100 %, the beam thins to 40 % width when drained
+  and shifts blue → red, and the HUD shows a charge bar per laser; multiple lasers
+  are independent.
 - **Asteroids** — three sizes, split when destroyed, damage enemies too, denser
   when the music is quiet.
 - **Spawn rate** follows measured note density; quiet sections breathe, dense
