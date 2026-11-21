@@ -140,6 +140,7 @@ public sealed class ItInstrumentTests
     [InlineData("it-filter.it", 0.90)]
     [InlineData("it-filter-zxx.it", 0.90)]
     [InlineData("it-filter-env.it", 0.90)]
+    [InlineData("it-s7x.it", 0.95)]
     public void InstrumentModulesTrackTheOpenMptEnvelope(string name, double threshold)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -170,6 +171,7 @@ public sealed class ItInstrumentTests
     [InlineData("it-filter.it")]
     [InlineData("it-filter-zxx.it")]
     [InlineData("it-filter-env.it")]
+    [InlineData("it-s7x.it")]
     public void InstrumentDurationsMatchTheReference(string name)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -340,6 +342,7 @@ public sealed class ItInstrumentTests
     [InlineData("it-filter.it")]
     [InlineData("it-filter-zxx.it")]
     [InlineData("it-filter-env.it")]
+    [InlineData("it-s7x.it")]
     public void HeadExcerptCorrelatesWithOpenMpt(string name)
     {
         ReferenceTrack reference = ReferenceJson.Read(

@@ -164,6 +164,10 @@ internal static class Program
         File.WriteAllBytes(Path.Combine(outDir, "it-filter-env.it"), filterEnvelopeFixture);
         Console.WriteLine($"fixture it-filter-env  {filterEnvelopeFixture.Length} bytes");
 
+        byte[] s7xFixture = SyntheticItWriter.BuildS7xFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-s7x.it"), s7xFixture);
+        Console.WriteLine($"fixture it-s7x  {s7xFixture.Length} bytes");
+
         return 0;
     }
 

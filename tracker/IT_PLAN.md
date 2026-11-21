@@ -1,8 +1,25 @@
 # M8 — Impulse Tracker (`.it`)
 
-Status: **M8.4 filter pass done** — resonant cutoff/resonance, `Zxx` macros and
-filter pitch envelopes are implemented and gated; random swing, exact XM
-linear-slide units and a real-world instrument-mode IT remain.
+Status: **M8.5 control-effects pass done** — `S7x` past-note/envelope control and
+XM auto-vibrato on Amiga periods are implemented and gated; random swing,
+custom MIDI macros and a real-world IT corpus remain M8.6.
+
+## M8.5 notes
+
+- **`S7x` corrected**: `S70`/`S71`/`S72` now act on the channel's virtual
+  voices (cut / note-off / note-fade), `S73`–`S76` set the NNA, and
+  `S77`–`S7C` enable/disable the volume/pan/pitch envelopes. The previous
+  implementation wrongly treated every `S7x` as an NNA override.
+- **XM auto-vibrato** now applies the OpenMPT `period += n/64` delta in the
+  period domain, so it also works for XM modules with Amiga (non-linear)
+  periods instead of only linear ones.
+- New fixture `it-s7x.it` combines NNA changes (`S73`) with a past-note
+  note-off (`S71`): envelope **0.99960**, waveform **0.9972**.
+- 423 managed tests green.
+- Remaining for M8.6: random volume/pan swing (OpenMPT seeds its PRNG from
+  `global_prng`, so renders are not reproducible and cannot be gated),
+  custom/embedded MIDI macro configurations, exact XM linear-slide corners and
+  a real-world instrument-mode IT corpus.
 
 ## M8.4 notes
 
@@ -26,7 +43,7 @@ linear-slide units and a real-world instrument-mode IT remain.
     (`Z40` cutoff, `Z84` resonance)
   - `it-filter-env.it` envelope **0.99999**, waveform **0.9996**
     (filter envelope sweep)
-- 416 managed tests green. Remaining: random volume/pan swing (needs IT's
+- 423 managed tests green. Remaining: random volume/pan swing (needs IT's
   PRNG), exact XM linear-slide units, broader real-world IT corpus.
 
 ## M8.3 notes
@@ -189,12 +206,19 @@ compression and linear slides are.
 - Per-voice resonant filter, instrument cutoff/resonance, `Zxx` macros and
   filter pitch envelopes; see the M8.4 notes above.
 
-## M8.5 — remaining fidelity
+## M8.5 — control effects (done)
 
-- Random volume/pan swing (IT rv/rp) matching IT's PRNG, exact XM
-  linear-slide units.
-- Broader real-world IT corpus, custom MIDI macro configurations and any
-  remaining effect gaps.
+- `S7x` past-note actions and envelope enables, NNA changes.
+- XM auto-vibrato in the period domain (linear and Amiga).
+- See the M8.5 notes above.
+
+## M8.6 — remaining fidelity
+
+- Random volume/pan swing (OpenMPT's PRNG is seeded from the global random
+  device, so reference renders are not reproducible; needs a deterministic
+  emulation decision).
+- Custom/embedded MIDI macro configurations and exact XM linear-slide corners.
+- Broader real-world IT corpus, especially instrument mode and NNA.
 
 ## Out of scope
 
@@ -221,10 +245,12 @@ compression and linear slides are.
 - **M8.4 (done)**: instrument cutoff/resonance, `Zxx` cutoff/resonance macros
   and filter pitch envelopes are gated by three fixtures
   (`it-filter` 0.9984/0.9981, `it-filter-zxx` 0.9655/0.9708,
-  `it-filter-env` 0.99999/0.9996); 416 managed tests, export and packaged
+  `it-filter-env` 0.99999/0.9996); 423 managed tests, export and packaged
   smoke green.
-- **M8.5**: random swing, exact XM linear-slide units and a real-world
-  instrument-mode IT.
+- **M8.5 (done)**: `S7x` control effects and XM auto-vibrato in the period
+  domain; `it-s7x.it` gates at 0.99960/0.9972; 423 managed tests.
+- **M8.6**: random swing, custom MIDI macros, exact XM corners and a
+  real-world instrument-mode IT.
 
 ## Licensing
 

@@ -88,6 +88,8 @@ public sealed class FixtureManifestTests
             File.ReadAllBytes(Path.Combine(FixtureDir, "it-filter-zxx.it")));
         Assert.Equal(SyntheticItWriter.BuildFilterEnvelopeFixture(),
             File.ReadAllBytes(Path.Combine(FixtureDir, "it-filter-env.it")));
+        Assert.Equal(SyntheticItWriter.BuildS7xFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-s7x.it")));
     }
 
     [Fact]
@@ -107,6 +109,7 @@ public sealed class FixtureManifestTests
         expected.Add("it-filter.it");
         expected.Add("it-filter-zxx.it");
         expected.Add("it-filter-env.it");
+        expected.Add("it-s7x.it");
 
         foreach (string file in Directory.EnumerateFiles(FixtureDir))
         {

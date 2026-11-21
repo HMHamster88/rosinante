@@ -209,6 +209,32 @@ public static class SyntheticItWriter
         return Build("Rosinante IT filter envelope test", instruments, cells, channels: 1);
     }
 
+    /// <summary>S7x instrument control: NNA change and past-note actions.</summary>
+    public static byte[] BuildS7xFixture()
+    {
+        var instruments = new[]
+        {
+            new InstrumentSpec("s7x", Nna: NewNoteAction.Continue, FadeOut: 0,
+                Envelope: SustainEnvelope(40, 64)),
+        };
+
+        var cells = new List<(int Row, int Channel, int Note, int Instrument)>
+        {
+            (0, 0, 61, 1),
+            (2, 0, 65, 1),
+            (6, 0, 68, 1),
+            (10, 0, 73, 1),
+        };
+        var effects = new List<(int Row, int Channel, int Command, byte Param)>
+        {
+            (4, 0, 'S' - 0x40, 0x73), // S73: future NNA = note cut
+            (8, 0, 'S' - 0x40, 0x71), // S71: note-off all past notes
+        };
+
+        return Build("Rosinante IT S7x test", instruments, cells, channels: 1,
+            effects: effects);
+    }
+
     private sealed record SampleVibrato(int Rate, int Depth, int Sweep, int Type);
 
     /// <summary>Panning envelope only.</summary>

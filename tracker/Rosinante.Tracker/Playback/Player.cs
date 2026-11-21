@@ -831,9 +831,7 @@ public sealed class Player
                 break;
 
             case 0x7:
-                // IT instrument-mode S7x: new-note action override.
-                if (_module.Style == TrackerStyle.ImpulseTracker)
-                    voice.NnaAction = (NewNoteAction)Math.Clamp(value, 0, 3);
+                ApplyInstrumentControl(channel, ref voice, value);
                 break;
 
             case 0x8:
@@ -946,6 +944,62 @@ public sealed class Player
         voice.FilterY1 = voice.FilterY0;
         voice.FilterY0 = filtered;
         return filtered;
+    }
+
+    private void ApplyInstrumentControl(int channel, ref Voice voice, int value)
+    {
+        switch (value)
+        {
+            case 0:
+            case 1:
+            case 2:
+                for (int i = 0; i < _virtualVoices.Length; i++)
+                {
+                    ref Voice past = ref _virtualVoices[i];
+                    if (!past.Active || past.MasterChannel != channel)
+                        continue;
+                    switch (value)
+                    {
+                        case 0: // cut
+                            past.FadeOutVolume = 0;
+                            past.Active = false;
+                            break;
+                        case 1: // note off
+                            KeyOffVoice(ref past);
+                            break;
+                        case 2: // note fade
+                            past.NoteFade = true;
+                            break;
+                    }
+                }
+                break;
+
+            case 3:
+            case 4:
+            case 5:
+            case 6:
+                voice.NnaAction = (NewNoteAction)(value - 3);
+                break;
+
+            case 7:
+                voice.VolumeEnvelopeOn = false;
+                break;
+            case 8:
+                voice.VolumeEnvelopeOn = true;
+                break;
+            case 9:
+                voice.PanEnvelopeOn = false;
+                break;
+            case 0xA:
+                voice.PanEnvelopeOn = true;
+                break;
+            case 0xB:
+                voice.PitchEnvelopeOn = false;
+                break;
+            case 0xC:
+                voice.PitchEnvelopeOn = true;
+                break;
+        }
     }
 
     private void ApplyPatternLoop(int channel, int repeat)
@@ -1089,7 +1143,8 @@ public sealed class Player
         {
             voice.Increment = IncrementForNote(voice.Sample, voice.Note);
             ApplyPitchEnvelope(ref voice);
-            ApplyAutoVibrato(ref voice);
+            if (_module.Style == TrackerStyle.ImpulseTracker)
+                ApplyItAutoVibrato(ref voice);
             return;
         }
 
@@ -1118,19 +1173,15 @@ public sealed class Player
             period += delta;
         }
 
+        if (_module.Style == TrackerStyle.FastTracker2)
+            period += XmAutoVibratoDelta(ref voice);
+
         period = ClampPeriod(period, voice);
         voice.EffectivePeriod = period;
         voice.Increment = IncrementForPeriod(period, voice.Sample);
         ApplyPitchEnvelope(ref voice);
-        ApplyAutoVibrato(ref voice);
-    }
-
-    private void ApplyAutoVibrato(ref Voice voice)
-    {
         if (_module.Style == TrackerStyle.ImpulseTracker)
             ApplyItAutoVibrato(ref voice);
-        else
-            ApplyXmAutoVibrato(ref voice);
     }
 
     private static void ApplyItAutoVibrato(ref Voice voice)
@@ -1160,13 +1211,11 @@ public sealed class Player
         voice.Increment = Math.Max(1, (long)(voice.Increment * Math.Pow(2.0, delta / 768.0)));
     }
 
-    private void ApplyXmAutoVibrato(ref Voice voice)
+    private int XmAutoVibratoDelta(ref Voice voice)
     {
         TrackerInstrument? instrument = GetInstrument(voice.Instrument);
         if (instrument is null || instrument.VibratoDepth <= 0 || instrument.VibratoRate <= 0)
-            return;
-        if (!LinearPeriods)
-            return;
+            return 0;
 
         int fullDepth = instrument.VibratoDepth * 256;
         if (instrument.VibratoSweep == 0)
@@ -1192,12 +1241,7 @@ public sealed class Player
         };
 
         int n = delta * voice.AutoVibDepth / 256;
-        int periodDelta = n / 64;
-        if (periodDelta != 0)
-        {
-            voice.Increment = Math.Max(1,
-                (long)(voice.Increment * Math.Pow(2.0, -periodDelta / 768.0)));
-        }
+        return n / 64;
     }
 
     private static void ApplyPitchEnvelope(ref Voice voice)
@@ -1316,6 +1360,9 @@ public sealed class Player
 
         if (ins is not null)
         {
+            voice.VolumeEnvelopeOn = true;
+            voice.PanEnvelopeOn = true;
+            voice.PitchEnvelopeOn = true;
             voice.FilterCutoff = ins.FilterCutoffEnabled ? ins.FilterCutoff : 127;
             voice.FilterResonance = ins.FilterResonanceEnabled ? ins.FilterResonance : 0;
             voice.FilterEnvModifier = 256;
@@ -1521,22 +1568,22 @@ public sealed class Player
 
         bool it = _module.Style == TrackerStyle.ImpulseTracker;
         TrackerEnvelope? volume = instrument.VolumeEnvelope;
-        voice.VolumeEnvelopeValue = volume is { Enabled: true } && !volume.IsEmpty
+        voice.VolumeEnvelopeValue = volume is { Enabled: true } && voice.VolumeEnvelopeOn && !volume.IsEmpty
             ? EvaluateEnvelope(volume, voice.VolumeEnvTick, voice, it)
             : 64;
 
         TrackerEnvelope? panning = instrument.PanningEnvelope;
-        voice.PanEnvelopeValue = panning is { Enabled: true } && !panning.IsEmpty
+        voice.PanEnvelopeValue = panning is { Enabled: true } && voice.PanEnvelopeOn && !panning.IsEmpty
             ? EvaluateEnvelope(panning, voice.PanEnvTick, voice, it)
             : -1;
 
         TrackerEnvelope? pitch = instrument.PitchEnvelope;
-        voice.PitchEnvelopeValue = pitch is { Enabled: true } && !pitch.IsEmpty
+        voice.PitchEnvelopeValue = pitch is { Enabled: true } && voice.PitchEnvelopeOn && !pitch.IsEmpty
             && !instrument.PitchEnvelopeIsFilter
             ? EvaluateEnvelope(pitch, voice.PitchEnvTick, voice, it) - 32
             : 0;
 
-        if (pitch is { Enabled: true } && !pitch.IsEmpty && instrument.PitchEnvelopeIsFilter)
+        if (pitch is { Enabled: true } && voice.PitchEnvelopeOn && !pitch.IsEmpty && instrument.PitchEnvelopeIsFilter)
         {
             int env = EvaluateEnvelope(pitch, voice.PitchEnvTick, voice, it);
             int modifier = (env - 32) * 8;

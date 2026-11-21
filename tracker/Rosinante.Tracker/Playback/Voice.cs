@@ -20,6 +20,9 @@ internal struct Voice
         FilterCutoff = 127;
         FilterEnvModifier = 256;
         FilterA0 = 1f;
+        VolumeEnvelopeOn = true;
+        PanEnvelopeOn = true;
+        PitchEnvelopeOn = true;
     }
 
     // Playback.
@@ -31,6 +34,9 @@ internal struct Voice
     public int ChannelVolume;     // 0..64, IT/S3M Mxx
     public int MasterChannel = -1; // >= 0 for an NNA (virtual) voice
     public NewNoteAction NnaAction;
+    public bool VolumeEnvelopeOn;
+    public bool PanEnvelopeOn;
+    public bool PitchEnvelopeOn;
     public bool KeyOff;
     public bool NoteFade;         // IT/DNA "note fade": fade without releasing the envelope
     public int VolumeEnvTick;
@@ -113,6 +119,9 @@ internal struct Voice
         FilterCutoff = 127;
         FilterEnvModifier = 256;
         FilterA0 = 1f;
+        VolumeEnvelopeOn = true;
+        PanEnvelopeOn = true;
+        PitchEnvelopeOn = true;
     }
 
     /// <summary>Resets only the per-row effect activation, keeping memories.</summary>
