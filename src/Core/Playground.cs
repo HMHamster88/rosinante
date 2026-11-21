@@ -106,6 +106,8 @@ public partial class Playground : Node2D
     public override void _Ready()
     {
         GameSettings.Load();
+        Loc.Load();
+        Loc.SetLanguage(GameSettings.Language);
 
         _starfield = new Starfield { Name = "Starfield" };
         AddChild(_starfield);
@@ -552,14 +554,15 @@ public partial class Playground : Node2D
         {
             int index = i;
             var option = _currentOptions[i];
-            buttons[i] = ($"{i + 1}.  {option.Title}\n{option.Description}", () => ChooseUpgrade(index));
+            buttons[i] = (Loc.T("levelup.card", i + 1, option.Title, option.Description),
+                () => ChooseUpgrade(index));
         }
 
         string subtitle = unlock
-            ? $"Choose the weapon for hardpoint {_progress.SlotsUnlocked + 1}"
-            : "Choose an upgrade";
+            ? Loc.T("levelup.hardpoint", _progress.SlotsUnlocked + 1)
+            : Loc.T("levelup.choose");
 
-        _modal.ShowModal($"LEVEL {_progress.Level}", subtitle, buttons);
+        _modal.ShowModal(Loc.T("levelup.title", _progress.Level), subtitle, buttons);
     }
 
     private List<UpgradeOption> BuildUnlockOptions()
@@ -575,10 +578,10 @@ public partial class Playground : Node2D
             options.Add(new UpgradeOption
             {
                 Id = $"unlock_{kind}",
-                Title = $"{UpgradePool.WeaponName(kind)} — hardpoint {slotNumber}",
+                Title = Loc.T("upgrade.unlock.title", UpgradePool.WeaponName(kind), slotNumber),
                 Description = instrument > 0
-                    ? $"Bound to instrument '{instrumentName}'"
-                    : "No free instrument; shares the busiest one",
+                    ? Loc.T("upgrade.unlock.bound", instrumentName)
+                    : Loc.T("upgrade.unlock.shared"),
                 Apply = () =>
                 {
                     if (instrument <= 0) return;
@@ -626,11 +629,12 @@ public partial class Playground : Node2D
 
         _state = RunState.Paused;
         _player.PauseSong();
-        _modal.ShowModal("PAUSED", $"Run {FormatTime(_runTime)} · level {_progress.Level}",
-            ("Resume", ResumeGame),
-            ("Restart run", () => GetTree().ReloadCurrentScene()),
-            ("Change loadout", () => GetTree().ChangeSceneToFile("res://scenes/Loadout.tscn")),
-            ("Quit", () => GetTree().Quit()));
+        _modal.ShowModal(Loc.T("pause.title"),
+            Loc.T("pause.subtitle", FormatTime(_runTime), _progress.Level),
+            (Loc.T("pause.resume"), ResumeGame),
+            (Loc.T("pause.restart"), () => GetTree().ReloadCurrentScene()),
+            (Loc.T("pause.loadout"), () => GetTree().ChangeSceneToFile("res://scenes/Loadout.tscn")),
+            (Loc.T("pause.quit"), () => GetTree().Quit()));
     }
 
     private void ResumeGame()
@@ -651,12 +655,11 @@ public partial class Playground : Node2D
         _player.StopSong();
         _scheduler.Flush();
 
-        _modal.ShowModal("SHIP LOST",
-            $"Survived {FormatTime(_runTime)}  ·  {_director.Kills} kills  ·  " +
-            $"level {_progress.Level}  ·  {_pickups.Collected} orbs",
-            ("Retry", () => GetTree().ReloadCurrentScene()),
-            ("Change loadout", () => GetTree().ChangeSceneToFile("res://scenes/Loadout.tscn")),
-            ("Quit", () => GetTree().Quit()));
+        _modal.ShowModal(Loc.T("end.title"),
+            Loc.T("end.stats", FormatTime(_runTime), _director.Kills, _progress.Level, _pickups.Collected),
+            (Loc.T("end.retry"), () => GetTree().ReloadCurrentScene()),
+            (Loc.T("pause.loadout"), () => GetTree().ChangeSceneToFile("res://scenes/Loadout.tscn")),
+            (Loc.T("pause.quit"), () => GetTree().Quit()));
     }
 
     // ---------------------------------------------------------------- loadout

@@ -54,6 +54,7 @@ public partial class SmokeTests : Node
         TestRunProgress();
         TestPickups();
         TestUpgradePool();
+        TestLocalization();
 
         GD.Print($"Smoke: {_passed} passed, {_failed} failed");
         GetTree().Quit(_failed == 0 ? 0 : 1);
@@ -625,6 +626,47 @@ public partial class SmokeTests : Node
 
         RunConfig.ClearLoadout();
         Check("run config clears the loadout", !RunConfig.HasCustomLoadout);
+    }
+
+    private void TestLocalization()
+    {
+        Loc.Load();
+
+        var english = Loc.Keys("en");
+        var russian = Loc.Keys("ru");
+        Check("en table is populated", english.Count > 40);
+        Check("ru table is populated", russian.Count > 40);
+
+        var enSet = new HashSet<string>(english);
+        var ruSet = new HashSet<string>(russian);
+        bool missingRu = false;
+        bool missingEn = false;
+        foreach (string key in enSet)
+            if (!ruSet.Contains(key)) missingRu = true;
+        foreach (string key in ruSet)
+            if (!enSet.Contains(key)) missingEn = true;
+
+        Check("ru covers every en key", !missingRu);
+        Check("en covers every ru key", !missingEn);
+
+        bool empty = false;
+        foreach (string language in new[] { "en", "ru" })
+        {
+            foreach (string key in Loc.Keys(language))
+            {
+                if (Loc.TryGet(language, key, out string value) && string.IsNullOrWhiteSpace(value))
+                    empty = true;
+            }
+        }
+        Check("no empty translations", !empty);
+
+        Loc.SetLanguage("en");
+        string enPlay = Loc.T("menu.play");
+        Loc.SetLanguage("ru");
+        string ruPlay = Loc.T("menu.play");
+        Check("language switches at runtime", enPlay == "Play" && ruPlay == "Играть");
+
+        Loc.SetLanguage("en");
     }
 
     private void TestCameraFollow()

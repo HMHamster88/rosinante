@@ -2,7 +2,7 @@
 
 2D top-down space survivors-like where **tracker music is the trigger system**: every weapon fires when the instrument assigned to it plays.
 
-Status: draft v8 · M0–M5 **done** (bootstrap, note pipeline, physics + weapons, enemies + asteroids, loadout screen, progression loop) · 105 headless checks
+Status: draft v9 · M0–M6 **done** · 111 headless checks · EN/RU localization and main menu shipped
 
 ---
 
@@ -404,9 +404,9 @@ Lightweight AI: `Approach / Attack / Die`, no behaviour trees.
 
 ## 13. Localization
 
-- Godot `TranslationServer`, CSV import: `localization/strings.csv` with columns `keys,en,ru`. ~80 keys: UI, weapon names/descriptions, instrument-binding hints, tutorial lines, results.
+- **Localization:** runtime table in `localization/strings.json` (`en` / `ru` objects), loaded by `Loc` with `Loc.T(key, args)`. This replaces the CSV + `TranslationServer` plan: a plain JSON file exports without depending on Godot's CSV importer, switches instantly, and is directly testable — the suite asserts key parity and non-empty values.
 - `settings.language = System | en | ru`, default `System` (`OS.GetLocaleLanguage()`).
-- **Font:** default Godot font covers Cyrillic; any stylized font added later must ship a Cyrillic subset — add a build-time check.
+- **Font:** the default Godot font covers Cyrillic; any stylized font added later must ship a Cyrillic subset — add a build-time check.
 - **Rules:** no string concatenation for sentences (format placeholders), no text baked into textures, plural keys per language, weapon names translated but module instrument names stay verbatim (they're data).
 - **Test:** headless test asserting EN and RU key sets are identical and no value is empty.
 
@@ -555,7 +555,7 @@ public sealed class LoadoutState {
 | M3 ✅ | Enemies & asteroids | 4 enemies, 3 asteroid sizes + field spawner, all collision pairs, damage/i-frames, XP orbs, magnet | 5-minute survivable run; asteroids split; asteroid-vs-enemy damage works; no bodies sink into rocks | 3.5 d |
 | M4 ✅ | Loadout screen | Track library, instrument list + audition, slot cards, auto-suggest, validation | A player can build a valid loadout in <60 s without instructions | 2.5 d |
 | M5 ✅ | Progression | XP curve, level-up cards, slot 3/4 unlock, HUD, pause, death → results | Full run loop start→death→retry | 2.5 d |
-| M6 | Menus, i18n, polish | Main menu, settings, EN/RU CSV + runtime switch, gamepad nav | Language toggles at runtime; all keys translated; pad-only navigation works | 2 d |
+| M6 ✅ | Menus, i18n, polish | Main menu, settings, EN/RU CSV + runtime switch, gamepad nav | Language toggles at runtime; all keys translated; pad-only navigation works | 2 d |
 | M7 | Balance, export, playtest | Numbers pass on 3 tracks, Windows export, 5 external playtesters | Export runs from a clean folder; sync complaints ≈ 0; 3 tracks feel distinct | 2 d |
 
 Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in parallel.
@@ -579,6 +579,10 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 **M5 measured on this machine:** 105/105 headless checks (XP curve, multi-level orbs, magnet collection, upgrade pool uniqueness/tier cap, hardpoint cap). Live run: XP orbs collected, level 5 reached, `hardpoint 3 unlocked — Machine gun ← lead`, 3 slots firing; a separate unattended run reached `state Dead` at 00:50 with stats frozen, no errors.
 
 **Known M5 shortcuts:** no meta-progression (all upgrades are run-local); hardpoints unlocked mid-run exist only for that run; upgrade cards are code-defined; there is no health regen pickup; the HUD is fixed at 1280×720; results and pause are English-only until M6; debug hooks (`--autopick`, `--startlevel`, `--xpmult`) exist for CI only.
+
+**M6 measured on this machine:** 111/111 headless checks, including EN/RU key parity (78 keys each), no empty strings, and a runtime language switch. Menu smoke reports `language ru` on a Russian system; the loadout validation renders in Russian; end-to-end `loadout → run` works with a real track and a localized HUD.
+
+**Known M6 shortcuts:** UI scale (0.8–1.5) is deferred to polish — the layout is fixed 1280×720; settings are reachable from the main menu only (not from pause); gamepad focus works through Godot's default focus neighbours but has not been tested on a physical pad; debug overlay text stays English.
 
 **Critical order:** M1 before content, and M2's physics core before enemy count tuning. If latency is bolted on after weapons feel "wrong", or if recoil is added after the movement feel is locked, both get thrown away.
 

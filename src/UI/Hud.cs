@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 using Godot;
+using Rosinante.Core;
 using Rosinante.Weapons;
 
 namespace Rosinante.UI;
@@ -63,10 +64,10 @@ public partial class Hud : CanvasLayer
         _xp.Set(xp, xpNext);
         _hull.Set(hp, maxHp);
 
-        _level.Text = $"LV {level}";
+        _level.Text = Loc.T("hud.level", level);
         _timer.Text = $"{FormatTime(time)}";
-        _kills.Text = $"{kills} KILLS";
-        _hullText.Text = $"HULL {hp:F0}/{maxHp:F0}";
+        _kills.Text = Loc.T("hud.kills", kills);
+        _hullText.Text = Loc.T("hud.hull", $"{hp:F0}", $"{maxHp:F0}");
 
         var text = new StringBuilder(160);
         for (int i = 0; i < slots.Count; i++)
@@ -74,16 +75,16 @@ public partial class Hud : CanvasLayer
             var slot = slots[i];
             string weapon = slot.Weapon.Def.Kind switch
             {
-                WeaponKind.MachineGun => "MG",
-                WeaponKind.Laser => "LASER",
-                WeaponKind.Torpedo => "TORP",
+                WeaponKind.MachineGun => Loc.T("weapon.mg.short"),
+                WeaponKind.Laser => Loc.T("weapon.laser.short"),
+                WeaponKind.Torpedo => Loc.T("weapon.torpedo.short"),
                 _ => "?",
             };
             text.AppendLine($"{i + 1}  {weapon,-5} ← {slot.InstrumentName}");
         }
         _slots.Text = text.ToString().TrimEnd();
 
-        _status.Text = $"enemies {enemies}   intensity {intensity:F2}";
+        _status.Text = $"{Loc.T("hud.enemies")} {enemies}   {Loc.T("hud.intensity")} {intensity:F2}";
     }
 
     private static Label AddLabel(Control parent, string text, Vector2 position, int fontSize, Color color)

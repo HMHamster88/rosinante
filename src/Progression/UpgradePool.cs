@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using Rosinante.Core;
 using Rosinante.Weapons;
 
 namespace Rosinante.Progression;
@@ -38,9 +39,9 @@ public sealed class UpgradePool
 
     public static string WeaponName(WeaponKind kind) => kind switch
     {
-        WeaponKind.MachineGun => "Machine gun",
-        WeaponKind.Laser => "Laser",
-        WeaponKind.Torpedo => "Torpedo",
+        WeaponKind.MachineGun => Loc.T("weapon.mg"),
+        WeaponKind.Laser => Loc.T("weapon.laser"),
+        WeaponKind.Torpedo => Loc.T("weapon.torpedo"),
         _ => kind.ToString(),
     };
 
@@ -58,8 +59,8 @@ public sealed class UpgradePool
         options.Add(new UpgradeOption
         {
             Id = "hull",
-            Title = "Reinforced hull",
-            Description = "+25 max hull, repairs 25",
+            Title = Loc.T("upgrade.hull.title"),
+            Description = Loc.T("upgrade.hull.desc"),
             Apply = () =>
             {
                 ship.Body.MaxHp += 25f;
@@ -70,8 +71,8 @@ public sealed class UpgradePool
         options.Add(new UpgradeOption
         {
             Id = "thrusters",
-            Title = "Tuned thrusters",
-            Description = "+8% top speed and acceleration",
+            Title = Loc.T("upgrade.thrusters.title"),
+            Description = Loc.T("upgrade.thrusters.desc"),
             Apply = () =>
             {
                 ship.MaxSpeed *= 1.08f;
@@ -82,16 +83,16 @@ public sealed class UpgradePool
         options.Add(new UpgradeOption
         {
             Id = "magnet",
-            Title = "Tractor field",
-            Description = "+35 px pickup magnet",
+            Title = Loc.T("upgrade.magnet.title"),
+            Description = Loc.T("upgrade.magnet.desc"),
             Apply = () => progress.MagnetRadius += 35f,
         });
 
         options.Add(new UpgradeOption
         {
             Id = "plate",
-            Title = "Ablative plating",
-            Description = "+0.2 s invulnerability after hits",
+            Title = Loc.T("upgrade.plating.title"),
+            Description = Loc.T("upgrade.plating.desc"),
             Apply = () => ship.HitInvulnerability += 0.2f,
         });
 
@@ -100,8 +101,8 @@ public sealed class UpgradePool
             options.Add(new UpgradeOption
             {
                 Id = "recoil",
-                Title = "Recoil dampers",
-                Description = "-15% weapon recoil",
+                Title = Loc.T("upgrade.recoil.title"),
+                Description = Loc.T("upgrade.recoil.desc"),
                 Apply = () => ship.RecoilScale = Mathf.Max(0.4f, ship.RecoilScale * 0.85f),
             });
         }
@@ -117,17 +118,17 @@ public sealed class UpgradePool
 
         (string description, System.Action mutate) = def.Kind switch
         {
-            WeaponKind.MachineGun => ("+20% damage, faster cooldown", (System.Action)(() =>
+            WeaponKind.MachineGun => (Loc.T("upgrade.mg.desc"), (System.Action)(() =>
             {
                 def.Damage *= 1.2f;
                 def.MinInterval = System.Math.Max(0.035, def.MinInterval * 0.94);
             })),
-            WeaponKind.Laser => ("+20% beam damage, wider beam", (System.Action)(() =>
+            WeaponKind.Laser => (Loc.T("upgrade.laser.desc"), (System.Action)(() =>
             {
                 def.DamagePerSecond *= 1.2f;
                 def.BeamWidth += 1f;
             })),
-            WeaponKind.Torpedo => ("+20% damage, bigger blast", (System.Action)(() =>
+            WeaponKind.Torpedo => (Loc.T("upgrade.torpedo.desc"), (System.Action)(() =>
             {
                 def.Damage *= 1.2f;
                 def.AoeDamage *= 1.15f;
@@ -139,7 +140,7 @@ public sealed class UpgradePool
         return new UpgradeOption
         {
             Id = $"{def.Id}_tier_{nextTier}",
-            Title = $"{name} Mk {nextTier}",
+            Title = Loc.T("upgrade.mg.tier", name, nextTier),
             Description = description,
             Apply = () =>
             {

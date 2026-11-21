@@ -53,6 +53,9 @@ jobs:
       - name: Smoke test suite
         run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/tests/SmokeTests.tscn
 
+      - name: Main menu smoke test
+        run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/MainMenu.tscn -- --smoke
+
       - name: Loadout screen smoke test
         run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/Loadout.tscn -- --smoke
 

@@ -64,6 +64,8 @@ public partial class LoadoutScreen : Control
     public override void _Ready()
     {
         GameSettings.Load();
+        Loc.Load();
+        Loc.SetLanguage(GameSettings.Language);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
         BuildLayout();
@@ -72,7 +74,7 @@ public partial class LoadoutScreen : Control
         _tracks.AddRange(TrackLibrary.Discover());
         if (_tracks.Count == 0)
         {
-            _validation.Text = "No modules found in res://assets/music.";
+            _validation.Text = Loc.T("loadout.noModules");
             return;
         }
 
@@ -134,7 +136,7 @@ public partial class LoadoutScreen : Control
     public override void _UnhandledInput(InputEvent @event)
     {
         if (@event is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.Escape)
-            GetTree().Quit();
+            GetTree().ChangeSceneToFile("res://scenes/MainMenu.tscn");
     }
 
     public override void _ExitTree()
@@ -150,9 +152,9 @@ public partial class LoadoutScreen : Control
         background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(background);
 
-        AddLabel("ROSINANTE — LOADOUT", new Vector2(24, 16), 26, new Color("9ff5ff"));
+        AddLabel(Loc.T("loadout.title"), new Vector2(24, 16), 26, new Color("9ff5ff"));
 
-        AddLabel("Track", new Vector2(24, 66), 15, new Color("8fa3bf"));
+        AddLabel(Loc.T("loadout.track"), new Vector2(24, 66), 15, new Color("8fa3bf"));
 
         _trackPicker = new OptionButton
         {
@@ -162,11 +164,11 @@ public partial class LoadoutScreen : Control
         _trackPicker.ItemSelected += index => SelectTrack((int)index);
         AddChild(_trackPicker);
 
-        var previewButton = MakeButton("Preview", new Vector2(486, 62), new Vector2(110, 34));
+        var previewButton = MakeButton(Loc.T("loadout.preview"), new Vector2(486, 62), new Vector2(110, 34));
         previewButton.Pressed += RestartPreview;
         AddChild(previewButton);
 
-        AddLabel("Instruments — whole-track play counts", new Vector2(24, 116), 15, new Color("8fa3bf"));
+        AddLabel(Loc.T("loadout.instruments"), new Vector2(24, 116), 15, new Color("8fa3bf"));
         _previewLabel = AddLabel("", new Vector2(24, 500), 13, new Color("5f7796"));
 
         var scroll = new ScrollContainer
@@ -185,19 +187,23 @@ public partial class LoadoutScreen : Control
         _instrumentList.AddThemeConstantOverride("separation", 6);
         scroll.AddChild(_instrumentList);
 
-        AddLabel("WEAPON SLOTS", new Vector2(460, 116), 15, new Color("8fa3bf"));
+        AddLabel(Loc.T("loadout.slots"), new Vector2(460, 116), 15, new Color("8fa3bf"));
 
         for (int i = 0; i < TotalSlots; i++) BuildSlotCard(i);
 
-        var autoButton = MakeButton("Auto-suggest", new Vector2(460, 610), new Vector2(170, 40));
+        var autoButton = MakeButton(Loc.T("loadout.autosuggest"), new Vector2(460, 610), new Vector2(170, 40));
         autoButton.Pressed += AutoSuggest;
         AddChild(autoButton);
 
-        var quitButton = MakeButton("Quit", new Vector2(900, 610), new Vector2(120, 40));
+        var menuButton = MakeButton(Loc.T("loadout.menu"), new Vector2(760, 610), new Vector2(120, 40));
+        menuButton.Pressed += () => GetTree().ChangeSceneToFile("res://scenes/MainMenu.tscn");
+        AddChild(menuButton);
+
+        var quitButton = MakeButton(Loc.T("loadout.quit"), new Vector2(890, 610), new Vector2(120, 40));
         quitButton.Pressed += () => GetTree().Quit();
         AddChild(quitButton);
 
-        _launch = MakeButton("LAUNCH", new Vector2(1080, 610), new Vector2(170, 48));
+        _launch = MakeButton(Loc.T("loadout.launch"), new Vector2(1080, 610), new Vector2(170, 48));
         _launch.AddThemeFontSizeOverride("font_size", 20);
         _launch.Pressed += Launch;
         AddChild(_launch);
@@ -206,8 +212,7 @@ public partial class LoadoutScreen : Control
         _validation.Size = new Vector2(410, 100);
         _validation.AutowrapMode = TextServer.AutowrapMode.Word;
 
-        AddLabel("Esc quits · click an instrument to listen for it · the track loops while you build",
-            new Vector2(460, 690), 12, new Color("5f7796"));
+        AddLabel(Loc.T("loadout.hint"), new Vector2(460, 690), 12, new Color("5f7796"));
     }
 
     private void BuildSlotCard(int index)
@@ -239,11 +244,11 @@ public partial class LoadoutScreen : Control
         var content = new Control();
         panel.AddChild(content);
 
-        AddLabelTo(content, $"SLOT {index + 1}", new Vector2(14, 10), 15, new Color("9ff5ff"));
+        AddLabelTo(content, Loc.T("loadout.slot", index + 1), new Vector2(14, 10), 15, new Color("9ff5ff"));
 
         if (!unlocked)
         {
-            AddLabelTo(content, "Locked — unlocks at level 5 (M5)", new Vector2(14, 50), 14, new Color("5f7796"));
+            AddLabelTo(content, Loc.T("loadout.locked"), new Vector2(14, 50), 14, new Color("5f7796"));
             _cards.Add(new SlotCard
             {
                 Index = index,
@@ -254,17 +259,17 @@ public partial class LoadoutScreen : Control
             return;
         }
 
-        AddLabelTo(content, "Weapon", new Vector2(14, 54), 13, new Color("8fa3bf"));
+        AddLabelTo(content, Loc.T("loadout.weapon"), new Vector2(14, 54), 13, new Color("8fa3bf"));
         var weaponPicker = new OptionButton { Position = new Vector2(80, 46), Size = new Vector2(190, 34) };
-        weaponPicker.AddItem("Machine gun", (int)WeaponKind.MachineGun);
-        weaponPicker.AddItem("Laser", (int)WeaponKind.Laser);
-        weaponPicker.AddItem("Torpedo", (int)WeaponKind.Torpedo);
+        weaponPicker.AddItem(Loc.T("weapon.mg"), (int)WeaponKind.MachineGun);
+        weaponPicker.AddItem(Loc.T("weapon.laser"), (int)WeaponKind.Laser);
+        weaponPicker.AddItem(Loc.T("weapon.torpedo"), (int)WeaponKind.Torpedo);
         weaponPicker.Selected = 0;
         content.AddChild(weaponPicker);
 
-        AddLabelTo(content, "Instrument", new Vector2(300, 54), 13, new Color("8fa3bf"));
+        AddLabelTo(content, Loc.T("loadout.instrument"), new Vector2(300, 54), 13, new Color("8fa3bf"));
         var instrumentPicker = new OptionButton { Position = new Vector2(390, 46), Size = new Vector2(260, 34) };
-        instrumentPicker.AddItem("(none)", 0);
+        instrumentPicker.AddItem(Loc.T("loadout.none"), 0);
         content.AddChild(instrumentPicker);
 
         var card = new SlotCard
@@ -418,7 +423,7 @@ public partial class LoadoutScreen : Control
 
         _auditionInstrument = _instruments.Count > 0 ? _instruments[0].Index : 0;
         _previewLabel.Text = _instruments.Count > 0
-            ? $"Listening for: {NameFor(_auditionInstrument)}"
+            ? Loc.T("loadout.listening", NameFor(_auditionInstrument))
             : "";
 
         foreach (var instrument in _instruments)
@@ -435,7 +440,7 @@ public partial class LoadoutScreen : Control
             button.Pressed += () =>
             {
                 _auditionInstrument = index;
-                _previewLabel.Text = $"Listening for: {NameFor(index)}";
+                _previewLabel.Text = Loc.T("loadout.listening", NameFor(index));
                 RefreshRowTint();
             };
 
@@ -455,7 +460,7 @@ public partial class LoadoutScreen : Control
     private void RebuildInstrumentPicker(SlotCard card)
     {
         card.InstrumentPicker.Clear();
-        card.InstrumentPicker.AddItem("(none)", 0);
+        card.InstrumentPicker.AddItem(Loc.T("loadout.none"), 0);
         card.InstrumentIds.Clear();
         card.InstrumentIds.Add(0);
 
@@ -626,7 +631,7 @@ public partial class LoadoutScreen : Control
 
             if (card.Instrument <= 0)
             {
-                text.AppendLine($"Slot {card.Index + 1}: no instrument — this weapon will never fire.");
+                text.AppendLine(Loc.T("loadout.noInstrument", card.Index + 1));
                 blocking = true;
                 continue;
             }
@@ -634,10 +639,10 @@ public partial class LoadoutScreen : Control
             bound++;
             int plays = PlaysFor(card.Instrument);
             if (plays < 4)
-                text.AppendLine($"Slot {card.Index + 1}: '{card.InstrumentName}' plays only {plays}× — expect a very slow weapon.");
+                text.AppendLine(Loc.T("loadout.rare", card.Index + 1, card.InstrumentName, plays));
 
             if (seen.TryGetValue(card.Instrument, out int other))
-                text.AppendLine($"Slots {other + 1} and {card.Index + 1} share '{card.InstrumentName}' — both fire on every note.");
+                text.AppendLine(Loc.T("loadout.shared", other + 1, card.Index + 1, card.InstrumentName));
             else
                 seen[card.Instrument] = card.Index;
         }
@@ -645,7 +650,7 @@ public partial class LoadoutScreen : Control
         if (bound == 0) blocking = true;
 
         _validation.Text = text.Length == 0
-            ? "Ready. Launch when the loadout sounds right."
+            ? Loc.T("loadout.ready")
             : text.ToString().TrimEnd();
 
         _launch.Disabled = blocking;

@@ -33,8 +33,9 @@ the instrument list, whole-track play counts and the first note events.
 
 ## Flow
 
-The main scene is the **loadout screen**: pick a track, listen to its instruments,
-bind two weapons to instruments, launch. **Esc** during a run returns here.
+Boot → **main menu** → **loadout** → run. **Esc** pauses a run; the loadout
+returns to the menu. Language, music volume, sync offset and the debug overlay
+live in Settings.
 
 The run (`scenes/Playground.tscn`) is a full loop: four enemy types, a splitting
 asteroid field, music-driven spawning, XP orbs, level-up cards, mid-run hardpoint
@@ -71,6 +72,13 @@ Provenance and licensing notes are in [THIRD_PARTY.md](THIRD_PARTY.md).
 | F3 | debug overlay |
 | **R** | restart the run |
 | **Esc** | pause (resume / restart / change loadout / quit) |
+
+## Localization
+
+English and Russian ship in `localization/strings.json` (78 keys each). Settings
+→ Language offers System / English / Русский; the switch is immediate for new
+screens. `Loc.T(key, args)` is the lookup, and the headless suite fails if the two
+language tables diverge or contain empty strings.
 
 Presets bind instruments by name (`hat`, `bass`, `lead`, `pad`), so a different
 track skips slots it cannot fill rather than playing silently.
@@ -123,13 +131,15 @@ src/               game code (C#)
   Core/Notes/      note sources, filter, latency probe, firing scheduler
   Core/Music/      measured row timing + intensity
   Core/Physics/    arcade bodies, spatial grid, capsule narrowphase, collision world
-  Core/            note pipeline, music clock, run config, track library
+  Core/            note pipeline, music clock, run config, track library, localization
   Player/          capsule ship controller (tank steering, recoil)
   Weapons/         weapon defs + runtimes, pooled bolts/missiles/beams
   Enemies/         enemy roster, AI, music-driven spawn director
   Hazards/         splitting asteroid field
+  Progression/     XP curve, orbs, upgrade pool
   Fx/ UI/ Tests/
-scenes/            Godot scenes (Playground, smoke tests)
+scenes/            MainMenu, Loadout, Playground, tests
+localization/      strings.json (en/ru)
 assets/music/      tracker modules
 tools/             build/dev scripts
 ```
