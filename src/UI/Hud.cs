@@ -74,7 +74,7 @@ public partial class Hud : CanvasLayer
             var root = new Control
             {
                 Position = new Vector2(20f, 540f + i * 22f),
-                Size = new Vector2(360f, 20f),
+                Size = new Vector2(230f, 20f),
                 Visible = false,
             };
             canvas.AddChild(root);
@@ -86,22 +86,22 @@ public partial class Hud : CanvasLayer
             var stripe = new ColorRect { Color = SlotAccents[i], Size = new Vector2(3f, 20f) };
             root.AddChild(stripe);
 
-            var name = new Label { Position = new Vector2(10f, 1f), Size = new Vector2(186f, 18f) };
+            var name = new Label { Position = new Vector2(10f, 1f), Size = new Vector2(126f, 18f) };
             name.AddThemeFontSizeOverride("font_size", 13);
             name.AddThemeColorOverride("font_color", RowText);
             root.AddChild(name);
 
             var charge = new Bar
             {
-                Position = new Vector2(200f, 6f),
-                Size = new Vector2(90f, 8f),
+                Position = new Vector2(140f, 6f),
+                Size = new Vector2(70f, 8f),
                 Visible = false,
             };
             root.AddChild(charge);
 
             var cooldown = new CooldownCircle
             {
-                Position = new Vector2(300f, 2f),
+                Position = new Vector2(212f, 2f),
                 Size = new Vector2(16f, 16f),
                 Visible = false,
                 FillColor = SlotAccents[i],
