@@ -155,10 +155,45 @@ public sealed class S3MLoaderTests
         Assert.True(module.OrderList.Count > 0);
     }
 
+    [Fact]
+    public void VolumeOnlyCellsSilenceSustainedNotes()
+    {
+        // 2nd_pm.s3m writes volume 0 without a note on channel 3 at row 6 of
+        // order 1. Ignoring volume-only cells let the sample ring through the
+        // intro; OpenMPT is silent from ~1.25 s to ~1.55 s.
+        TrackerModule module = TrackerLoader.Load(
+            File.ReadAllBytes(Path.Combine(RepoPaths.Music, "2nd_pm.s3m")));
+        using var engine = new TrackerEngine(module, 22050);
+        engine.SetRepeat(false);
+
+        var buffer = new float[4096 * 2];
+        int frames = 0;
+        float peak = 0;
+        int end = (int)(1.6 * 22050);
+        while (frames < end)
+        {
+            int want = Math.Min(4096, end - frames);
+            int read = engine.Read(buffer.AsSpan(0, want * 2));
+            if (read == 0) break;
+
+            for (int i = 0; i < read; i++)
+            {
+                double time = (frames + i) / 22050.0;
+                if (time < 1.25 || time >= 1.55) continue;
+                peak = Math.Max(peak, Math.Abs(buffer[i * 2]));
+                peak = Math.Max(peak, Math.Abs(buffer[i * 2 + 1]));
+            }
+
+            frames += read;
+        }
+
+        Assert.True(peak < 0.001f, $"intro peak after volume 0 was {peak:F4}");
+    }
+
     [Theory]
-    [InlineData("aryx.s3m", 0.965)]
-    [InlineData("CRONOLOG.S3M", 0.99)]
-    [InlineData("2nd_pm.s3m", 0.965)]
+    [InlineData("aryx.s3m", 0.995)]
+    [InlineData("CRONOLOG.S3M", 0.997)]
+    [InlineData("2nd_pm.s3m", 0.985)]
     public void LibraryModulesTrackTheOpenMptEnvelope(string name, double threshold)
     {
         ReferenceTrack reference = ReferenceJson.Read(

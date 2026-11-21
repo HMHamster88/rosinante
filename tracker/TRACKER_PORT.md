@@ -197,6 +197,14 @@ Also fixed:
 - With repeat off, playback now stops at the first backward order jump, exactly
   like `SongLength`/OpenMPT's song length; previously it kept playing the order
   list past the loop point.
+- **S3M volume-only cells now apply.** S3M stores its volume column in
+  `TrackerCell.Volume`, and a volume cell is independent of notes. The player
+  only applied it when the same cell had a note, so rows containing just a
+  volume - notably volume 0 - were ignored and sustained samples kept playing.
+  This was audible as notes that would not stop (and overlapping/echo-like
+  layers) in `2nd_pm.s3m`'s intro. Applying the volume on every row raised its
+  envelope from 0.972 to 0.986, `aryx` from 0.971 to 0.996 and `CRONOLOG` from
+  0.995 to 0.998.
 - `SongLength.Seconds`/`Rows` take a sample rate (default 44100) and share the
   integer tick clock, so durations and row times stay exact at the render rate.
 - `TrackerLoader` now guarantees `UnsupportedModuleException` for every
@@ -208,9 +216,9 @@ Also fixed:
 
 | Track | M5 | M7 | Gate |
 | --- | --- | --- | --- |
-| `CRONOLOG.S3M` | 0.9947 | **0.9947** | 0.99 |
-| `2nd_pm.s3m` | 0.9106 | **0.9719** | 0.965 |
-| `aryx.s3m` | 0.8886 | **0.9707** | 0.965 |
+| `CRONOLOG.S3M` | 0.9947 | **0.9979** | 0.997 |
+| `2nd_pm.s3m` | 0.9106 | **0.9865** | 0.985 |
+| `aryx.s3m` | 0.8886 | **0.9958** | 0.995 |
 | `Godown.xm` | 0.8798 | **0.9856** | 0.98 |
 | `elw-sick.xm` | 0.9681 | **0.9711** | 0.965 |
 | `external.xm` | 0.9454 | **0.9692** | 0.96 |
@@ -227,8 +235,8 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
   few percent of waveform correlation.
 - **XM linear-frequency slide units and auto-vibrato** (static pitch is already
   correct); **volume ramping** and the finer S3M volume-column details.
-- The remaining ~3 % envelope error is in dense arpeggio passages, not timing:
-  every track now has zero drift against the reference.
+- The remaining ~1-4 % envelope error is in dense arpeggio passages (mostly
+  XM), not timing: every track now has zero drift against the reference.
 - `tests/music/rosinante_test.mod` is generated; the tracker corpus still has
   three upstream fixtures, so broader real-world coverage remains a long-term
   hardening task.

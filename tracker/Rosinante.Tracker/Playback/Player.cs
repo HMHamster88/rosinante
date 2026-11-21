@@ -389,7 +389,10 @@ public sealed class Player
             }
         }
 
-        if (cell.HasVolume && cell.HasNote)
+        // S3M stores its volume column in Volume (0..64), and it applies on
+        // every row - including volume-only rows with no note. Ignoring those
+        // rows made notes sustain through "volume 0" cells.
+        if (cell.HasVolume)
             voice.Volume = cell.Volume;
         if (cell.HasPan)
             voice.Pan = cell.Pan;
