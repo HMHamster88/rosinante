@@ -29,6 +29,12 @@ public partial class LoadoutScreen : Control
         public int Instrument;
         public string InstrumentName = "";
         public bool Unlocked;
+
+        public PanelContainer? Panel;
+        public StyleBoxFlat? BaseStyle;
+        public StyleBoxFlat? HighlightStyle;
+        public float Flash;
+        public bool Lit;
     }
 
     private sealed class InstrumentInfo
@@ -130,6 +136,14 @@ public partial class LoadoutScreen : Control
         {
             _flash = Mathf.Max(0f, _flash - (float)delta * 2.5f);
             RefreshRowTint();
+        }
+
+        foreach (var card in _cards)
+        {
+            if (card.Flash <= 0f) continue;
+
+            card.Flash = Mathf.Max(0f, card.Flash - (float)delta * 2.5f);
+            ApplySlotHighlight(card);
         }
     }
 
@@ -238,6 +252,21 @@ public partial class LoadoutScreen : Control
             CornerRadiusBottomLeft = 6,
             CornerRadiusBottomRight = 6,
         };
+
+        var highlight = new StyleBoxFlat
+        {
+            BgColor = new Color("16283a"),
+            BorderColor = new Color("62fff0"),
+            BorderWidthBottom = 2,
+            BorderWidthTop = 2,
+            BorderWidthLeft = 2,
+            BorderWidthRight = 2,
+            CornerRadiusTopLeft = 6,
+            CornerRadiusTopRight = 6,
+            CornerRadiusBottomLeft = 6,
+            CornerRadiusBottomRight = 6,
+        };
+
         panel.AddThemeStyleboxOverride("panel", style);
         AddChild(panel);
 
@@ -255,6 +284,9 @@ public partial class LoadoutScreen : Control
                 WeaponPicker = new OptionButton(),
                 InstrumentPicker = new OptionButton(),
                 Unlocked = false,
+                Panel = panel,
+                BaseStyle = style,
+                HighlightStyle = highlight,
             });
             return;
         }
@@ -278,6 +310,9 @@ public partial class LoadoutScreen : Control
             WeaponPicker = weaponPicker,
             InstrumentPicker = instrumentPicker,
             Unlocked = true,
+            Panel = panel,
+            BaseStyle = style,
+            HighlightStyle = highlight,
         };
 
         weaponPicker.ItemSelected += selected =>
@@ -418,6 +453,13 @@ public partial class LoadoutScreen : Control
             });
         }
 
+        // Busiest samples first: the list is a loadout tool, not a sample dump.
+        _instruments.Sort(static (a, b) =>
+        {
+            int byPlays = b.Plays.CompareTo(a.Plays);
+            return byPlays != 0 ? byPlays : a.Index.CompareTo(b.Index);
+        });
+
         foreach (Node child in _instrumentList.GetChildren()) child.QueueFree();
         _instrumentRows.Clear();
 
@@ -481,9 +523,32 @@ public partial class LoadoutScreen : Control
 
     private void OnPreviewNote(NoteEvent note)
     {
-        if (note.InstrumentIndex != _auditionInstrument) return;
-        _flash = 1f;
-        RefreshRowTint();
+        if (note.InstrumentIndex == _auditionInstrument)
+        {
+            _flash = 1f;
+            RefreshRowTint();
+        }
+
+        // Pulse every slot that this note would trigger.
+        foreach (var card in _cards)
+        {
+            if (!card.Unlocked || card.Instrument <= 0) continue;
+            if (card.Instrument != note.InstrumentIndex) continue;
+
+            card.Flash = 1f;
+            ApplySlotHighlight(card);
+        }
+    }
+
+    private static void ApplySlotHighlight(SlotCard card)
+    {
+        if (card.Panel is null || card.BaseStyle is null || card.HighlightStyle is null) return;
+
+        bool lit = card.Flash > 0.05f;
+        if (lit == card.Lit) return;
+
+        card.Lit = lit;
+        card.Panel.AddThemeStyleboxOverride("panel", lit ? card.HighlightStyle : card.BaseStyle);
     }
 
     private void RefreshRowTint()

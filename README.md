@@ -41,6 +41,10 @@ The run (`scenes/Playground.tscn`) is a full loop: four enemy types, a splitting
 asteroid field, music-driven spawning, XP orbs, level-up cards, mid-run hardpoint
 unlocks, pause and a death screen.
 
+In the loadout, instruments are sorted by whole-track play count, and a slot card
+pulses cyan whenever its bound instrument sounds in the preview — so you can hear
+and see which weapon the track is driving.
+
 ## Music
 
 Six modules ship for development: the generated test track plus five modules
