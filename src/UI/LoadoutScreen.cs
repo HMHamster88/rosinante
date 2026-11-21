@@ -52,10 +52,19 @@ public partial class LoadoutScreen : Control
         public string ShortDisplay => Display.Length > 26 ? Display[..26] : Display;
     }
 
+    /// <summary>One browser row; keeps its own flash so every sample can light up as it plays.</summary>
+    private sealed class InstrumentRow
+    {
+        public required Button Button;
+        public int Instrument;
+        public Color BaseColor = NeutralColor;
+        public float Flash;
+    }
+
     private readonly List<TrackEntry> _tracks = new();
     private readonly List<InstrumentInfo> _instruments = new();
     private readonly List<SlotCard> _cards = new();
-    private readonly List<(Button Button, int Instrument)> _instrumentRows = new();
+    private readonly List<InstrumentRow> _instrumentRows = new();
 
     private SharpModPlayer _player = null!;
     private SharpModNoteSource _source = null!;
@@ -67,7 +76,6 @@ public partial class LoadoutScreen : Control
 
     private int _trackIndex;
     private int _auditionInstrument;
-    private float _flash;
     private bool _smokeQuit;
     private bool _smokeLaunch;
 
@@ -136,10 +144,12 @@ public partial class LoadoutScreen : Control
             return;
         }
 
-        if (_flash > 0f)
+        foreach (var row in _instrumentRows)
         {
-            _flash = Mathf.Max(0f, _flash - (float)delta * 2.5f);
-            RefreshRowTint();
+            if (row.Flash <= 0f) continue;
+
+            row.Flash = Mathf.Max(0f, row.Flash - (float)delta * 3f);
+            ApplyRowVisual(row);
         }
 
         foreach (var card in _cards)
@@ -441,8 +451,12 @@ public partial class LoadoutScreen : Control
     {
         _player.StopSong();
         _player.PlaySong();
-        _flash = 0f;
-        RefreshRowTint();
+
+        foreach (var row in _instrumentRows)
+        {
+            row.Flash = 0f;
+            ApplyRowVisual(row);
+        }
     }
 
     private void RefreshInstruments()
@@ -489,11 +503,10 @@ public partial class LoadoutScreen : Control
             {
                 _auditionInstrument = index;
                 _previewLabel.Text = Loc.T("loadout.listening", NameFor(index));
-                RefreshRowTint();
             };
 
             _instrumentList.AddChild(button);
-            _instrumentRows.Add((button, index));
+            _instrumentRows.Add(new InstrumentRow { Button = button, Instrument = index });
         }
 
         foreach (var card in _cards)
@@ -502,8 +515,17 @@ public partial class LoadoutScreen : Control
             RebuildInstrumentPicker(card);
         }
 
-        RefreshRowTint();
         RefreshInstrumentRows();
+    }
+
+    private void ApplyRowVisual(InstrumentRow row)
+    {
+        Color color = row.BaseColor.Lerp(Colors.White, Mathf.Clamp(row.Flash, 0f, 1f) * 0.85f);
+
+        row.Button.AddThemeColorOverride("font_color", color);
+        row.Button.AddThemeColorOverride("font_hover_color", color.Lightened(0.25f));
+        row.Button.AddThemeColorOverride("font_pressed_color", color);
+        row.Button.AddThemeColorOverride("font_focus_color", color);
     }
 
     /// <summary>
@@ -512,9 +534,9 @@ public partial class LoadoutScreen : Control
     /// </summary>
     private void RefreshInstrumentRows()
     {
-        foreach (var (button, instrument) in _instrumentRows)
+        foreach (var row in _instrumentRows)
         {
-            var info = FindInfo(instrument);
+            var info = FindInfo(row.Instrument);
             if (info is null) continue;
 
             bool slotA = false;
@@ -522,7 +544,7 @@ public partial class LoadoutScreen : Control
 
             foreach (var card in _cards)
             {
-                if (!card.Unlocked || card.Instrument != instrument) continue;
+                if (!card.Unlocked || card.Instrument != row.Instrument) continue;
                 if (card.Index == 0) slotA = true;
                 else if (card.Index == 1) slotB = true;
             }
@@ -546,12 +568,9 @@ public partial class LoadoutScreen : Control
                 marker = "[2]  ";
             }
 
-            button.Text = $"{marker} {info.ShortDisplay}    ×{info.Plays}";
-
-            button.AddThemeColorOverride("font_color", color);
-            button.AddThemeColorOverride("font_hover_color", color.Lightened(0.25f));
-            button.AddThemeColorOverride("font_pressed_color", color);
-            button.AddThemeColorOverride("font_focus_color", color);
+            row.BaseColor = color;
+            row.Button.Text = $"{marker} {info.ShortDisplay}    ×{info.Plays}";
+            ApplyRowVisual(row);
         }
     }
 
@@ -586,12 +605,14 @@ public partial class LoadoutScreen : Control
         RefreshInstrumentRows();
     }
 
-    private void OnPreviewNote(NoteEvent note)
-    {
-        if (note.InstrumentIndex == _auditionInstrument)
+    private void OnPreviewNote(NoteEvent note)    {
+        // Light every row whose sample sounds, whether or not it is selected.
+        foreach (var row in _instrumentRows)
         {
-            _flash = 1f;
-            RefreshRowTint();
+            if (row.Instrument != note.InstrumentIndex) continue;
+
+            row.Flash = 1f;
+            ApplyRowVisual(row);
         }
 
         // Pulse every slot that this note would trigger.
@@ -614,16 +635,6 @@ public partial class LoadoutScreen : Control
 
         card.Lit = lit;
         card.Panel.AddThemeStyleboxOverride("panel", lit ? card.HighlightStyle : card.BaseStyle);
-    }
-
-    private void RefreshRowTint()
-    {
-        foreach (var (button, instrument) in _instrumentRows)
-        {
-            button.Modulate = instrument == _auditionInstrument
-                ? Colors.White.Lerp(new Color("9ff5ff"), 0.25f + 0.75f * _flash)
-                : Colors.White;
-        }
     }
 
     // ---------------------------------------------------------------- loadout
