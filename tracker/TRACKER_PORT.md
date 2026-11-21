@@ -21,8 +21,12 @@ translated; they are never vendored or compiled here.
 | **M5** | XM loader, instruments/envelopes/keymap, delta samples, ping-pong, key-off/fadeout | **done** |
 | **M6** | Game integration: managed player, exact row timeline, SharpMod removed | **done** |
 | **M7** | Hardening + fidelity pass: tick clock, pre-amp, panning, loader contract, perf | **done** |
+| **M8** | IT loader, IT sample compression, sample mode, linear slides, IT effects | next |
 
-IT/MPTM and other formats are explicitly out of scope for v1.
+M8 is scoped in [`IT_PLAN.md`](IT_PLAN.md). The three IT sample modules are in
+`assets/music/` but stay out of `tracks.txt` until the loader can play them.
+
+IT/MPTM and other formats are explicitly out of scope for v1 (M8 covers IT).
 
 ## M1 notes
 

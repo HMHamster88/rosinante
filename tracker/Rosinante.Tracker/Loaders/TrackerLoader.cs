@@ -19,6 +19,9 @@ public static class TrackerLoader
         if (S3MLoader.LooksLikeS3M(data))
             return Run(S3MLoader.Load, data, "S3M");
 
+        if (ItLoader.LooksLikeIt(data))
+            return Run(ItLoader.Load, data, "IT");
+
         if (ModLoader.LooksLikeMod(data))
             return Run(ModLoader.Load, data, "MOD");
 
@@ -30,6 +33,7 @@ public static class TrackerLoader
     {
         if (XmLoader.LooksLikeXm(data)) return "XM";
         if (S3MLoader.LooksLikeS3M(data)) return "S3M";
+        if (ItLoader.LooksLikeIt(data)) return "IT";
         if (ModLoader.LooksLikeMod(data)) return "MOD";
         return "unknown";
     }

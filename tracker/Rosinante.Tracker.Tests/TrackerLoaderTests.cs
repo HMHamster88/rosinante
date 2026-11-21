@@ -25,6 +25,8 @@ public sealed class TrackerLoaderTests
             Path.Combine(RepoPaths.Corpus, "test.s3m"))));
         Assert.Equal("XM", TrackerLoader.DetectFormat(File.ReadAllBytes(
             Path.Combine(RepoPaths.Corpus, "test.xm"))));
+        Assert.Equal("IT", TrackerLoader.DetectFormat(File.ReadAllBytes(
+            Path.Combine(RepoPaths.Music, "Organic.it"))));
     }
 
     [Fact]
@@ -41,6 +43,15 @@ public sealed class TrackerLoaderTests
         byte[] bytes = File.ReadAllBytes(Path.Combine(RepoPaths.Corpus, "test.xm"));
         TrackerModule module = TrackerLoader.Load(bytes);
         Assert.Equal("XM", module.Info.Format);
+    }
+
+    [Fact]
+    public void ImpulseTrackerIsRecognisedUntilM8()
+    {
+        byte[] bytes = File.ReadAllBytes(Path.Combine(RepoPaths.Music, "Organic.it"));
+        UnsupportedModuleException error =
+            Assert.Throws<UnsupportedModuleException>(() => TrackerLoader.Load(bytes));
+        Assert.Contains("M8", error.Message);
     }
 
     [Fact]
