@@ -21,7 +21,8 @@ public partial class LoadoutScreen : Control
 
     private static readonly Color SlotAColor = new("62fff0");
     private static readonly Color SlotBColor = new("ffb86b");
-    private static readonly Color NeutralColor = new("c9d6e8");
+    private static readonly Color UnassignedAccent = new("4a6182");
+    private static readonly Color RowTextColor = new("dbe7f5");
 
     private sealed class SlotCard
     {
@@ -56,8 +57,9 @@ public partial class LoadoutScreen : Control
     private sealed class InstrumentRow
     {
         public required Button Button;
+        public required StyleBoxFlat Style;
         public int Instrument;
-        public Color BaseColor = NeutralColor;
+        public Color Accent = UnassignedAccent;
         public float Flash;
     }
 
@@ -490,6 +492,23 @@ public partial class LoadoutScreen : Control
 
         foreach (var instrument in _instruments)
         {
+            var style = new StyleBoxFlat
+            {
+                BgColor = new Color(UnassignedAccent, 0.10f),
+                BorderColor = new Color(UnassignedAccent, 0.45f),
+                BorderWidthLeft = 3,
+                BorderWidthTop = 1,
+                BorderWidthBottom = 1,
+                BorderWidthRight = 1,
+                CornerRadiusTopLeft = 4,
+                CornerRadiusTopRight = 4,
+                CornerRadiusBottomLeft = 4,
+                CornerRadiusBottomRight = 4,
+                ContentMarginLeft = 12,
+                ContentMarginTop = 5,
+                ContentMarginBottom = 5,
+            };
+
             var button = new Button
             {
                 Text = $"{instrument.ShortDisplay}    ×{instrument.Plays}",
@@ -497,6 +516,15 @@ public partial class LoadoutScreen : Control
                 CustomMinimumSize = new Vector2(376, 32),
             };
             button.AddThemeFontSizeOverride("font_size", 14);
+            button.AddThemeColorOverride("font_color", RowTextColor);
+            button.AddThemeColorOverride("font_hover_color", RowTextColor);
+            button.AddThemeColorOverride("font_pressed_color", RowTextColor);
+            button.AddThemeColorOverride("font_focus_color", RowTextColor);
+            button.AddThemeStyleboxOverride("normal", style);
+            button.AddThemeStyleboxOverride("hover", style);
+            button.AddThemeStyleboxOverride("pressed", style);
+            button.AddThemeStyleboxOverride("focus", style);
+            button.AddThemeStyleboxOverride("disabled", style);
 
             int index = instrument.Index;
             button.Pressed += () =>
@@ -506,7 +534,12 @@ public partial class LoadoutScreen : Control
             };
 
             _instrumentList.AddChild(button);
-            _instrumentRows.Add(new InstrumentRow { Button = button, Instrument = index });
+            _instrumentRows.Add(new InstrumentRow
+            {
+                Button = button,
+                Style = style,
+                Instrument = index,
+            });
         }
 
         foreach (var card in _cards)
@@ -520,12 +553,13 @@ public partial class LoadoutScreen : Control
 
     private void ApplyRowVisual(InstrumentRow row)
     {
-        Color color = row.BaseColor.Lerp(Colors.White, Mathf.Clamp(row.Flash, 0f, 1f) * 0.85f);
+        float flash = Mathf.Clamp(row.Flash, 0f, 1f);
 
-        row.Button.AddThemeColorOverride("font_color", color);
-        row.Button.AddThemeColorOverride("font_hover_color", color.Lightened(0.25f));
-        row.Button.AddThemeColorOverride("font_pressed_color", color);
-        row.Button.AddThemeColorOverride("font_focus_color", color);
+        Color baseBackground = new(row.Accent, 0.10f);
+        Color flashBackground = new(row.Accent.Lerp(Colors.White, 0.30f), 0.55f);
+
+        row.Style.BgColor = baseBackground.Lerp(flashBackground, flash);
+        row.Style.BorderColor = new Color(row.Accent, Mathf.Lerp(0.45f, 1f, flash));
     }
 
     /// <summary>
@@ -549,7 +583,7 @@ public partial class LoadoutScreen : Control
                 else if (card.Index == 1) slotB = true;
             }
 
-            Color color = NeutralColor;
+            Color color = UnassignedAccent;
             string marker = "     ";
 
             if (slotA && slotB)
@@ -568,7 +602,7 @@ public partial class LoadoutScreen : Control
                 marker = "[2]  ";
             }
 
-            row.BaseColor = color;
+            row.Accent = color;
             row.Button.Text = $"{marker} {info.ShortDisplay}    ×{info.Plays}";
             ApplyRowVisual(row);
         }

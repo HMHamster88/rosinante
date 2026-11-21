@@ -42,9 +42,10 @@ asteroid field, music-driven spawning, XP orbs, level-up cards, mid-run hardpoin
 unlocks, pause and a death screen.
 
 In the loadout, instruments are sorted by whole-track play count and colour-coded
-by the slot they feed (`[1]` cyan, `[2]` amber, `[1+2]` when shared). The matching
-slot card pulses in that same colour whenever the instrument sounds in the preview,
-so the browser and the hardpoints read as one map.
+by the slot they feed (`[1]` cyan, `[2]` amber, `[1+2]` when shared). Each row
+flashes its **background** whenever that sample sounds in the preview — text stays
+neutral — and the matching slot card pulses in the same accent, so the browser and
+the hardpoints read as one map.
 
 ## Music
 
