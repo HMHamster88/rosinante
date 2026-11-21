@@ -5,10 +5,13 @@ namespace Rosinante.Tracker;
 
 public enum TrackerEngineKind
 {
-    /// <summary>The vendored SharpMod engine that ships today.</summary>
+    /// <summary>
+    /// Historical alias for the removed SharpMod engine. Parsed so old command
+    /// lines do not fail, but it can no longer be selected.
+    /// </summary>
     SharpMod,
 
-    /// <summary>The managed OpenMPT port. Selectable only once it can render.</summary>
+    /// <summary>The managed OpenMPT port. The only shipping engine.</summary>
     Port,
 }
 
@@ -16,20 +19,18 @@ public enum TrackerEngineKind
 /// Chooses which tracker implementation the game instantiates. Kept in the
 /// engine-neutral assembly so the selection can be unit-tested without Godot.
 /// The switch is process-wide: exactly one engine drives music per run.
+///
+/// M6 removed the vendored SharpMod engine, so <see cref="TrackerEngineKind.Port"/>
+/// is the default and an <c>--engine=sharpmod</c> request degrades with a warning.
 /// </summary>
 public static class TrackerEngineSelection
 {
-    public static TrackerEngineKind Kind { get; private set; } = TrackerEngineKind.SharpMod;
+    public static TrackerEngineKind Kind { get; private set; } = TrackerEngineKind.Port;
+
+    public static bool IsAvailable(TrackerEngineKind kind) => kind == TrackerEngineKind.Port;
 
     /// <summary>
-    /// True when the implementation can actually play. The port stays
-    /// unavailable until its first renderer milestone lands, so requesting it
-    /// early degrades to SharpMod with a warning instead of going silent.
-    /// </summary>
-    public static bool IsAvailable(TrackerEngineKind kind) => kind == TrackerEngineKind.SharpMod;
-
-    /// <summary>
-    /// Applies <c>--engine=&lt;sharpmod|port&gt;</c>. Returns a human-readable
+    /// Applies <c>--engine=&lt;port|sharpmod&gt;</c>. Returns a human-readable
     /// warning when the requested engine cannot be used, otherwise null.
     /// Later arguments win, matching the rest of the command line.
     /// </summary>
@@ -46,13 +47,13 @@ public static class TrackerEngineSelection
             string value = arg["--engine=".Length..];
             if (!TryParse(value, out TrackerEngineKind kind))
             {
-                warning = $"unknown --engine value '{value}' (expected 'sharpmod' or 'port'); using {Name(Kind)}";
+                warning = $"unknown --engine value '{value}' (expected 'port'); using {Name(Kind)}";
                 continue;
             }
 
             if (!IsAvailable(kind))
             {
-                warning = $"engine '{Name(kind)}' is not available in this build yet; using {Name(Kind)}";
+                warning = $"engine '{Name(kind)}' was removed in M6; using {Name(Kind)}";
                 continue;
             }
 
@@ -79,7 +80,7 @@ public static class TrackerEngineSelection
                 kind = TrackerEngineKind.Port;
                 return true;
             default:
-                kind = TrackerEngineKind.SharpMod;
+                kind = TrackerEngineKind.Port;
                 return false;
         }
     }

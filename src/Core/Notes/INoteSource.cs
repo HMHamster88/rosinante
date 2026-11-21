@@ -32,7 +32,7 @@ public readonly record struct RowInfo(
     long ArrivalUsec);
 
 /// <summary>
-/// Anything that can produce note events: the SharpMod player, a synthetic
+/// Anything that can produce note events: the managed tracker player, a synthetic
 /// metronome, or a recorded replay. Gameplay never talks to the audio engine
 /// directly, which is what makes the whole firing pipeline testable headlessly.
 /// </summary>

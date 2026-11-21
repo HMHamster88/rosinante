@@ -16,6 +16,7 @@ internal struct Voice
     public TrackerSample? Sample;
     public int Note;
     public int Instrument;
+    public int SampleNumber;      // 1-based slot in TrackerModule.Samples
     public bool KeyOff;
     public int EnvelopeTick;
     public int FadeOutVolume;

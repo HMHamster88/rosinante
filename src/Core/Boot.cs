@@ -1,5 +1,5 @@
 using Godot;
-using SharpModGodot;
+using Rosinante.TrackerGodot;
 
 namespace Rosinante.Core;
 
@@ -12,8 +12,8 @@ public partial class Boot : Node
 {
     private const string TestSongPath = "res://tests/music/rosinante_test.mod";
 
-    private SharpModPlayer _player = null!;
-    private SharpModSong? _song;
+    private TrackerPlayer _player = null!;
+    private TrackerSong? _song;
     private Label _status = null!;
     private int _rowEvents;
 
@@ -29,7 +29,7 @@ public partial class Boot : Node
             return;
         }
 
-        _player = new SharpModPlayer
+        _player = new TrackerPlayer
         {
             Name = "MusicPlayer",
             Song = _song,
@@ -55,11 +55,11 @@ public partial class Boot : Node
                        $"underruns {_player.UnderrunCount}";
     }
 
-    private static SharpModSong? LoadSong()
+    private static TrackerSong? LoadSong()
     {
         // Imported resource when the editor has run; raw file fallback so the
         // project boots on a fresh clone without an import cache.
-        return GD.Load<SharpModSong>(TestSongPath) ?? SharpModSong.FromFile(TestSongPath);
+        return GD.Load<TrackerSong>(TestSongPath) ?? TrackerSong.FromFile(TestSongPath);
     }
 
     private void BuildDebugUi()

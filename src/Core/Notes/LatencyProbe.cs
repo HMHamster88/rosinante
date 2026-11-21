@@ -1,13 +1,13 @@
 using System;
 using Godot;
-using SharpModGodot;
+using Rosinante.TrackerGodot;
 
 namespace Rosinante.Core.Notes;
 
 /// <summary>
 /// Estimates how far ahead of the speakers the engine is generating.
 ///
-/// <see cref="SharpModPlayer"/> fills an AudioStreamGenerator as fast as the
+/// <see cref="TrackerPlayer"/> fills an AudioStreamGenerator as fast as the
 /// ring buffer allows, so a row is generated roughly one buffer ahead of being
 /// audible. Rather than trusting the configured <c>BufferLength</c>, read the
 /// actual free space in the ring and add half a chunk plus the driver latency.
@@ -15,7 +15,7 @@ namespace Rosinante.Core.Notes;
 /// </summary>
 public sealed class LatencyProbe
 {
-    private readonly SharpModPlayer _player;
+    private readonly TrackerPlayer _player;
 
     /// <summary>Player-facing calibration, in seconds (can be negative).</summary>
     public double CalibrationSeconds { get; set; }
@@ -23,7 +23,7 @@ public sealed class LatencyProbe
     /// <summary>Smoothed estimate, exposed for the debug overlay.</summary>
     public double SmoothedSeconds { get; private set; }
 
-    public LatencyProbe(SharpModPlayer player)
+    public LatencyProbe(TrackerPlayer player)
     {
         _player = player;
         Reset();

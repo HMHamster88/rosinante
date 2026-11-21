@@ -36,6 +36,21 @@ public sealed class TrackerEngine : ITrackerEngine
     public void SeekToOrderRow(int order, int row) => _player.SeekToOrderRow(order, row);
     public int Read(Span<float> interleavedStereo) => _player.Read(interleavedStereo);
 
+    /// <summary>
+    /// Fires when a row is generated (order, pattern, row). Rows may be very
+    /// short, so polling the position between reads can miss them; this event
+    /// cannot.
+    /// </summary>
+    public event Action<int, int, int>? RowStarted
+    {
+        add => _player.RowStarted += value;
+        remove => _player.RowStarted -= value;
+    }
+
+    public void SetChannelMute(int channel, bool muted) => _player.SetChannelMute(channel, muted);
+
+    public bool GetChannelMute(int channel) => _player.GetChannelMute(channel);
+
     public bool TryGetCell(int pattern, int row, int channel, out TrackerCell cell) =>
         _module.TryGetCell(pattern, row, channel, out cell);
 

@@ -26,7 +26,7 @@ project/assembly_name="Rosinante"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/sharpmod/plugin.cfg")
+enabled=PackedStringArray("res://addons/tracker/plugin.cfg")
 
 [physics]
 

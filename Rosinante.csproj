@@ -10,10 +10,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Vendored SharpMod engine (see Engine/README.md). Its sources are
-         compiled by SharpMod.Engine, never by the game assembly. -->
-    <ProjectReference Include="Engine\SharpMod.Engine.csproj" />
-    <Compile Remove="Engine\**\*.cs" />
     <!-- tracker/ is a standalone solution; the game only consumes its DLL. -->
     <Compile Remove="tracker\**\*.cs" />
     <Compile Remove="tools\**\*.cs" />

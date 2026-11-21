@@ -1,7 +1,16 @@
 using System;
+using System.Collections.Generic;
 using Rosinante.Tracker.Modules;
 
 namespace Rosinante.Tracker.Playback;
+
+/// <summary>One row visited by the song-length walk, with its exact start time.</summary>
+public readonly record struct RowTiming(
+    int Order,
+    int Pattern,
+    int Row,
+    double StartSeconds,
+    double DurationSeconds);
 
 /// <summary>
 /// First-pass song length, in seconds. Walks the order list exactly like the
@@ -16,6 +25,33 @@ public static class SongLength
     {
         ArgumentNullException.ThrowIfNull(module);
 
+        double end = 0;
+        Walk(module, static (int _, int _, int _, double start, double duration, ref double state) =>
+            state = Math.Max(state, start + duration), ref end);
+        return end;
+    }
+
+    /// <summary>
+    /// Every row visited by the first pass, in playback order, with its exact
+    /// start time. The loadout timeline scans this instead of assuming a
+    /// constant row length, so tempo changes, pattern breaks and loops line up
+    /// with what the player actually does.
+    /// </summary>
+    public static IReadOnlyList<RowTiming> Rows(TrackerModule module)
+    {
+        ArgumentNullException.ThrowIfNull(module);
+
+        var rows = new List<RowTiming>();
+        Walk(module, (int order, int pattern, int row, double start, double duration, ref List<RowTiming> state) =>
+            state.Add(new RowTiming(order, pattern, row, start, duration)), ref rows);
+        return rows;
+    }
+
+    private delegate void RowVisitor<TState>(
+        int order, int pattern, int row, double start, double duration, ref TState state);
+
+    private static void Walk<TState>(TrackerModule module, RowVisitor<TState> visit, ref TState state)
+    {
         int order = 0;
         int row = 0;
         int nextOrder = 1;
@@ -91,9 +127,12 @@ public static class SongLength
                 rowTicks = 1;
 
             // ProTracker applies a tempo change after the row's first tick.
-            seconds += 2.5 / oldTempo;
+            double rowDuration = 2.5 / oldTempo;
             if (rowTicks > 1)
-                seconds += (rowTicks - 1) * 2.5 / tempo;
+                rowDuration += (rowTicks - 1) * 2.5 / tempo;
+
+            visit(order, pattern, row, seconds, rowDuration, ref state);
+            seconds += rowDuration;
 
             patternDelay = 0;
             ticks += rowTicks;
@@ -122,8 +161,6 @@ public static class SongLength
                 }
             }
         }
-
-        return seconds;
     }
 
     private static bool ResolveOrder(TrackerModule module, ref int order, out int pattern)

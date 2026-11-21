@@ -11,7 +11,7 @@ using Rosinante.Hazards;
 using Rosinante.Player;
 using Rosinante.Progression;
 using Rosinante.Weapons;
-using SharpModGodot;
+using Rosinante.TrackerGodot;
 
 namespace Rosinante.Tests;
 
@@ -58,6 +58,7 @@ public partial class SmokeTests : Node
         TestLocalization();
         TestTrackTimelineCoverage();
         TestInstrumentNaming();
+        TestManagedTrackerEngine();
 
         GD.Print($"Smoke: {_passed} passed, {_failed} failed");
         GetTree().Quit(_failed == 0 ? 0 : 1);
@@ -666,7 +667,7 @@ public partial class SmokeTests : Node
 
         // Load each module through the player and enumerate its samples: catches
         // an importer that produced a resource the runtime cannot use.
-        var player = new SharpModPlayer { Name = "TrackProbe", BufferLength = 0.05f };
+        var player = new TrackerPlayer { Name = "TrackProbe", BufferLength = 0.05f };
         AddChild(player);
 
         foreach (var track in tracks)
@@ -751,7 +752,7 @@ public partial class SmokeTests : Node
 
     private void TestTrackTimelineCoverage()
     {
-        var song = new SharpModSong { TimelineBuckets = 4 };
+        var song = new TrackerSong { TimelineBuckets = 4 };
         song.InstrumentBuckets = new int[3 * 4];
         song.InstrumentBuckets[1 * 4 + 0] = 2;
         song.InstrumentBuckets[2 * 4 + 1] = 1;
@@ -952,6 +953,43 @@ public partial class SmokeTests : Node
             Pattern: 0,
             RowSeq: rowSeq,
             ArrivalUsec: arrival);
+    }
+
+    private void TestManagedTrackerEngine()
+    {
+        var tracks = TrackLibrary.Discover();
+        if (tracks.Count == 0)
+        {
+            Check("managed engine has a track to render", false);
+            return;
+        }
+
+        var module = Rosinante.Tracker.Loaders.TrackerLoader.Load(tracks[0].Song.Data);
+        using var engine = new Rosinante.Tracker.TrackerEngine(module, 22050);
+        engine.SetRepeat(false);
+
+        int rows = 0;
+        engine.RowStarted += (_, _, _) => rows++;
+
+        var buffer = new float[22050 * 2];
+        int read = engine.Read(buffer);
+        float peak = 0f;
+        for (int i = 0; i < read * 2; i++)
+            peak = Math.Max(peak, Math.Abs(buffer[i]));
+
+        Check("managed engine renders non-silent audio", read > 0 && peak > 0.001f);
+        Check("managed engine reports row events", rows > 0);
+        Check("managed engine reports metadata",
+            module.ChannelCount > 0 && module.Samples.Count > 0 && engine.DurationSeconds > 0);
+
+        int active = 0;
+        for (int channel = 0; channel < module.ChannelCount; channel++)
+        {
+            if (engine.TryGetChannelState(channel, out var state) &&
+                state.Active && state.SampleNumber > 0)
+                active++;
+        }
+        Check("managed engine exposes channel state", active > 0);
     }
 
     private void Check(string label, bool condition)

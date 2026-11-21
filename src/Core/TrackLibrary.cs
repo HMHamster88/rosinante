@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using SharpModGodot;
+using Rosinante.TrackerGodot;
 
 namespace Rosinante.Core;
 
 public sealed class TrackEntry
 {
     public required string Path;
-    public required SharpModSong Song;
+    public required TrackerSong Song;
     public string Title => string.IsNullOrEmpty(Song.ModuleTitle) ? System.IO.Path.GetFileName(Path) : Song.ModuleTitle;
 }
 
@@ -62,7 +62,7 @@ public static class TrackLibrary
     {
         if (!seen.Add(path)) return;
 
-        SharpModSong? song = GD.Load<SharpModSong>(path) ?? SharpModSong.FromFile(path);
+        TrackerSong? song = GD.Load<TrackerSong>(path) ?? TrackerSong.FromFile(path);
         if (song is null)
         {
             GD.PushWarning($"TrackLibrary: '{path}' is not a valid module.");

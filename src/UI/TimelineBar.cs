@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Rosinante.Core;
-using SharpModGodot;
+using Rosinante.TrackerGodot;
 
 namespace Rosinante.UI;
 
@@ -16,10 +16,10 @@ public partial class TimelineBar : Control
     private static readonly Color Background = new(0.04f, 0.06f, 0.1f, 0.9f);
     private static readonly Color DensityColor = new(0.45f, 0.65f, 0.95f, 0.55f);
 
-    private SharpModSong? _song;
+    private TrackerSong? _song;
     private (int Index, Color Accent)[] _bound = Array.Empty<(int, Color)>();
 
-    public void Configure(SharpModSong? song, IReadOnlyList<(int Index, Color Accent)> bound)
+    public void Configure(TrackerSong? song, IReadOnlyList<(int Index, Color Accent)> bound)
     {
         _song = song;
         _bound = new (int, Color)[bound.Count];

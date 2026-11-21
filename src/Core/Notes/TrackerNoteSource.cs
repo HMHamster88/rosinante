@@ -1,26 +1,26 @@
 using System;
 using Godot;
-using SharpModGodot;
+using Rosinante.TrackerGodot;
 
 namespace Rosinante.Core.Notes;
 
 /// <summary>
-/// Wraps <see cref="SharpModPlayer.RowChanged"/> into normalized
+/// Wraps <see cref="TrackerPlayer.RowChanged"/> into normalized
 /// <see cref="NoteEvent"/> / <see cref="RowInfo"/> records.
 ///
 /// The signal fires while the engine *generates* audio, i.e. before it is
 /// audible. Timestamp handling and compensation live in
 /// <see cref="FiringScheduler"/> — this class only reports what happened.
 /// </summary>
-public sealed class SharpModNoteSource : INoteSource
+public sealed class TrackerNoteSource : INoteSource
 {
-    private readonly SharpModPlayer _player;
+    private readonly TrackerPlayer _player;
     private int _rowSeq;
 
     public event Action<NoteEvent>? NoteOn;
     public event Action<RowInfo>? RowArrived;
 
-    public SharpModNoteSource(SharpModPlayer player)
+    public TrackerNoteSource(TrackerPlayer player)
     {
         _player = player;
         _player.RowChanged += OnRowChanged;

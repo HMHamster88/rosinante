@@ -12,12 +12,12 @@ using Rosinante.Player;
 using Rosinante.Progression;
 using Rosinante.UI;
 using Rosinante.Weapons;
-using SharpModGodot;
+using Rosinante.TrackerGodot;
 
 namespace Rosinante.Core;
 
 /// <summary>
-/// M5 run loop: music drives the weapons, kills drop XP, level-ups pause the sim
+/// M6 run loop: music drives the weapons, kills drop XP, level-ups pause the sim
 /// for a card pick, slots 3–4 unlock mid-run, and death ends the run.
 /// </summary>
 public partial class Playground : Node2D
@@ -55,8 +55,8 @@ public partial class Playground : Node2D
     private readonly UpgradePool _upgradePool = new();
     private readonly WeaponContext _ctx = new();
 
-    private SharpModPlayer _player = null!;
-    private SharpModNoteSource _source = null!;
+    private TrackerPlayer _player = null!;
+    private TrackerNoteSource _source = null!;
     private LatencyProbe _probe = null!;
     private CollisionWorld _world = null!;
     private ProjectileSystem _projectiles = null!;
@@ -126,15 +126,15 @@ public partial class Playground : Node2D
         };
         AddChild(_camera);
 
-        var song = GD.Load<SharpModSong>(RunConfig.TrackPath) ?? SharpModSong.FromFile(RunConfig.TrackPath);
+        var song = GD.Load<TrackerSong>(RunConfig.TrackPath) ?? TrackerSong.FromFile(RunConfig.TrackPath);
         if (song is null)
         {
-            GD.PushError($"M5: could not load '{RunConfig.TrackPath}'. Run tools/make_test_mod.ps1.");
+            GD.PushError($"M6: could not load '{RunConfig.TrackPath}'. Run tools/make_test_mod.ps1.");
             GetTree().Quit(1);
             return;
         }
 
-        _player = new SharpModPlayer
+        _player = new TrackerPlayer
         {
             Name = "MusicPlayer",
             Song = song,
@@ -193,7 +193,7 @@ public partial class Playground : Node2D
         _field.AsteroidDestroyed += rock =>
             _pickups.Spawn(rock.Body.Position, rock.Size + 1, _random);
 
-        _source = new SharpModNoteSource(_player);
+        _source = new TrackerNoteSource(_player);
         _source.NoteOn += OnNote;
         _source.RowArrived += OnRow;
 
@@ -217,7 +217,7 @@ public partial class Playground : Node2D
         if (_startLevel > 1) _progress.DebugSetLevel(_startLevel);
         ApplyStress();
         UpdateHud();
-        GD.Print($"M5: '{song.ModuleTitle}' [{song.Format}] {song.Channels}ch " +
+        GD.Print($"M6: '{song.ModuleTitle}' [{song.Format}] {song.Channels}ch " +
                  $"{song.LengthSeconds:F1}s, {_instruments.Count} instruments, " +
                  $"loadout '{LoadoutName}' ({_slots.Count} slots), " +
                  $"latency {_probe.SmoothedSeconds * 1000.0:F0} ms");
@@ -626,7 +626,7 @@ public partial class Playground : Node2D
                         InstrumentName = instrumentName,
                     });
                     _progress.TryUnlockSlot();
-                    GD.Print($"M5: hardpoint {slotNumber} unlocked — " +
+                    GD.Print($"M6: hardpoint {slotNumber} unlocked — " +
                              $"{UpgradePool.WeaponName(chosen)} ← {instrumentName}");
                 },
             });
@@ -798,7 +798,7 @@ public partial class Playground : Node2D
 
         if (built.Count == 0)
         {
-            GD.PushWarning($"M5: preset '{preset.Name}' cannot bind on this track; keeping the current loadout.");
+            GD.PushWarning($"M6: preset '{preset.Name}' cannot bind on this track; keeping the current loadout.");
             return false;
         }
 
@@ -807,7 +807,7 @@ public partial class Playground : Node2D
         _preset = presetIndex;
         _progress.SyncSlots(_slots.Count);
         _filter.Reset();
-        GD.Print($"M5: preset {_preset + 1} '{preset.Name}' — " +
+        GD.Print($"M6: preset {_preset + 1} '{preset.Name}' — " +
                  string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
         return true;
     }
@@ -852,7 +852,7 @@ public partial class Playground : Node2D
         _preset = -1;
         _progress.SyncSlots(_slots.Count);
         _filter.Reset();
-        GD.Print("M5: fallback loadout — " +
+        GD.Print("M6: fallback loadout — " +
                  string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
         return true;
     }
@@ -867,7 +867,7 @@ public partial class Playground : Node2D
             int instrument = ResolveInstrument(entry.InstrumentIndex, entry.InstrumentName);
             if (instrument <= 0)
             {
-                GD.PushWarning($"M5: instrument '{entry.InstrumentName}' is not in this track; slot skipped.");
+                GD.PushWarning($"M6: instrument '{entry.InstrumentName}' is not in this track; slot skipped.");
                 continue;
             }
 
@@ -883,7 +883,7 @@ public partial class Playground : Node2D
 
         _preset = -1;
         _filter.Reset();
-        GD.Print("M5: custom loadout — " +
+        GD.Print("M6: custom loadout — " +
                  string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
         return true;
     }
@@ -1049,7 +1049,7 @@ public partial class Playground : Node2D
     {
         if (!OS.IsDebugBuild()) return;
 
-        GD.Print($"[M5 {_runtime,5:F1}s] state {_state}  run {FormatTime(_runTime)}  " +
+        GD.Print($"[M6 {_runtime,5:F1}s] state {_state}  run {FormatTime(_runTime)}  " +
                  $"lvl {_progress.Level} ({_progress.Xp}/{_progress.XpToNext})  pending {_pendingLevelUps}  " +
                  $"enemies {_director.Enemies.Count}  rocks {_field.Asteroids.Count}  " +
                  $"kills {_director.Kills}  orbs {_pickups.ActiveCount}/{_pickups.Collected}  " +
@@ -1073,7 +1073,7 @@ public partial class Playground : Node2D
         };
 
         var text = new StringBuilder(1200);
-        text.AppendLine("M5 · F1 overlay · C calibrate · V hitboxes · E level-up · 1-3 loadout/card · RMB aim · R restart · Esc pause");
+        text.AppendLine("M6 · F1 overlay · C calibrate · V hitboxes · E level-up · 1-3 loadout/card · RMB aim · R restart · Esc pause");
         text.AppendLine($"State {state}  run {FormatTime(_runTime)}  level {_progress.Level} " +
                         $"({_progress.Xp}/{_progress.XpToNext} xp)  pending {_pendingLevelUps}  magnet {_progress.MagnetRadius:F0}  " +
                         $"hardpoints {_slots.Count}/{_progress.SlotsUnlocked}");

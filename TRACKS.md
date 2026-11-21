@@ -8,11 +8,11 @@ $exe = "$env:TEMP\openmpt123\openmpt123\amd64\openmpt123.exe"
 & $exe --info --banner 0 --no-progress --no-meters assets\music\2nd_pm.s3m
 ```
 
-Our side: the vendored SharpMod engine, measured two ways:
+Our side: the managed OpenMPT port (`tracker/`), measured two ways:
 `--track-info` prints the imported `LengthSeconds` (the value the loadout
 timeline normalises against), and `--render-one=FILE --render-limit=SECONDS`
-renders through `SoundFile.Read` with `loop = false`, reporting `ENDAT` or
-`LOOPAT` (the order/pattern where playback wraps).
+renders through `TrackerEngine.Read` with repeat disabled, reporting `ENDAT` or
+`LOOPAT` (the order where playback wraps).
 
 ```powershell
 $godot = "C:\Program Files\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
@@ -67,7 +67,10 @@ does.
    integer division truncated every tick and drifted several seconds over a
    long song.
 
-## Open: `2nd_pm.s3m`
+## Historical: `2nd_pm.s3m`
+
+The M4 port matches the OpenMPT reference duration within 0.5 s; the original
+investigation is kept below for context.
 
 Our engine plays 6:08; OpenMPT plays 6:44 (−9 %). This is not a crash or a
 premature loop: both the imported length and the offline render agree, the
@@ -77,8 +80,8 @@ slots (15 of the 100 slots are `0xFE` skips). The difference is in how the
 remaining speed sections are timed, so it needs a row-by-row diff against
 OpenMPT's own order timing rather than another heuristic fix.
 
-`--effect-stats` dumps a per-module effect histogram (letter + parameter, or
-high nibble) and is the starting point for that diff:
+`--effect-stats` dumps a per-module effect histogram (effect name + parameter,
+or high nibble) and is the starting point for that diff:
 
 ```powershell
 & $godot --headless --path . -- --effect-stats
@@ -88,7 +91,6 @@ high nibble) and is the starting point for that diff:
 
 `tracker/reference/` carries the same comparison as committed data: duration,
 metadata, a 25 ms loudness envelope for the whole song, and three 1-second PCM
-excerpts per module, produced from this same openmpt123 build by
-`tracker/tools/ReferenceGen`. The managed C# engine is verified against that pack;
+excerpts per module, produced from this same openmpt123 build by`tracker/tools/ReferenceGen`. The managed C# engine is verified against that pack;
 `tracker/TRACKER_PORT.md` documents the generator, the acceptance tiers and the port's
 milestones. CI needs no native player.

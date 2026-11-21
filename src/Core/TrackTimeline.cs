@@ -1,16 +1,16 @@
 using System.Collections.Generic;
-using SharpModGodot;
+using Rosinante.TrackerGodot;
 
 namespace Rosinante.Core;
 
 /// <summary>
-/// Queries over the per-instrument timeline stored on <see cref="SharpModSong"/>
+/// Queries over the per-instrument timeline stored on <see cref="TrackerSong"/>
 /// (PLAN §12). Buckets are coarse time slices; coverage asks "for how much of the
 /// track is at least one of the bound instruments playing?".
 /// </summary>
 public static class TrackTimeline
 {
-    public static float Coverage(SharpModSong song, IReadOnlyList<int> instruments)
+    public static float Coverage(TrackerSong song, IReadOnlyList<int> instruments)
     {
         int buckets = song.TimelineBuckets;
         if (buckets <= 0 || song.InstrumentBuckets.Length == 0) return 1f;
@@ -40,7 +40,7 @@ public static class TrackTimeline
     }
 
     /// <summary>Coverage for exactly two bound instruments (no list allocation).</summary>
-    public static float Coverage(SharpModSong song, int first, int second)
+    public static float Coverage(TrackerSong song, int first, int second)
     {
         int buckets = song.TimelineBuckets;
         if (buckets <= 0 || song.InstrumentBuckets.Length == 0) return 1f;
@@ -72,7 +72,7 @@ public static class TrackTimeline
     }
 
     /// <summary>Notes across all instruments in one time slice (ribbon density).</summary>
-    public static int Density(SharpModSong song, int bucket)
+    public static int Density(TrackerSong song, int bucket)
     {
         int buckets = song.TimelineBuckets;
         if (buckets <= 0) return 0;
@@ -90,13 +90,13 @@ public static class TrackTimeline
         return total;
     }
 
-    public static float FirstPlay(SharpModSong song, int instrument)
+    public static float FirstPlay(TrackerSong song, int instrument)
     {
         if (instrument <= 0 || instrument >= song.FirstPlaySeconds.Length) return -1f;
         return song.FirstPlaySeconds[instrument];
     }
 
-    public static float MaxGap(SharpModSong song, int instrument)
+    public static float MaxGap(TrackerSong song, int instrument)
     {
         if (instrument <= 0 || instrument >= song.MaxGapSeconds.Length) return 0f;
         return song.MaxGapSeconds[instrument];

@@ -1,13 +1,25 @@
 # Third-party notices
 
-## SharpMod.Godot (addon + engine)
+## OpenMPT (engine port and test fixtures)
 
-- `addons/sharpmod/` and `Engine/` are vendored from
-  <https://github.com/HMHamster88/SharpMod.Godot> (MIT).
-- The engine is a vendored copy of <https://github.com/morphx666/SharpMod> (MIT).
-- Full license text: `Engine/LICENSE`.
-- Updates: copy `Engine/` sources and `addons/sharpmod/` from upstream, keeping the
-  local `SharpMod.Engine.csproj` (see upstream `INSTALL.md`).
+- `tracker/Rosinante.Tracker/` is a C# translation of OpenMPT's playback core,
+  pinned to `libopenmpt-0.8.10` (OpenMPT 1.32.12, rev 25840). OpenMPT is
+  BSD-3-Clause; the full text is in
+  `tracker/Rosinante.Tracker/LICENSE-OPENMPT` and every ported file cites its
+  upstream source. Since M6 the translation is the only engine on the runtime
+  path.
+- `tracker/corpus/test.{mod,s3m,xm}` are copied unmodified from the same tag's
+  `test/` directory (BSD-3-Clause) and used as loader fixtures.
+- `tracker/reference/` holds durations, loudness envelopes and short PCM
+  excerpts rendered once with `openmpt123` 0.8.10 by `tracker/tools/ReferenceGen`.
+  It is committed test data: no native binary is shipped, executed by the game,
+  or required by CI.
+
+## Godot
+
+- Godot **4.7.2 .NET (mono)** (MIT) is the engine/runtime the game builds
+  against (`Godot.NET.Sdk 4.7.2`, `net8.0`). It is installed separately and is
+  not vendored in this repository.
 
 ## Music
 
@@ -27,35 +39,3 @@
   rights per track before a public release, or replace them.
 - Any commercially shipped track must be license-cleared and credited before
   the M7 build; see `PLAN.md` §14.
-
-## Local patch to the vendored addon
-
-`addons/sharpmod/SharpModSongImporter.cs` overrides
-`_CanImportThreaded() => false`. Threaded import crashed Godot's
-`ResourceSaver` (0xC0000005) while importing the real XM/S3M modules above;
-main-thread import is stable for all six. Reapply this patch after updating the
-addon from upstream, and re-test importing the whole music folder.
-
-## Local patches to the vendored engine
-
-- `Engine/Mod95/Mod95Internals.cs`: S3M order entries `0xFE` are the format's
-  "skip this order" marker. Upstream treated any out-of-range pattern index as
-  end-of-song, so modules with skip markers stopped after the first one
-  (`2nd_pm.s3m` reported 15 s instead of 390 s). The playback advance, the
-  length simulation and the loop restart now skip `0xFE` entries.
-- `Engine/Helpers/PatternScan.cs`: read-only `TryReadCell` and
-  `GetPlayablePatterns` used by `SharpModTimeline` (importer format v4).
-  Reapply both patches after updating the engine copy.
-
-## OpenMPT (port reference and test fixtures)
-
-- `tracker/Rosinante.Tracker/` is a C# translation of OpenMPT's playback core, pinned to
-  `libopenmpt-0.8.10` (OpenMPT 1.32.12, rev 25840). OpenMPT is BSD-3-Clause;
-  the full text is in `tracker/Rosinante.Tracker/LICENSE-OPENMPT` and every ported file cites
-  its upstream source. The translation is not on the runtime path until M6.
-- `tests/corpus/test.{mod,s3m,xm}` are copied unmodified from the same tag's
-  `test/` directory (BSD-3-Clause) and used as loader fixtures.
-- `tracker/reference/` holds durations, loudness envelopes and short PCM
-  excerpts rendered once with `openmpt123` 0.8.10 by `tracker/tools/ReferenceGen`.
-  It is committed test data: no native binary is shipped, executed by the game,
-  or required by CI.

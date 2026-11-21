@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using Godot;
 using Rosinante.Core;
-using SharpMod;
 
 namespace Rosinante.UI;
 
@@ -121,35 +120,29 @@ public partial class MainMenu : Control
         {
             foreach (var track in TrackLibrary.Discover())
             {
-                var file = new SoundFile(track.Song.Data, 44100, true, true, false);
-                int inc = file.Type == SharpMod.SoundFile.Types.MOD ? 4 : 6;
+                var module = Rosinante.Tracker.Loaders.TrackerLoader.Load(track.Song.Data);
                 var counts = new System.Collections.Generic.Dictionary<string, int>();
 
-                foreach (byte[] pattern in file.Patterns)
+                foreach (var pattern in module.Patterns)
                 {
-                    if (pattern == null) continue;
-                    for (int i = 0; i + inc <= pattern.Length; i += inc)
+                    for (int row = 0; row < pattern.RowCount; row++)
                     {
-                        string key;
-                        if (inc == 4)
+                        for (int channel = 0; channel < module.ChannelCount; channel++)
                         {
-                            int cmd = pattern[i + 2] & 0x0F;
-                            if (cmd == 0) continue;
-                            key = $"MOD {cmd:X}|{pattern[i + 3] >> 4:X}";
+                            var cell = pattern[row, channel];
+                            if (!cell.HasEffect) continue;
+
+                            // Speed/tempo and the format's extended command are
+                            // reported with their full parameter; everything else
+                            // groups by high nibble to stay short.
+                            string key = cell.Effect is Rosinante.Tracker.TrackerEffect.SetSpeed
+                                    or Rosinante.Tracker.TrackerEffect.SetTempo
+                                    or Rosinante.Tracker.TrackerEffect.ModCommandExtended
+                                    or Rosinante.Tracker.TrackerEffect.S3MCommandExtended
+                                ? $"{cell.Effect}|{cell.EffectParam:X2}"
+                                : $"{cell.Effect}|{cell.EffectParam >> 4:X}";
+                            counts[key] = counts.TryGetValue(key, out int seen) ? seen + 1 : 1;
                         }
-                        else
-                        {
-                            int letter = pattern[i + 4];
-                            if (letter == 0) continue;
-                            char name = (char)('A' + letter - 1);
-                            int value = pattern[i + 5];
-                            // Speed/tempo and the extended (S) command are reported with their
-                            // full parameter; everything else groups by high nibble to stay short.
-                            key = name is 'A' or 'T' or 'S'
-                                ? $"{name}|{value:X2}"
-                                : $"{name}|{value >> 4:X}";
-                        }
-                        counts[key] = counts.TryGetValue(key, out int seen) ? seen + 1 : 1;
                     }
                 }
 
@@ -186,24 +179,27 @@ public partial class MainMenu : Control
 
                 try
                 {
-                    var file = new SoundFile(track.Song.Data, 44100, true, true, false);
-                    var buffer = new byte[44100 * 4];
-                    ulong frames = 0;
-                    uint capFrames = (uint)limit * 44100u;
+                    var module = Rosinante.Tracker.Loaders.TrackerLoader.Load(track.Song.Data);
+                    using var engine = new Rosinante.Tracker.TrackerEngine(module, 44100);
+                    engine.SetRepeat(false);
+
+                    var buffer = new float[44100 * 2];
+                    long frames = 0;
+                    long capFrames = (long)limit * 44100L;
                     int lastProgress = -1;
-                    uint lastPattern = file.CurrentPattern;
+                    int lastOrder = engine.CurrentOrder;
 
-                    uint read;
-                    while ((read = file.Read(buffer, (uint)buffer.Length)) > 0)
+                    int read;
+                    while ((read = engine.Read(buffer)) > 0)
                     {
-                        frames += read / 4ul;
+                        frames += read;
 
-                        if (file.CurrentPattern < lastPattern)
+                        if (engine.CurrentOrder < lastOrder)
                         {
                             GD.Print($"LOOPAT|{name}|{frames / 44100.0:F1}|" +
-                                     $"{lastPattern}->{file.CurrentPattern}");
+                                     $"{lastOrder}->{engine.CurrentOrder}");
                         }
-                        lastPattern = file.CurrentPattern;
+                        lastOrder = engine.CurrentOrder;
 
                         if (frames >= capFrames)
                         {
@@ -211,7 +207,7 @@ public partial class MainMenu : Control
                             break;
                         }
 
-                        int seconds = (int)(frames / 44100ul);
+                        int seconds = (int)(frames / 44100L);
                         if (seconds / 60 != lastProgress)
                         {
                             lastProgress = seconds / 60;

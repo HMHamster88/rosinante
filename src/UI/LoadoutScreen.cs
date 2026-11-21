@@ -5,7 +5,7 @@ using Godot;
 using Rosinante.Core;
 using Rosinante.Core.Notes;
 using Rosinante.Weapons;
-using SharpModGodot;
+using Rosinante.TrackerGodot;
 
 namespace Rosinante.UI;
 
@@ -73,8 +73,8 @@ public partial class LoadoutScreen : Control
     private readonly List<InstrumentInfo> _instruments = new();
     private readonly List<SlotCard> _cards = new();
     private readonly List<InstrumentRow> _instrumentRows = new();
-    private SharpModPlayer _player = null!;
-    private SharpModNoteSource _source = null!;
+    private TrackerPlayer _player = null!;
+    private TrackerNoteSource _source = null!;
     private OptionButton _trackPicker = null!;
     private VBoxContainer _instrumentList = null!;
     private TimelineBar _timeline = null!;
@@ -352,7 +352,7 @@ public partial class LoadoutScreen : Control
 
     private void CreatePlayer()
     {
-        _player = new SharpModPlayer
+        _player = new TrackerPlayer
         {
             Name = "Preview",
             Loop = true,
@@ -361,7 +361,7 @@ public partial class LoadoutScreen : Control
         };
         AddChild(_player);
 
-        _source = new SharpModNoteSource(_player);
+        _source = new TrackerNoteSource(_player);
         _source.NoteOn += OnPreviewNote;
     }
 
@@ -731,7 +731,7 @@ public partial class LoadoutScreen : Control
         return -1f;
     }
 
-    private SharpModSong? CurrentSong()
+    private TrackerSong? CurrentSong()
     {
         return _tracks.Count > 0 && _trackIndex >= 0 && _trackIndex < _tracks.Count
             ? _tracks[_trackIndex].Song

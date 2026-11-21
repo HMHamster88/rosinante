@@ -12,7 +12,9 @@ public readonly record struct ChannelState(
     int Pan,
     bool Active,
     long Position,
-    int EffectivePeriod);
+    int EffectivePeriod,
+    int SampleNumber,
+    bool Muted);
 
 /// <summary>
 /// Scalar tracker player. M3/M4 scope: ProTracker and Scream Tracker 3 effect
@@ -29,6 +31,7 @@ public sealed class Player
     private readonly TrackerModule _module;
     private readonly int _sampleRate;
     private readonly Voice[] _voices;
+    private readonly bool[] _channelMuted;
 
     private int _order;
     private int _row;
@@ -58,6 +61,13 @@ public sealed class Player
     private double _nextTickSamples;
     private long _renderedFrames;
 
+    /// <summary>
+    /// Raised once when a row's tick 0 has been processed, before its audio is
+    /// mixed. The game uses this to emit note events exactly when a row is
+    /// generated (never dropped, even for very short rows).
+    /// </summary>
+    public event Action<int, int, int>? RowStarted;
+
     public Player(TrackerModule module, int sampleRate)
     {
         ArgumentNullException.ThrowIfNull(module);
@@ -68,6 +78,7 @@ public sealed class Player
         _module = module;
         _sampleRate = sampleRate;
         _voices = new Voice[Math.Max(1, module.ChannelCount)];
+        _channelMuted = new bool[_voices.Length];
         _loopStart = new int[_voices.Length];
         _loopCount = new int[_voices.Length];
         _globalVolume = module.InitialGlobalVolume;
@@ -103,15 +114,30 @@ public sealed class Player
             voice.Pan,
             voice.Active,
             voice.Position >> 32,
-            voice.EffectivePeriod);
+            voice.EffectivePeriod,
+            voice.SampleNumber,
+            _channelMuted[channel]);
         return true;
     }
 
+    /// <summary>Mutes one channel without stopping it; the mixer skips its output.</summary>
+    public void SetChannelMute(int channel, bool muted)
+    {
+        if ((uint)channel < (uint)_channelMuted.Length)
+            _channelMuted[channel] = muted;
+    }
+
+    public bool GetChannelMute(int channel) =>
+        (uint)channel < (uint)_channelMuted.Length && _channelMuted[channel];
+
     public void SeekToOrderRow(int order, int row)
     {
-        ResetTo(
-            Math.Clamp(order, 0, _module.OrderList.Count - 1),
-            Math.Clamp(row, 0, RowsPerPattern - 1));
+        int targetOrder = Math.Clamp(order, 0, _module.OrderList.Count - 1);
+        int pattern = _module.OrderList[targetOrder];
+        int rows = pattern >= 0 && pattern < _module.Patterns.Count
+            ? _module.Patterns[pattern].RowCount
+            : RowsPerPattern;
+        ResetTo(targetOrder, Math.Clamp(row, 0, Math.Max(0, rows - 1)));
     }
 
     public int Read(Span<float> destination)
@@ -280,6 +306,8 @@ public sealed class Player
             UpdateIncrement(channel);
             UpdateEnvelopes(ref _voices[channel], GetInstrument(_voices[channel].Instrument));
         }
+
+        RowStarted?.Invoke(_order, _pattern, _row);
     }
 
     private void ApplyRowCell(int channel, in TrackerCell cell)
@@ -833,8 +861,9 @@ public sealed class Player
     private void SetInstrument(ref Voice voice, int instrument, int note)
     {
         voice.Instrument = instrument;
-        TrackerSample? sample = ResolveSample(instrument, note);
+        TrackerSample? sample = ResolveSample(instrument, note, out int sampleNumber);
         voice.Sample = sample;
+        voice.SampleNumber = sampleNumber;
         if (sample is not null)
         {
             voice.Volume = sample.Volume;
@@ -844,7 +873,7 @@ public sealed class Player
         }
     }
 
-    private TrackerSample? ResolveSample(int instrument, int note)
+    private TrackerSample? ResolveSample(int instrument, int note, out int sampleNumber)
     {
         if (_module.Instruments.Count > 0
             && instrument >= 1 && instrument <= _module.Instruments.Count)
@@ -852,9 +881,11 @@ public sealed class Player
             TrackerInstrument ins = _module.Instruments[instrument - 1];
             int index = Math.Clamp(note - 13, 0, ins.KeyMap.Length - 1);
             int sample = ins.KeyMap[index];
+            sampleNumber = sample;
             return sample > 0 ? _module.GetSample((byte)sample) : null;
         }
 
+        sampleNumber = instrument;
         return _module.GetSample((byte)instrument);
     }
 
@@ -1003,7 +1034,7 @@ public sealed class Player
         for (int i = 0; i < _voices.Length; i++)
         {
             ref Voice voice = ref _voices[i];
-            if (!voice.Active || voice.Sample is null)
+            if (!voice.Active || voice.Sample is null || _channelMuted[i])
                 continue;
 
             float value = ReadVoice(ref voice);

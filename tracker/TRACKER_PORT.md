@@ -1,9 +1,9 @@
 # Managed OpenMPT port (`tracker/`)
 
-Goal: replace the vendored SharpMod engine with a **pure C#** translation of
+Goal: **replace the vendored SharpMod engine** with a **pure C#** translation of
 OpenMPT's playback core, so playback and song lengths match OpenMPT exactly
 instead of "close enough". No P/Invoke, no native libraries, no native test
-dependencies.
+dependencies. The replacement is complete since M6.
 
 Upstream reference: **OpenMPT 1.32.12 / libopenmpt 0.8.10**, tag
 `libopenmpt-0.8.10` (svn rev 25840). The C++ sources are read, cited and
@@ -19,8 +19,8 @@ translated; they are never vendored or compiled here.
 | **M3** | Full ProTracker effect set, period-based channel state, library-track envelope gate | **done** |
 | **M4** | S3M loader, S3M pitch tables, order skipping, S3M effect rules | **done** |
 | **M5** | XM loader, instruments/envelopes/keymap, delta samples, ping-pong, key-off/fadeout | **done** |
-| M6 | Game integration, SharpMod removed from the runtime path | next |
-| M7 | Hardening: corpus, edge cases, perf/memory, fidelity pass | |
+| **M6** | Game integration: managed player, exact row timeline, SharpMod removed | **done** |
+| M7 | Hardening: corpus, edge cases, perf/memory, fidelity pass | next |
 
 IT/MPTM and other formats are explicitly out of scope for v1.
 
@@ -144,6 +144,34 @@ IT/MPTM and other formats are explicitly out of scope for v1.
   values. Remaining gaps are M7 fidelity items (linear frequency-slide units,
   auto-vibrato, volume ramping and the same volume-column details as S3M).
 
+## M6 notes
+
+- The game now runs entirely on the managed port. `addons/sharpmod/` and
+  `Engine/SharpMod.Engine.csproj` are gone; the only tracker dependency is
+  `tracker/artifacts/Rosinante.Tracker.dll` (copied into the export).
+- `addons/tracker/` replaces the addon surface one-for-one:
+  `TrackerSong` (resource/importer format v8), `TrackerPlayer`
+  (`AudioStreamGenerator` + the same `RowChanged`/`PatternChanged` signals and
+  `GetInstruments`/`GetPlayingInstruments`/`GetInstrumentPlayCounts`/seek API),
+  `TrackerTimeline` and `TrackerNoteSource`.
+- `Player.RowStarted` fires inside `ProcessRow`, so the game cannot miss a row
+  even when rows are shorter than an audio chunk. The engine processes row 0
+  during construction, so the player emits that pending row just before the
+  first pushed chunk (and after each seek).
+- The timeline is now exact: `SongLength.Rows` shares the duration walk and
+  returns each visited row's start time. Tempo changes, pattern breaks, delays
+  and loops therefore line up with playback; play counts and note/sample
+  resolution use the same first-pass walk (XM keymaps included).
+- Mute and per-channel sample state moved into the player (`ChannelState` now
+  carries the 1-based sample slot and the mute flag), so the UI highlights what
+  is actually audible without touching module data.
+- Runtime selection: the port is the default and only engine. `--engine=port`
+  is silent; `--engine=sharpmod` warns that the old engine was removed.
+- Verification: 268 managed tests (the new suite covers row timings),
+  176 Godot checks, menu/loadout/playground/loadout-to-run smokes, export and a
+  packaged `--smoke-launch`. Windowed runs hold 0–2 underruns at 60 fps; the
+  high counts headless are the dummy audio driver's bursty mix blocks.
+
 ## Repository layout
 
 | Path | Purpose | Ships |
@@ -173,8 +201,8 @@ export. The artifact is git-ignored: a fresh clone builds the tracker solution
 once, and the game build fails with that instruction if the DLL is missing.
 CI builds the tracker in Release before the game.
 
-At runtime the engine is selected with `--engine=sharpmod|port`; the game still
-defaults to SharpMod until M6.
+At runtime the port is the only engine (M6). `--engine=port` is a silent no-op;
+`--engine=sharpmod` warns that the old engine was removed and keeps the port.
 
 ## How verification works without a native oracle
 
@@ -247,5 +275,5 @@ OpenMPT is BSD-3-Clause. A translation is a derivative work, so:
   BSD-3-Clause.`;
 - the upstream test modules in `tracker/corpus/` keep their BSD terms.
 
-This is compatible with the project's existing MIT-licensed SharpMod vendoring;
-SharpMod is removed from the runtime path at M6.
+SharpMod was removed from the runtime path in M6; the port is the only engine
+that ships.

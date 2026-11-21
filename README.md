@@ -5,7 +5,7 @@ Full design and milestones: [PLAN.md](PLAN.md).
 
 ## Requirements
 
-- Godot **4.7.2 .NET (mono)** — the version matches the vendored SharpMod addon.
+- Godot **4.7.2 .NET (mono)** — the version the project targets.
 - .NET SDK 8 or newer.
 - `Godot_v4.7.2-stable_mono_win64_console.exe` for the CLI commands below
   (adjust the path to your install).
@@ -16,10 +16,11 @@ Full design and milestones: [PLAN.md](PLAN.md).
 # 1. Test module (original, generated — see tools/make_test_mod.ps1)
 pwsh ./tools/make_test_mod.ps1
 
-# 2. Build the C# assembly
-dotnet build
+# 2. Build the standalone tracker, then the game
+dotnet build tracker/Rosinante.Tracker.sln -c Release
+dotnet build Rosinante.sln
 
-# 3. Import assets once (registers the SharpMod importer)
+# 3. Import assets once (registers the tracker importer)
 & "C:\Program Files\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --import --path .
 
 # 4. Play
@@ -176,20 +177,15 @@ Progression smoke (auto-picks cards, starts at level 4, boosted XP):
 & $godot --headless --path . res://scenes/Playground.tscn -- --autopick --startlevel=4 --xpmult=6 --autoquit=20
 ```
 
-Expected: `M5`, then `[M5 ...]` stat lines and a
-`hardpoint 3 unlocked — ...` line around level 5.
-
-Expected: the loadout report plus `[M2 ...]` stat lines (hits/kills included),
-exit code 0. A single `ObjectDB instance was leaked at exit` warning on stderr is
-a known headless-only artifact of the addon (see its README) and is not a
-failure. Headless runs also report `underruns` on the dummy audio driver —
-windowed runs report 0.
+Expected: `M6: '<track>' ...` and `[M6 ...]` stat lines, exit code 0.
+Headless runs report `underruns` on the dummy audio driver — windowed runs report
+0. RID allocation notices at exit are a Godot headless artifact.
 
 ## Layout
 
 ```
-addons/sharpmod/   vendored SharpMod.Godot addon (MIT)
-Engine/            vendored SharpMod engine (MIT) — compiled by its own csproj
+addons/tracker/    Godot resource, importer and audio player (project code)
+tracker/           standalone pure-C# OpenMPT port (builds tracker/artifacts/)
 src/               game code (C#)
   Core/Notes/      note sources, filter, latency probe, firing scheduler
   Core/Music/      measured row timing + intensity

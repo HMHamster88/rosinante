@@ -5,35 +5,41 @@ namespace Rosinante.Tracker.Tests;
 public sealed class EngineSelectionTests
 {
     [Fact]
-    public void DefaultIsSharpMod()
+    public void DefaultIsPort()
     {
         Reset();
-        Assert.Equal(TrackerEngineKind.SharpMod, TrackerEngineSelection.Kind);
+        Assert.Equal(TrackerEngineKind.Port, TrackerEngineSelection.Kind);
     }
 
     [Fact]
-    public void PortIsNotAvailableYet()
+    public void PortIsAvailable()
     {
-        Assert.False(TrackerEngineSelection.IsAvailable(TrackerEngineKind.Port));
+        Assert.True(TrackerEngineSelection.IsAvailable(TrackerEngineKind.Port));
     }
 
     [Fact]
-    public void RequestingPortWarnsAndKeepsSharpMod()
+    public void SharpModWasRemoved()
+    {
+        Assert.False(TrackerEngineSelection.IsAvailable(TrackerEngineKind.SharpMod));
+    }
+
+    [Fact]
+    public void RequestingSharpModWarnsAndKeepsPort()
     {
         Reset();
-        string? warning = TrackerEngineSelection.ApplyCommandLine(new[] { "--engine=port" });
+        string? warning = TrackerEngineSelection.ApplyCommandLine(new[] { "--engine=sharpmod" });
 
         Assert.NotNull(warning);
-        Assert.Contains("not available", warning!);
-        Assert.Equal(TrackerEngineKind.SharpMod, TrackerEngineSelection.Kind);
+        Assert.Contains("removed", warning!);
+        Assert.Equal(TrackerEngineKind.Port, TrackerEngineSelection.Kind);
     }
 
     [Fact]
-    public void SharpModSelectionIsSilent()
+    public void PortSelectionIsSilent()
     {
         Reset();
-        Assert.Null(TrackerEngineSelection.ApplyCommandLine(new[] { "--engine=sharpmod" }));
-        Assert.Equal(TrackerEngineKind.SharpMod, TrackerEngineSelection.Kind);
+        Assert.Null(TrackerEngineSelection.ApplyCommandLine(new[] { "--engine=port" }));
+        Assert.Equal(TrackerEngineKind.Port, TrackerEngineSelection.Kind);
     }
 
     [Fact]
@@ -67,12 +73,12 @@ public sealed class EngineSelectionTests
     [InlineData("sharpmod")]
     [InlineData("classic")]
     [InlineData("legacy")]
-    public void SharpModAliasesParse(string value)
+    public void SharpModAliasesStillParse(string value)
     {
         Assert.True(TrackerEngineSelection.TryParse(value, out TrackerEngineKind kind));
         Assert.Equal(TrackerEngineKind.SharpMod, kind);
     }
 
     private static void Reset() =>
-        TrackerEngineSelection.ApplyCommandLine(new[] { "--engine=sharpmod" });
+        TrackerEngineSelection.ApplyCommandLine(new[] { "--engine=port" });
 }

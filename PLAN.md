@@ -25,33 +25,27 @@ You fly the **Rosinante**, a near-future gunship, through an asteroid field swar
 
 | Item | Choice | Notes |
 | --- | --- | --- |
-| Engine | **Godot 4.7.2 .NET (mono)** — verified installed | Exactly the version SharpMod.Godot targets (`Godot.NET.Sdk 4.7.2`, `net8.0`) |
-| Language | **C#** only | The addon is C#; mixing GDScript would double the interop noise |
+| Engine | **Godot 4.7.2 .NET (mono)** — verified installed | `Godot.NET.Sdk 4.7.2`, `net8.0` |
+| Language | **C#** only | The tracker port is C#; mixing GDScript would double the interop noise |
 | Runtime | .NET SDK 8+ | Machine has SDK 9.0.318 / 10.0.402 — fine, `net8.0` targeting works |
-| Music | [SharpMod.Godot](https://github.com/HMHamster88/SharpMod.Godot) | `MOD/S3M/XM/STM/669`, MIT |
+| Music | **Managed OpenMPT port** (`tracker/`) | `MOD/S3M/XM`, pure C#, BSD-3-Clause translation |
 | Physics | **Custom arcade physics** (§7) | Circles + one oriented ship capsule, fixed 60 Hz, deterministic |
 | Tooling | **Godot MCP** (`godot` server) | Version check, scene create/edit, headless project runs, debug output |
 | VCS | git + GitHub Actions (Windows) | repo is not initialized yet |
 
 **Prerequisites:** Godot 4.7.2 mono is already available through MCP (verified `4.7.2.stable.mono`), so M0 only needs export templates for M7 plus `git init`.
 
-**Addon integration** (per its `INSTALL.md`):
+**Tracker integration:**
 
-1. Copy `addons/sharpmod/` and `Engine/` into the project root.
-2. In `Rosinante.csproj`:
-   ```xml
-   <ItemGroup>
-     <ProjectReference Include="Engine\SharpMod.Engine.csproj" />
-     <Compile Remove="Engine\**\*.cs" />
-   </ItemGroup>
-   ```
-3. Enable the **SharpMod** editor plugin (registers the module importer).
+1. `tracker/` is a standalone solution; build it in Release once.
+2. `Rosinante.csproj` references `tracker/artifacts/Rosinante.Tracker.dll` with `Private=true`.
+3. Enable the **Rosinante Tracker** editor plugin (`addons/tracker/`), which registers the module importer.
 4. Create `Rosinante.sln` (Godot's .NET export requires it).
 
-**Why this matters for design:** the addon gives us exactly the hooks we need —
+**Why this matters for design:** the port exposes exactly the hooks the game needs —
 `RowChanged(row, notes)` with per-note `channel / instrument / instrument_name / note / note_number / frequency / duration / looping / volume`,
 `PatternChanged(order, pattern)`, `GetInstruments()`, `GetPlayingInstruments()`, `GetInstrumentPlayCounts()`, `SeekToOrderRow()`, `PlaybackSeconds`.
-It is **desktop-only** (no Web export) and **mono-build-only**.
+It is **desktop-only** (no Web export) and **mono-build-only**, like the rest of the C# stack.
 
 ---
 
@@ -64,7 +58,7 @@ Boot → MainMenu ─┬─ Play → LoadoutScreen → Run → Results → MainM
 ```
 
 **LoadoutScreen (the heart of the game)**
-1. Pick a module from the library (`SharpModSong` resources shipped in `assets/music/`).
+1. Pick a module from the library (`TrackerSong` resources shipped in `assets/music/`).
 2. Preview it: transport, with an *intensity ribbon* and a click-to-audition instrument list.
 3. For each unlocked slot (2/3/4): pick a weapon, then bind an **instrument** from that track.
 4. Validation: a slot with no instrument never fires → warn, allow anyway.
@@ -84,11 +78,11 @@ Boot → MainMenu ─┬─ Play → LoadoutScreen → Run → Results → MainM
 
 ### 4.1 Signal source
 
-`SharpModPlayer.RowChanged` fires on the main thread as the engine *generates* the row. That means it arrives **early** relative to what the player hears (the addon buffers ahead, default `BufferLength = 0.15 s`, `ChunkFrames = 512` ≈ 11.6 ms at 44.1 kHz).
+`TrackerPlayer.RowChanged` fires on the main thread as the engine *generates* the row. That means it arrives **early** relative to what the player hears (the player buffers ahead, default `BufferLength = 0.15 s`, `ChunkFrames = 512` ≈ 11.6 ms at 44.1 kHz).
 
 ```
-SharpModPlayer.RowChanged(row, notes)
-  → INoteSource emits NoteEvent[]            // normalize addon dicts
+TrackerPlayer.RowChanged(row, notes)
+  → INoteSource emits NoteEvent[]            // normalize row dictionaries
   → NoteFilter                                // unassigned instruments, muted channels
   → NoteDeduper                               // same instrument twice in one row = 1 trigger
   → FiringScheduler.Enqueue(NoteEvent)        // due = now + latencyOffset
@@ -366,7 +360,7 @@ Lightweight AI: `Approach / Attack / Die`, no behaviour trees.
 ## 9. Spawning & difficulty (music-driven)
 
 - **`MusicIntensity`** = smoothed `notes-per-row` over the last 8 rows, normalized 0..1, attack/release filtered. Also yields a **measured row duration** (from `RowChanged` timestamps) for HUD pulse and spawn pacing.
-  - SharpMod does not expose speed/tempo, and our generated test module measured ~0.18 s per row against the classic 0.12 s assumption. So: **measure, never assume** 125 BPM / speed 6, and never convert row time to a BPM number (the formula needs the unknown speed).
+  - The engine exposes order/row and exact row timings, but the game still measures row arrivals: our generated test module came out at ~0.18 s per row against the classic 0.12 s assumption. So: **measure, never assume** 125 BPM / speed 6, and never convert row time to a BPM number (the formula needs the unknown speed).
 - Spawn budget per second = `(1.2 + 0.15·minutes) * (0.55 + 0.9·intensity)`, clamped 0.5–8: quiet breakdowns breathe, drum fills escalate. Track choice is *meaningful* without a second difficulty slider.
 - Intensity is `notes-per-row / 2.5`, smoothed — a sparse 4-channel module lands near 0.35, a dense track near 1.0.
 - Caps: ~220 enemies / ~180 player projectiles / ~60 asteroids, all pooled.
@@ -418,7 +412,7 @@ Lightweight AI: `Approach / Attack / Die`, no behaviour trees.
 - **Art:** v1 is vector/neon placeholder — ship as a 3-layer silhouette, enemies as geometric shapes with one accent colour, asteroids as jittered polygons (procedural: 3 sizes × 6 outline seeds). Deliberate: the mechanic is the sell and it keeps M2–M6 unblocked by an artist. Real art is post-slice.
 - **SFX:** layered *on top* of the tracker music, ducked 4 dB when music plays. 1 shot + 1 impact per weapon, 2 per enemy, 4 UI. Keep SFX short, high-passed, quieter as note density rises.
 - **Music (ship 3 modules, licensing checked):** one calm (tutorial), one mid, one dense (hard mode). Modules embed whole into `.res` — keep each under ~1.5 MB. Credits in loadout screen + `CREDITS.md`.
-- **Performance:** SharpMod allocates ~6 MB/s while rendering; if hitches appear raise `BufferLength` and avoid per-note allocation on our side.
+- **Performance:** the managed mixer allocates nothing in the render path (buffers are reused per chunk); if hitches appear raise `BufferLength` and avoid per-note allocation on our side.
 
 ---
 
@@ -428,7 +422,7 @@ Lightweight AI: `Approach / Attack / Die`, no behaviour trees.
 
 ```
 Game (Node)
-├─ MusicPlayer (SharpModPlayer)
+├─ MusicPlayer (TrackerPlayer)
 ├─ NoteRouter (NoteSource + Scheduler + Filter)
 ├─ World (Node2D)
 │  ├─ Starfield
@@ -448,9 +442,9 @@ Game (Node)
 ```
 rosinante/
   project.godot · Rosinante.csproj · Rosinante.sln
-  addons/sharpmod/ · Engine/
+  addons/tracker/ + tracker/ (standalone port)
   src/
-    Core/           INoteSource, SharpModNoteSource, MetronomeNoteSource,
+    Core/           INoteSource, TrackerNoteSource, MetronomeNoteSource,
                     NoteEvent, FiringScheduler, NoteFilter, BeatClock,
                     MusicIntensity, ObjectPool, RunState
     Core/Physics/   ArcadeBody, CollisionWorld, SpatialGrid, CircleHit,
@@ -480,7 +474,7 @@ rosinante/
 
 | Type | Responsibility |
 | --- | --- |
-| `INoteSource` | `event Action<NoteEvent> NoteOn`; implementations: `SharpModNoteSource` (wraps `RowChanged`), `MetronomeNoteSource` (tests), `RecordingNoteSource` (replay) |
+| `INoteSource` | `event Action<NoteEvent> NoteOn`; implementations: `TrackerNoteSource` (wraps `RowChanged`), `MetronomeNoteSource` (tests), `RecordingNoteSource` (replay) |
 | `NoteEvent` | `struct { int InstrumentIndex; string InstrumentName; int Channel; string Note; int NoteNumber; float Volume; bool Looping; float Duration; double ArrivalUsec; }` |
 | `FiringScheduler` | sorted queue of `(dueUsec, NoteEvent)`; flush; latency offset; drains in the physics tick |
 | `WeaponSlotRuntime` | owns `WeaponDef` + behaviour + `Bank`/cooldown; `TryTrigger(in NoteEvent)`; emits `Fired` |
@@ -518,7 +512,7 @@ public partial class WeaponDef : Resource {
 public sealed class ArcadeBody { /* §7.3 */ }
 
 public sealed class LoadoutState {
-    public SharpModSong Track;
+    public TrackerSong Track;
     public WeaponSlot[] Slots;                  // length 2..4
     // WeaponSlot: WeaponDef Weapon; int InstrumentIndex; string InstrumentName; int Tier;
 }
@@ -550,7 +544,7 @@ public sealed class LoadoutState {
 
 | # | Milestone | Deliverable | Acceptance | Est. |
 | --- | --- | --- | --- | --- |
-| M0 ✅ | Bootstrap | Godot 4.7.2 .NET project, SharpMod addon + Engine, csproj/sln, git init, main scene playing a module, CI stub | Editor opens, track plays, `dotnet build` clean, `run_project` headless starts without errors, CI green | 0.5 d |
+| M0 ✅ | Bootstrap | Godot 4.7.2 .NET project, managed tracker port + addons/tracker/, csproj/sln, git init, main scene playing a module, CI stub | Editor opens, track plays, `dotnet build` clean, `run_project` headless starts without errors, CI green | 0.5 d |
 | M1 ✅ | **Note pipeline** | `INoteSource` + scheduler + latency offset + **measured row-timing probe** + calibration screen + debug overlay + one placeholder cannon | Click track fires the cannon *visibly in time*; overlay shows delta ms; synthetic tests pass | 2 d |
 | M2 ✅ | **Physics + ship + 3 weapons** | `ArcadeBody`/`CollisionWorld`/grid, swept projectiles, movement, hull, hardpoints, recoil, MG/Laser/Torpedo, pooling | All 3 fire from notes; laser sustains; torpedo locks/homes; recoil capped and never steals movement; 150 fast projectiles with zero tunneling; nose/flank impacts push along the hull normal | 3.5 d |
 | M3 ✅ | Enemies & asteroids | 4 enemies, 3 asteroid sizes + field spawner, all collision pairs, damage/i-frames, XP orbs, magnet | 5-minute survivable run; asteroids split; asteroid-vs-enemy damage works; no bodies sink into rocks | 3.5 d |
@@ -589,7 +583,7 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 
 **Performance findings (post-M6):** the reported late-run FPS drop was rendering, not simulation. Measured at +120 enemies / +60 rocks / +256 orbs / ~100 bolts: `sim 0.3 ms`, `draw 1.1–1.5 ms`, 194 draw calls, 8.6k primitives, 337–435 fps uncapped. Before the fix the same scene was 23 fps with 2229 draw calls and 108k primitives; physics never exceeded 5.5 ms. Fixes: multiline batching for bolts/orbs/stars, camera-bounds culling (the spawn ring is outside the viewport), no per-frame array allocations, skipped arena arcs when far away, cheaper antialiasing. Migrating to Godot physics was evaluated and rejected: 0.3 ms of sim time cannot be the bottleneck, and it would trade away the capsule/kinematic control model. The F1 overlay now reports `sim / draw / proc / draws / prims / objs`.
 
-**Pattern timeline (Tier 3):** the vendored engine gained a read-only `TryReadCell` view over packed pattern cells, and `SharpModTimeline` scans orders/patterns once at import (`SharpModSongImporter` format v4) or first load, storing `TimelineBuckets`/`TimelineRowSeconds`, `FirstPlaySeconds`, `MaxGapSeconds` and a 64-slice density array (`InstrumentBuckets`) on `SharpModSong`. The loadout uses it for first-play clocks, a density/coverage ribbon, late-start and coverage warnings, and for auto-suggest's "prefer instruments that start within 8 s" rule. Row timing is the module length divided by total rows, and pattern jumps/breaks are not simulated (same limitation as the addon's play counts), so times are linear-order estimates — accurate to a few percent on the shipped modules.
+**Pattern timeline (Tier 3):** `TrackerTimeline` scans orders/patterns once at import (`TrackerSongImporter` format v8) or first load, storing `TimelineBuckets`/`TimelineRowSeconds`, `FirstPlaySeconds`, `MaxGapSeconds` and a 64-slice density array (`InstrumentBuckets`) on `TrackerSong`. Row times come from `SongLength.Rows`, the same walk that computes the duration, so tempo changes, pattern breaks and pattern loops line up with playback instead of assuming a constant row length. The loadout uses it for first-play clocks, a density/coverage ribbon, late-start and coverage warnings, and for auto-suggest's "prefer instruments that start within 8 s" rule. Play counts use the same first-pass walk and the format-correct sample resolution (XM keymaps included).
 
 **S3M skip orders (fixed):** S3M uses `0xFE` in the order list as "skip this order". The vendored engine treated any out-of-range pattern index as end-of-song, so `2nd_pm.s3m` stopped after 3 orders (15 s) and looped. Playback, length simulation and the timeline scan now skip `0xFE`; the same file is 390 s / 5376 rows, and its loadout coverage warning disappeared because the scan sees the full order list.
 
@@ -610,11 +604,11 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 | **Elongated hull looks wrong when aiming** | Ship flies sideways or snaps between targets | Hull heading = aim with 5 s target stickiness and 10 rad/s turn cap; visual bank is sprite-only; fallback to movement heading with no target |
 | **Custom collision bugs** | Overlaps, stuck bodies, missed hits | Circle/capsule only, swept projectiles, property tests, F1 body visualisation, deterministic seed replays |
 | Tunneling at 1600 px/s | Shots pass through enemies | Segment-vs-circle sweep for every projectile (no substepping needed) |
-| SharpMod allocations (~6 MB/s) + our per-shot allocs | Hitches in dense runs | Pool everything, `struct` note events, no LINQ in hot paths, debug overlay counters |
+| Managed mixer allocations + our per-shot allocs | Hitches in dense runs | Pool everything, `struct` note events, no LINQ in hot paths, reusable audio buffers, debug overlay counters |
 | Instrument names are meaningless (`smpl_03`) | Players can't build loadouts | Mandatory audition (seek-to-row + 2 s preview) in M4; channel + play count; auto-suggest |
-| Addon limits (no Web, mono-only, embedded modules) | Platform ceiling | Desktop-only for slice; `INoteSource` abstraction leaves a Wasm path open |
+| Tracker limits (no Web, mono-only, embedded modules) | Platform ceiling | Desktop-only for slice; `INoteSource` abstraction leaves a Wasm path open |
 | Track licensing | Can't ship | Generated test fixture is CC0; the ten development tracks need rights confirmed per track; license or replace before M7 |
-| Export templates / version drift | M7 export fails late | Pin 4.7.2 mono to match addon SDK; install templates before M7; CI on same version |
+| Export templates / version drift | M7 export fails late | Pin 4.7.2 mono to the project SDK; install templates before M7; CI on same version |
 
 ---
 
