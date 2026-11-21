@@ -1,30 +1,50 @@
-﻿using System;
+using System;
 
 namespace SharpMod {
     public partial class SoundFile {
-        private void SimulateSong(out uint elapsedMs, out uint tickCount) {
-            elapsedMs = 0;
+        private void SimulateSong(out ulong elapsedUs, out ulong tickCount) {
+            elapsedUs = 0;
             tickCount = 0;
-            uint nRow = 0, nSpeedCount = 0, nCurrentPattern = 0, nNextPattern = 0, nPattern = 0;
-            uint nMusicSpeed = 6, nMusicTempo = 125;
+            uint nRow = 0x3F, nSpeedCount = 0, nCurrentPattern = 0, nNextPattern = 0, nPattern = 0;
+            // OpenMPT seeds its length simulation with the header's initial speed/tempo.
+            // XM/S3M songs may start away from 6/125 (Godown.xm starts at 3 ticks/134 BPM),
+            // and hardcoding the classic defaults here made LengthSeconds badly wrong.
+            uint nMusicSpeed = MusicSpeed > 0 ? MusicSpeed : 6u;
+            uint nMusicTempo = MusicTempo > 0 ? MusicTempo : 125u;
+            uint nBreakRow = 0xFF;
+            uint nJumpRow = 0xFF;
+            int nPatternDelay = 0;
+            int[] loopRow = new int[32];
+            int[] loopCount = new int[32];
+            for(int i = 0; i < loopRow.Length; i++) loopRow[i] = -1;
 
             for(; ;) {
                 if(nSpeedCount == 0) {
-                    nRow = (nRow + 1) & 0x3F;
-                    if(nRow == 0) {
-                        do {
-                            nCurrentPattern = nNextPattern;
-                            nNextPattern++;
-                            if(nCurrentPattern >= order.Length) goto EndMod;
-                            nPattern = order[nCurrentPattern];
-                        } while(Type == Types.S3M && nPattern == 0xFE);
+                    if(nJumpRow != 0xFF) {
+                        nRow = nJumpRow;
+                        nJumpRow = 0xFF;
+                    } else {
+                        nRow = (nRow + 1) & 0x3F;
+                        if(nRow == 0) {
+                            do {
+                                nCurrentPattern = nNextPattern;
+                                nNextPattern++;
+                                if(nCurrentPattern >= order.Length) goto EndMod;
+                                nPattern = order[nCurrentPattern];
+                            } while(Type == Types.S3M && nPattern == 0xFE);
+
+                            if(nBreakRow != 0xFF) {
+                                nRow = nBreakRow;
+                                nBreakRow = 0xFF;
+                            }
+                        }
                     }
                     if(nPattern >= patterns.Length) goto EndMod;
-
                     int inc = Type == Types.MOD ? 4 : 6;
                     int pIndex = (int)(nRow * ActiveChannels * inc);
                     byte[] p = patterns[nPattern];
                     for(uint nChn = 0; nChn < ActiveChannels; nChn++, pIndex += inc) {
+                        if(pIndex + inc > p.Length) break;
                         uint command = 0xFF;
                         uint param = 0;
 
@@ -49,9 +69,13 @@ namespace SharpMod {
                                 if(param <= nCurrentPattern) goto EndMod;
                                 nNextPattern = param;
                                 nRow = 0x3F;
+                                nBreakRow = 0xFF;
                                 break;
                             // 0B: Pattern Break
                             case Effects.CMD_PATTERNBREAK:
+                                uint breakRow = param;
+                                if(Type == Types.MOD) breakRow = ((param >> 4) * 10) + (param & 0x0F);
+                                nBreakRow = breakRow & 0x3F;
                                 nRow = 0x3F;
                                 break;
                             // 0F: Set Speed
@@ -59,14 +83,58 @@ namespace SharpMod {
                                 if((param != 0) && (param < 0x20)) nMusicSpeed = param;
                                 else if(param >= 0x20) nMusicTempo = param;
                                 break;
+                            // 0T: Set Tempo (S3M Txx; MOD Fxx maps to CMD_SPEED above)
+                            case Effects.CMD_TEMPO:
+                                if(param >= 0x20) nMusicTempo = param;
+                                break;
+                            // 0E: Extended (MOD/XM)
+                            case Effects.CMD_RETRIG:
+                                switch(param >> 4) {
+                                    case 0x06: // pattern loop
+                                        if((param & 0x0F) == 0) {
+                                            loopRow[nChn] = (int)nRow;
+                                            loopCount[nChn] = 0;
+                                        } else if(loopRow[nChn] >= 0) {
+                                            if(loopCount[nChn] == 0) loopCount[nChn] = (int)(param & 0x0F);
+                                            loopCount[nChn]--;
+                                            if(loopCount[nChn] > 0) nJumpRow = (uint)loopRow[nChn];
+                                        }
+                                        break;
+                                    case 0x0E: // pattern delay
+                                        if((param & 0x0F) > nPatternDelay) nPatternDelay = (int)(param & 0x0F);
+                                        break;
+                                }
+                                break;
+                            // 0S: S3M/IT extended
+                            case Effects.CMD_S3MCMDEX:
+                                switch(param >> 4) {
+                                    case 0x0B: // pattern loop
+                                        if((param & 0x0F) == 0) {
+                                            loopRow[nChn] = (int)nRow;
+                                            loopCount[nChn] = 0;
+                                        } else if(loopRow[nChn] >= 0) {
+                                            if(loopCount[nChn] == 0) loopCount[nChn] = (int)(param & 0x0F);
+                                            loopCount[nChn]--;
+                                            if(loopCount[nChn] > 0) nJumpRow = (uint)loopRow[nChn];
+                                        }
+                                        break;
+                                    case 0x0E: // pattern delay
+                                        if((param & 0x0F) > nPatternDelay) nPatternDelay = (int)(param & 0x0F);
+                                        break;
+                                }
+                                break;
                         }
                     }
-                    nSpeedCount = nMusicSpeed;
+                    nSpeedCount = nMusicSpeed * (uint)(nPatternDelay + 1);
+                    nPatternDelay = 0;
                 }
                 if(nPattern >= patterns.Length) goto EndMod;
-                elapsedMs += 5000 / (nMusicTempo * 2);
+                // Microseconds keep tempo ticks exact; the old 5000/(tempo*2) integer
+                // division truncated every tick and drifted seconds over a long song.
+                elapsedUs += 5_000_000ul / ((ulong)nMusicTempo * 2ul);
                 tickCount++;
                 nSpeedCount--;
+                if(tickCount > 1_000_000ul) goto EndMod; // runaway guard (~5 h at 50 ticks/s)
             }
         EndMod:;
         }
@@ -74,13 +142,15 @@ namespace SharpMod {
         // Both Length and AverageTempo derive from the same playback simulation and
         // depend only on immutable parse-time state, so we compute them once after
         // the file is parsed and cache them. The time-weighted mean reduces to
-        // (N · 2500) / totalMs because each tick at tempo T lasts 2500/T ms, so
-        // Σ(T_i · 2500/T_i) = N · 2500. Mirrors how OpenMPT derives song duration
+        // (N � 2500) / totalMs because each tick at tempo T lasts 2500/T ms, so
+        // ?(T_i � 2500/T_i) = N � 2500. Mirrors how OpenMPT derives song duration
         // from its playback simulation (Snd_fx.cpp / GetLength).
         private void PrecomputeStats() {
-            SimulateSong(out uint elapsedMs, out uint tickCount);
-            Length = (elapsedMs + 500) / 1000;
-            AverageTempo = elapsedMs == 0 ? MusicTempo : (tickCount * 2500 + elapsedMs / 2) / elapsedMs;
+            SimulateSong(out ulong elapsedUs, out ulong tickCount);
+            Length = (uint)((elapsedUs + 500_000ul) / 1_000_000ul);
+            AverageTempo = elapsedUs == 0
+                ? MusicTempo
+                : (uint)((tickCount * 2_500_000ul + elapsedUs / 2) / elapsedUs);
         }
 
         private uint GetTotalPos() {
@@ -106,6 +176,9 @@ namespace SharpMod {
                 Pattern = order[CurrentPattern];
                 Row = 0x3F;
             }
+            pendingBreakRow = 0xFF;
+            pendingJumpRow = 0xFF;
+            pendingPatternDelay = 0;
             BufferCount = 0;
         }
 
@@ -274,14 +347,26 @@ namespace SharpMod {
 
         private bool ReadNote() {
             if(SpeedCount == 0) {
-                Row = (Row + 1) & 0x3F;
-                if(Row == 0) {
-                    do {
-                        CurrentPattern = NextPattern;
-                        NextPattern++;
-                        if(CurrentPattern >= order.Length) { Pattern = 0xFF; break; }
-                        Pattern = order[CurrentPattern];
-                    } while(Type == Types.S3M && Pattern == 0xFE);
+                if(pendingJumpRow != 0xFF) {
+                    // E6x / SBx pattern loop: rewind within the same pattern. Skipping the
+                    // order-advance branch also suppresses a break row meant for the next order.
+                    Row = pendingJumpRow;
+                    pendingJumpRow = 0xFF;
+                } else {
+                    Row = (Row + 1) & 0x3F;
+                    if(Row == 0) {
+                        do {
+                            CurrentPattern = NextPattern;
+                            NextPattern++;
+                            if(CurrentPattern >= order.Length) { Pattern = 0xFF; break; }
+                            Pattern = order[CurrentPattern];
+                        } while(Type == Types.S3M && Pattern == 0xFE);
+
+                        if(pendingBreakRow != 0xFF) {
+                            Row = pendingBreakRow;
+                            pendingBreakRow = 0xFF;
+                        }
+                    }
                 }
                 if(Pattern >= patterns.Length) {
                     if(Type == Types.MOD) {
@@ -300,6 +385,7 @@ namespace SharpMod {
                     CurrentPattern = restart;
                     NextPattern = restart + 1;
                     Pattern = order[CurrentPattern];
+                    pendingBreakRow = 0xFF;
 
                     // S3M "++" skip markers must not end or stall a looped song.
                     while(Type == Types.S3M && Pattern == 0xFE && NextPattern < order.Length) {
@@ -516,6 +602,7 @@ namespace SharpMod {
                             param &= 0x7F;
                             NextPattern = param;
                             Row = 0x3F;
+                            pendingBreakRow = 0xFF;
                             break;
                         case Effects.CMD_VOLUME:
                             if(param > 0x40) param = 0x40;
@@ -523,6 +610,9 @@ namespace SharpMod {
                             channels[chnIdx].Volume = (int)param;
                             break;
                         case Effects.CMD_PATTERNBREAK:
+                            uint breakRow = param;
+                            if(Type == Types.MOD) breakRow = ((param >> 4) * 10) + (param & 0x0F);
+                            pendingBreakRow = breakRow & 0x3F;
                             Row = 0x3F;
                             break;
                         // 0E: Extended Effects
@@ -553,6 +643,17 @@ namespace SharpMod {
                                     channels[chnIdx].FineTune = FineTuneTable[param] << MOD_PRECISION;
                                     break;
                                 // 0xE6: Pattern Loop
+                                case 0x06:
+                                    if(param == 0) {
+                                        patternLoopRow[chnIdx] = (int)Row;
+                                        patternLoopCount[chnIdx] = 0;
+                                    } else if(patternLoopRow[chnIdx] >= 0) {
+                                        if(patternLoopCount[chnIdx] == 0) patternLoopCount[chnIdx] = (int)param;
+                                        patternLoopCount[chnIdx]--;
+                                        if(patternLoopCount[chnIdx] > 0)
+                                            pendingJumpRow = (uint)patternLoopRow[chnIdx];
+                                    }
+                                    break;
                                 // 0xE7: Set Tremolo WaveForm
                                 case 0x07:
                                     channels[chnIdx].TremoloType = (int)(param & 0x03);
@@ -571,7 +672,53 @@ namespace SharpMod {
                                     channels[chnIdx].Count1 = (int)(param + 1);
                                     channels[chnIdx].Period1 = 0;
                                     break;
+                                // 0xEE: Pattern Delay (repeats the row without retriggering effects)
+                                case 0x0E:
+                                    if(param > pendingPatternDelay) pendingPatternDelay = (int)param;
+                                    break;
                             }
+                            break;
+                        // 0xS: S3M/IT extended effects
+                        case Effects.CMD_S3MCMDEX:
+                            switch(param >> 4) {
+                                case 0x03: // vibrato waveform
+                                    channels[chnIdx].VibratoType = (int)(param & 0x03);
+                                    break;
+                                case 0x04: // tremolo waveform
+                                    channels[chnIdx].TremoloType = (int)(param & 0x03);
+                                    break;
+                                case 0x08: // set panning, 0..15 -> 0..255
+                                    channels[chnIdx].Pan = (short)((param & 0x0F) * 0x11);
+                                    break;
+                                case 0x0B: // pattern loop
+                                    if((param & 0x0F) == 0) {
+                                        patternLoopRow[chnIdx] = (int)Row;
+                                        patternLoopCount[chnIdx] = 0;
+                                    } else if(patternLoopRow[chnIdx] >= 0) {
+                                        if(patternLoopCount[chnIdx] == 0)
+                                            patternLoopCount[chnIdx] = (int)(param & 0x0F);
+                                        patternLoopCount[chnIdx]--;
+                                        if(patternLoopCount[chnIdx] > 0)
+                                            pendingJumpRow = (uint)patternLoopRow[chnIdx];
+                                    }
+                                    break;
+                                case 0x0C: // note cut after n ticks
+                                    if((param & 0x0F) == 0) {
+                                        channels[chnIdx].Volume = 0;
+                                        channels[chnIdx].Period = 0;
+                                    } else {
+                                        channels[chnIdx].Count1 = (int)(param & 0x0F);
+                                        channels[chnIdx].Period1 = 0;
+                                    }
+                                    break;
+                                case 0x0E: // pattern delay
+                                    if((int)(param & 0x0F) > pendingPatternDelay)
+                                        pendingPatternDelay = (int)(param & 0x0F);
+                                    break;
+                            }
+                            break;
+                        case Effects.CMD_TEMPO:
+                            if(param >= 0x20) MusicTempo = param;
                             break;
                         case Effects.CMD_SPEED:
                             if((param != 0) && (param < 0x20)) MusicSpeed = param;
@@ -580,7 +727,8 @@ namespace SharpMod {
                             break;
                     }
                 }
-                SpeedCount = MusicSpeed;
+                SpeedCount = MusicSpeed * (uint)(pendingPatternDelay + 1);
+                pendingPatternDelay = 0;
             }
 
             if(Pattern >= patterns.Length) return false;

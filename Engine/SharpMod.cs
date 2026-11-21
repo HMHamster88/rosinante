@@ -1166,6 +1166,13 @@ namespace SharpMod {
             BufferCount = 0;
             SpeedCount = 0;
             Row = 0x3F;
+            for(int i = 0; i < patternLoopRow.Length; i++) {
+                patternLoopRow[i] = -1;
+                patternLoopCount[i] = 0;
+            }
+            pendingJumpRow = 0xFF;
+            pendingBreakRow = 0xFF;
+            pendingPatternDelay = 0;
             IsValid = isValid;
         }
 

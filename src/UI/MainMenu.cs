@@ -1,6 +1,8 @@
 using System;
+using System.Linq;
 using Godot;
 using Rosinante.Core;
+using SharpMod;
 
 namespace Rosinante.UI;
 
@@ -102,6 +104,131 @@ public partial class MainMenu : Control
             _smokeQuit = true;
         }
 
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--track-info") >= 0)
+        {
+            foreach (var track in TrackLibrary.Discover())
+            {
+                var song = track.Song;
+                GD.Print($"INFO|{System.IO.Path.GetFileName(track.Path)}|{song.Format}|" +
+                         $"{song.LengthSeconds:F1}|{song.Channels}|{song.SampleCount}|" +
+                         $"{song.TimelineTotalRows}");
+            }
+            _smokeQuit = true;
+        }
+
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--effect-stats") >= 0)
+        {
+            foreach (var track in TrackLibrary.Discover())
+            {
+                var file = new SoundFile(track.Song.Data, 44100, true, true, false);
+                int inc = file.Type == SharpMod.SoundFile.Types.MOD ? 4 : 6;
+                var counts = new System.Collections.Generic.Dictionary<string, int>();
+
+                foreach (byte[] pattern in file.Patterns)
+                {
+                    if (pattern == null) continue;
+                    for (int i = 0; i + inc <= pattern.Length; i += inc)
+                    {
+                        string key;
+                        if (inc == 4)
+                        {
+                            int cmd = pattern[i + 2] & 0x0F;
+                            if (cmd == 0) continue;
+                            key = $"MOD {cmd:X}|{pattern[i + 3] >> 4:X}";
+                        }
+                        else
+                        {
+                            int letter = pattern[i + 4];
+                            if (letter == 0) continue;
+                            char name = (char)('A' + letter - 1);
+                            int value = pattern[i + 5];
+                            // Speed/tempo and the extended (S) command are reported with their
+                            // full parameter; everything else groups by high nibble to stay short.
+                            key = name is 'A' or 'T' or 'S'
+                                ? $"{name}|{value:X2}"
+                                : $"{name}|{value >> 4:X}";
+                        }
+                        counts[key] = counts.TryGetValue(key, out int seen) ? seen + 1 : 1;
+                    }
+                }
+
+                GD.Print($"EFFECTS|{System.IO.Path.GetFileName(track.Path)}|" +
+                         string.Join(";", System.Linq.Enumerable.Select(
+                             System.Linq.Enumerable.Take(
+                                 System.Linq.Enumerable.OrderByDescending(counts, kv => kv.Value), 30),
+                             kv => $"{kv.Key}={kv.Value}")));
+            }
+            _smokeQuit = true;
+        }
+
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--render-durations") >= 0 ||
+            HasPrefix("--render-one="))
+        {
+            string only = null;
+            int limit = 900;
+
+            foreach (string arg in OS.GetCmdlineUserArgs())
+            {
+                if (arg.StartsWith("--render-one=", StringComparison.Ordinal))
+                    only = arg["--render-one=".Length..];
+                else if (arg.StartsWith("--render-limit=", StringComparison.Ordinal) &&
+                         int.TryParse(arg["--render-limit=".Length..], out int parsed))
+                    limit = Math.Clamp(parsed, 1, 3600);
+            }
+
+            foreach (var track in TrackLibrary.Discover())
+            {
+                string name = System.IO.Path.GetFileName(track.Path);
+                if (only is not null && !name.Equals(only, StringComparison.OrdinalIgnoreCase)) continue;
+
+                GD.Print($"BEFORE|{name}");
+
+                try
+                {
+                    var file = new SoundFile(track.Song.Data, 44100, true, true, false);
+                    var buffer = new byte[44100 * 4];
+                    ulong frames = 0;
+                    uint capFrames = (uint)limit * 44100u;
+                    int lastProgress = -1;
+                    uint lastPattern = file.CurrentPattern;
+
+                    uint read;
+                    while ((read = file.Read(buffer, (uint)buffer.Length)) > 0)
+                    {
+                        frames += read / 4ul;
+
+                        if (file.CurrentPattern < lastPattern)
+                        {
+                            GD.Print($"LOOPAT|{name}|{frames / 44100.0:F1}|" +
+                                     $"{lastPattern}->{file.CurrentPattern}");
+                        }
+                        lastPattern = file.CurrentPattern;
+
+                        if (frames >= capFrames)
+                        {
+                            GD.Print($"RENDERLIMIT|{name}|{frames / 44100.0:F1}");
+                            break;
+                        }
+
+                        int seconds = (int)(frames / 44100ul);
+                        if (seconds / 60 != lastProgress)
+                        {
+                            lastProgress = seconds / 60;
+                            GD.Print($"PROGRESS|{name}|{seconds}");
+                        }
+                    }
+
+                    if (frames < capFrames)
+                        GD.Print($"ENDAT|{name}|{frames / 44100.0:F1}");
+                }
+                catch (Exception exception)
+                {
+                    GD.Print($"RENDERFAIL|{name}|{exception.GetType().Name}: {exception.Message}");
+                }
+            }
+            _smokeQuit = true;
+        }
+
         // Exported binaries cannot run a scene path from the command line, so the
         // menu can hand off to the run directly (packaged smoke tests).
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--play") >= 0 ||
@@ -142,8 +269,10 @@ public partial class MainMenu : Control
         GetTree().Quit();
     }
 
-    private void RefreshTexts()
-    {
+    private static bool HasPrefix(string prefix) =>
+        OS.GetCmdlineUserArgs().Any(arg => arg.StartsWith(prefix, StringComparison.Ordinal));
+
+    private void RefreshTexts()    {
         _title.Text = Loc.T("menu.title");
         _subtitle.Text = Loc.T("menu.subtitle");
         _play.Text = Loc.T("menu.play");
