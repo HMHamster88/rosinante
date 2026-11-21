@@ -37,6 +37,7 @@ $godot = "C:\Program Files\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mo
 | Run.it | 273.23 s | ends 273.23 s | 273.25 s | 0.0 % | match |
 | Organic.it | 183.08 s | ends 183.08 s | 183.20 s | −0.1 % | match |
 | Uttitle.it | 86.81 s | ends 86.81 s | 86.84 s | 0.0 % | match |
+| Foregone.it | 251.27 s | ends 251.27 s | 251.37 s | 0.0 % | match |
 
 The openmpt123 duration is the length of its render, which keeps going for a
 couple of seconds after the last audible note on some tracks (e.g. `CRONOLOG`

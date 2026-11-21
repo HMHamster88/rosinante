@@ -32,11 +32,11 @@
   | `CRONOLOG.S3M` | Jarre:CHRONOLOGIE P4 (kk) — from the SharpMod.Godot demo set |
   | `Godown.xm` | Go Down — from the SharpMod.Godot demo set |
   | `2nd_pm.s3m`, `aryx.s3m`, `DEADLOCK.XM`, `elw-sick.xm`, `ELYSIUM.MOD`, `external.xm`, `space_debris.mod`, `stardstm.mod` | project-supplied development tracks |
-| `Run.it`, `Organic.it`, `Uttitle.it` | user-supplied IT 2.14 tracks; in the loadout library, rights to confirm |
+| `Run.it`, `Organic.it`, `Uttitle.it`, `Foregone.it` | user-supplied IT 2.14 tracks; in the loadout library, rights to confirm |
 
 - **Rights:** the upstream demo repository is MIT for its code, but module
-  copyrights stay with their authors. The eight project tracks and the three IT
-  samples were supplied by the project owner. Treat all of them as development
+  copyrights stay with their authors. The eight project tracks and the four IT
+  tracks were supplied by the project owner. Treat all of them as development
   assets: confirm distribution rights per track before a public release, or
   replace them.
 - Any commercially shipped track must be license-cleared and credited before

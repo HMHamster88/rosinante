@@ -15,6 +15,7 @@ public sealed class ReferencePackTests
         "2nd_pm.s3m", "aryx.s3m", "CRONOLOG.S3M", "DEADLOCK.XM", "elw-sick.xm",
         "ELYSIUM.MOD", "external.xm", "Godown.xm", "space_debris.mod", "stardstm.mod",
         "Run.it", "Organic.it", "Uttitle.it",
+        "Foregone.it",
     };
 
     public static IEnumerable<object[]> PackFiles() =>

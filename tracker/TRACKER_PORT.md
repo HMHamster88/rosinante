@@ -351,7 +351,7 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 - XM auto-vibrato applies the period-domain delta (`period += n/64`), so it
   works for Amiga-period XM modules as well as linear ones.
 - `it-s7x.it` (NNA change plus a past-note note-off) gates at envelope
-  **0.99960**, waveform **0.9972**. 434 managed tests green.
+  **0.99960**, waveform **0.9972**. 442 managed tests green.
 - M8.6 then added deterministic swing and XM extra-fine porta; custom MIDI
   macros and a real-world corpus remain known limitations.
 
@@ -364,7 +364,7 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
   checks determinism and that swing changes the output.
 - XM `X1x`/`X2x` extra-fine portamento is mapped and applied with the FT2
   one-period-unit step and separate up/down memory.
-- 434 managed tests green.
+- 442 managed tests green.
 - Known limitations: custom/embedded MIDI macro configurations still use the
   default IT `Zxx` mapping, the external real-world module is sample mode, and
   swing cannot be gated against openmpt123 by design.
@@ -374,7 +374,8 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 - Validated the user-supplied `Foregone.it` (1.44 MB, IT 2.14, 16 channels,
   44 orders, 32 patterns, 31 samples, OpenMPT 1.32.12). It is **sample mode**
   (`insnum = 0`, no instrument-mode flag), so it is a real-world sample-mode
-  corpus rather than an NNA test. Not committed (rights unconfirmed).
+  corpus rather than an NNA test. It is now in `assets/music` and `tracks.txt`
+  (rights to confirm).
 - Metadata exact; duration **251.271 s** vs reference **251.369 s** (render
   tail); envelope **0.99045**, level **−0.04 dB**, full waveform **0.84–0.89**
   at zero lag.
@@ -384,7 +385,10 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
   `it-pingpong.it` gates at envelope **1.00000**, waveform **0.9643**.
 - Library scores after the fix: IT `Run` **0.99009**, `Uttitle` **0.98728**,
   `Organic` **0.98868**; XM `elw-sick` **0.97301**, `Godown` **0.98923**,
-  `DEADLOCK` **0.96330**. 434 managed tests green.
+  `DEADLOCK` **0.96330**. 442 managed tests green.
+- `Foregone.it` is imported and listed by `--track-info`; the manifest is 14
+  tracks, the Godot smoke suite is **192 checks**, and the loadout validation
+  sees 14 tracks. Distribution rights remain to be confirmed.
 
 ## Repository layout
 
@@ -472,7 +476,7 @@ dotnet run --project tracker/tools/ReferenceGen -- references `
   --file tracker/Rosinante.Tracker.Tests/Fixtures/Modules/it-instrument.it
 ```
 
-`tracker/reference` is about 15.2 MB. Do not add rendered WAVs next to the
+`tracker/reference` is about 15.8 MB. Do not add rendered WAVs next to the
 modules; `openmpt123 --render` writes beside its input, so the generator copies
 each module into a temp directory first (a test enforces this).
 

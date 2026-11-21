@@ -21,6 +21,7 @@ public sealed class ItLoaderTests
     [InlineData("Run.it", 16, 63, 48, 41)]
     [InlineData("Organic.it", 21, 50, 33, 32)]
     [InlineData("Uttitle.it", 26, 13, 16, 99)]
+    [InlineData("Foregone.it", 16, 44, 32, 31)]
     public void MetadataMatchesOpenMpt(string name, int channels, int orders, int patterns, int samples)
     {
         TrackerModule module = Load(name);
@@ -46,6 +47,7 @@ public sealed class ItLoaderTests
     [InlineData("Run.it")]
     [InlineData("Organic.it")]
     [InlineData("Uttitle.it")]
+    [InlineData("Foregone.it")]
     public void SamplesDecodeToTheirDeclaredLength(string name)
     {
         TrackerModule module = Load(name);
@@ -75,6 +77,7 @@ public sealed class ItLoaderTests
     [InlineData("Run.it", 0.988)]
     [InlineData("Organic.it", 0.98)]
     [InlineData("Uttitle.it", 0.98)]
+    [InlineData("Foregone.it", 0.99)]
     public void LibraryModulesTrackTheOpenMptEnvelope(string name, double threshold)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -97,6 +100,7 @@ public sealed class ItLoaderTests
     [InlineData("Run.it")]
     [InlineData("Organic.it")]
     [InlineData("Uttitle.it")]
+    [InlineData("Foregone.it")]
     public void DurationsMatchTheReference(string name)
     {
         ReferenceTrack reference = ReferenceJson.Read(
