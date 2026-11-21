@@ -79,6 +79,72 @@ public static class SyntheticItWriter
     /// </summary>
     public static byte[] BuildEnvelopeFixture() => BuildEnvelopeFixture(pan: true, pitch: true);
 
+    /// <summary>Sample auto-vibrato (IT sine, sweep-in).</summary>
+    public static byte[] BuildAutoVibratoFixture()
+    {
+        var instruments = new[]
+        {
+            new InstrumentSpec("autovib", Nna: NewNoteAction.NoteCut, FadeOut: 0,
+                Envelope: null),
+        };
+
+        var cells = new List<(int Row, int Channel, int Note, int Instrument)>
+        {
+            (0, 0, 61, 1),
+        };
+
+        return Build("Rosinante IT auto-vibrato test", instruments, cells, channels: 1,
+            new SampleVibrato(Rate: 16, Depth: 16, Sweep: 6, Type: 0));
+    }
+
+    /// <summary>Volume envelope with carry: a retrigger resumes the old position.</summary>
+    public static byte[] BuildCarryFixture()
+    {
+        var envelope = new EnvelopeSpec(false,
+            new byte[] { 0, 64, 0 },
+            new ushort[] { 0, 20, 40 },
+            Carry: true);
+
+        var instruments = new[]
+        {
+            new InstrumentSpec("carry", Nna: NewNoteAction.NoteCut, FadeOut: 0,
+                Envelope: envelope),
+        };
+
+        var cells = new List<(int Row, int Channel, int Note, int Instrument)>
+        {
+            (0, 0, 61, 1),
+            (4, 0, 61, 1),
+        };
+
+        return Build("Rosinante IT envelope carry test", instruments, cells, channels: 1);
+    }
+
+    /// <summary>One note plus an S6x fine pattern delay.</summary>
+    public static byte[] BuildFrameDelayFixture()
+    {
+        var instruments = new[]
+        {
+            new InstrumentSpec("delay", Nna: NewNoteAction.NoteCut, FadeOut: 0,
+                Envelope: null),
+        };
+
+        var cells = new List<(int Row, int Channel, int Note, int Instrument)>
+        {
+            (0, 0, 61, 1),
+            (1, 0, 65, 1),
+        };
+        var effects = new List<(int Row, int Channel, int Command, byte Param)>
+        {
+            (1, 0, 'S' - 0x40, 0x63),
+        };
+
+        return Build("Rosinante IT frame delay test", instruments, cells, channels: 1,
+            effects: effects);
+    }
+
+    private sealed record SampleVibrato(int Rate, int Depth, int Sweep, int Type);
+
     /// <summary>Panning envelope only.</summary>
     public static byte[] BuildPanEnvelopeFixture() => BuildEnvelopeFixture(pan: true, pitch: false);
 
@@ -129,7 +195,7 @@ public static class SyntheticItWriter
         EnvelopeSpec? PanEnvelope = null,
         EnvelopeSpec? PitchEnvelope = null);
 
-    private sealed record EnvelopeSpec(bool Sustain, byte[] Values, ushort[] Ticks);
+    private sealed record EnvelopeSpec(bool Sustain, byte[] Values, ushort[] Ticks, bool Carry = false);
 
     private static EnvelopeSpec? SustainEnvelope(int lastTick, int lastValue)
     {
@@ -146,7 +212,9 @@ public static class SyntheticItWriter
     }
 
     private static byte[] Build(string title, InstrumentSpec[] instruments,
-        List<(int Row, int Channel, int Note, int Instrument)> cells, int channels)
+        List<(int Row, int Channel, int Note, int Instrument)> cells, int channels,
+        SampleVibrato? vibrato = null,
+        List<(int Row, int Channel, int Command, byte Param)>? effects = null)
     {
         int ordinalCount = 1;
         int instrumentCount = instruments.Length;
@@ -158,7 +226,7 @@ public static class SyntheticItWriter
         int sampleBase = instrumentBase + instrumentCount * InstrumentSize;
         int patternBase = sampleBase + sampleCount * SampleHeaderSize;
 
-        byte[] pattern = BuildPattern(cells, channels);
+        byte[] pattern = BuildPattern(cells, channels, effects);
         int sampleDataBase = patternBase + 8 + pattern.Length;
         var data = new byte[sampleDataBase + SampleFrames];
 
@@ -215,6 +283,13 @@ public static class SyntheticItWriter
         WriteU32(data, sampleOffset + 48, SampleFrames);
         WriteU32(data, sampleOffset + 60, C5Speed);
         WriteU32(data, sampleOffset + 72, sampleDataBase);
+        if (vibrato is not null)
+        {
+            data[sampleOffset + 76] = (byte)vibrato.Rate;
+            data[sampleOffset + 77] = (byte)vibrato.Depth;
+            data[sampleOffset + 78] = (byte)vibrato.Sweep;
+            data[sampleOffset + 79] = (byte)vibrato.Type;
+        }
 
         WriteU16(data, patternBase, (ushort)pattern.Length);
         WriteU16(data, patternBase + 2, Rows);
@@ -263,7 +338,8 @@ public static class SyntheticItWriter
     }
 
     private static byte[] BuildPattern(
-        List<(int Row, int Channel, int Note, int Instrument)> cells, int channels)
+        List<(int Row, int Channel, int Note, int Instrument)> cells, int channels,
+        List<(int Row, int Channel, int Command, byte Param)>? effects = null)
     {
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
@@ -277,11 +353,37 @@ public static class SyntheticItWriter
                 if ((uint)cell.Channel >= (uint)channels)
                     throw new ArgumentOutOfRangeException(nameof(cells));
 
+                int effectIndex = effects?.FindIndex(e =>
+                    e.Row == row && e.Channel == cell.Channel) ?? -1;
+
                 writer.Write((byte)((cell.Channel + 1) | 0x80));
-                writer.Write((byte)0x03); // note + instrument
+                writer.Write((byte)(0x03 | (effectIndex >= 0 ? 0x08 : 0x00)));
                 writer.Write((byte)(cell.Note - 1));
                 writer.Write((byte)cell.Instrument);
+                if (effectIndex >= 0)
+                {
+                    writer.Write((byte)effects![effectIndex].Command);
+                    writer.Write(effects[effectIndex].Param);
+                }
             }
+
+            if (effects is not null)
+            {
+                for (int i = 0; i < effects.Count; i++)
+                {
+                    var effect = effects[i];
+                    if (effect.Row != row)
+                        continue;
+                    if (cells.Exists(c => c.Row == row && c.Channel == effect.Channel))
+                        continue;
+
+                    writer.Write((byte)((effect.Channel + 1) | 0x80));
+                    writer.Write((byte)0x08); // command + parameter
+                    writer.Write((byte)effect.Command);
+                    writer.Write(effect.Param);
+                }
+            }
+
             writer.Write((byte)0); // end of row
         }
 
@@ -292,7 +394,8 @@ public static class SyntheticItWriter
     private static void WriteEnvelope(byte[] data, int offset, EnvelopeSpec envelope)
     {
         int count = envelope.Values.Length;
-        data[offset] = (byte)(0x01 | (envelope.Sustain ? 0x04 : 0x00));
+        data[offset] = (byte)(0x01 | (envelope.Sustain ? 0x04 : 0x00)
+            | (envelope.Carry ? 0x08 : 0x00));
         data[offset + 1] = (byte)count;
         data[offset + 2] = 0;
         data[offset + 3] = (byte)(count - 1);

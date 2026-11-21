@@ -30,7 +30,9 @@ internal struct Voice
     public NewNoteAction NnaAction;
     public bool KeyOff;
     public bool NoteFade;         // IT/DNA "note fade": fade without releasing the envelope
-    public int EnvelopeTick;
+    public int VolumeEnvTick;
+    public int PanEnvTick;
+    public int PitchEnvTick;
     public int FadeOutVolume;
     public int VolumeEnvelopeValue;
     public int PanEnvelopeValue;
@@ -41,6 +43,7 @@ internal struct Voice
     public int TargetPeriod;
     public int Volume;       // 0..64
     public int Pan;          // 0..255
+    public bool Surround;    // S9x: invert the right channel
     public long Position;    // 32.32 fixed point
     public long Increment;   // 32.32 fixed point
     public bool Active;

@@ -48,6 +48,7 @@ public sealed class Player
     private bool _repeat;
 
     private int _patternDelay;
+    private int _frameDelay;
     private bool _rowBreakSet;
     private bool _rowJumpSet;
     private bool _jumpPending;
@@ -308,6 +309,7 @@ public sealed class Player
 
         _rowBreakSet = false;
         _rowJumpSet = false;
+        _frameDelay = 0;
         for (int channel = 0; channel < _voices.Length; channel++)
             _voices[channel].ResetRow();
 
@@ -318,8 +320,9 @@ public sealed class Player
             ApplyRowCell(channel, cell);
         }
 
-        _rowTicks = Math.Max(1, _speed * (_patternDelay + 1));
+        _rowTicks = Math.Max(1, (_speed + _frameDelay) * (_patternDelay + 1));
         _patternDelay = 0;
+        _frameDelay = 0;
 
         if (_module.Style == TrackerStyle.ImpulseTracker)
         {
@@ -329,13 +332,21 @@ public sealed class Player
             {
                 ref Voice voice = ref _voices[channel];
                 if (voice.Active)
-                    voice.EnvelopeTick++;
+                {
+                    voice.VolumeEnvTick++;
+                    voice.PanEnvTick++;
+                    voice.PitchEnvTick++;
+                }
             }
             for (int i = 0; i < _virtualVoices.Length; i++)
             {
                 ref Voice voice = ref _virtualVoices[i];
                 if (voice.Active)
-                    voice.EnvelopeTick++;
+                {
+                    voice.VolumeEnvTick++;
+                    voice.PanEnvTick++;
+                    voice.PitchEnvTick++;
+                }
             }
         }
 
@@ -810,6 +821,11 @@ public sealed class Player
                 voice.TremoloType = value & 0x07;
                 break;
 
+            case 0x6:
+                // S6x: fine pattern delay, in ticks.
+                _frameDelay += value;
+                break;
+
             case 0x7:
                 // IT instrument-mode S7x: new-note action override.
                 if (_module.Style == TrackerStyle.ImpulseTracker)
@@ -818,6 +834,10 @@ public sealed class Player
 
             case 0x8:
                 voice.Pan = value * 17;
+                break;
+
+            case 0x9:
+                ApplySurround(ref voice, value);
                 break;
 
             case 0xB:
@@ -833,6 +853,26 @@ public sealed class Player
 
             case 0xE:
                 _patternDelay = Math.Max(_patternDelay, value);
+                break;
+        }
+    }
+
+    private void ApplySurround(ref Voice voice, int value)
+    {
+        switch (value)
+        {
+            case 0x0:
+                voice.Surround = false;
+                break;
+            case 0x1:
+                voice.Surround = true;
+                voice.Pan = 128;
+                break;
+            case 0xE:
+                voice.LoopBackwards = false;
+                break;
+            case 0xF:
+                voice.LoopBackwards = true;
                 break;
         }
     }
@@ -933,7 +973,9 @@ public sealed class Player
             }
 
             UpdateIncrement(ref voice);
-            voice.EnvelopeTick++;
+            voice.VolumeEnvTick++;
+            voice.PanEnvTick++;
+            voice.PitchEnvTick++;
             UpdateEnvelopes(ref voice, GetInstrument(voice.Instrument));
 
             if (voice.RowVibrato)
@@ -947,7 +989,9 @@ public sealed class Player
                 continue;
 
             UpdateIncrement(ref voice);
-            voice.EnvelopeTick++;
+            voice.VolumeEnvTick++;
+            voice.PanEnvTick++;
+            voice.PitchEnvTick++;
             UpdateEnvelopes(ref voice, GetInstrument(voice.Instrument));
         }
     }
@@ -974,6 +1018,7 @@ public sealed class Player
         {
             voice.Increment = IncrementForNote(voice.Sample, voice.Note);
             ApplyPitchEnvelope(ref voice);
+            ApplyAutoVibrato(ref voice);
             return;
         }
 
@@ -1006,6 +1051,82 @@ public sealed class Player
         voice.EffectivePeriod = period;
         voice.Increment = IncrementForPeriod(period, voice.Sample);
         ApplyPitchEnvelope(ref voice);
+        ApplyAutoVibrato(ref voice);
+    }
+
+    private void ApplyAutoVibrato(ref Voice voice)
+    {
+        if (_module.Style == TrackerStyle.ImpulseTracker)
+            ApplyItAutoVibrato(ref voice);
+        else
+            ApplyXmAutoVibrato(ref voice);
+    }
+
+    private static void ApplyItAutoVibrato(ref Voice voice)
+    {
+        TrackerSample? sample = voice.Sample;
+        if (sample is null || sample.VibratoDepth <= 0 || sample.VibratoRate <= 0)
+            return;
+
+        int depth = voice.AutoVibDepth + sample.VibratoSweep;
+        depth = Math.Min(depth, sample.VibratoDepth * 256);
+        voice.AutoVibDepth = depth;
+        int amplitude = depth / 256;
+
+        int position = voice.AutoVibPos & 0xFF;
+        voice.AutoVibPos += sample.VibratoRate;
+        int delta = sample.VibratoType switch
+        {
+            1 => 64 - (position + 1) / 2,                 // ramp down
+            2 => position < 128 ? 64 : 0,                 // square
+            3 => ModEffectTables.Random[(position >> 2) & 0x3F] / 2, // random
+            4 => (position + 1) / 2 - 64,                 // ramp up
+            _ => ModEffectTables.ItSinus[position],       // sine
+        };
+        delta = delta * amplitude / 64;
+        if (delta == 0)
+            return;
+        voice.Increment = Math.Max(1, (long)(voice.Increment * Math.Pow(2.0, delta / 768.0)));
+    }
+
+    private void ApplyXmAutoVibrato(ref Voice voice)
+    {
+        TrackerInstrument? instrument = GetInstrument(voice.Instrument);
+        if (instrument is null || instrument.VibratoDepth <= 0 || instrument.VibratoRate <= 0)
+            return;
+        if (!LinearPeriods)
+            return;
+
+        int fullDepth = instrument.VibratoDepth * 256;
+        if (instrument.VibratoSweep == 0)
+        {
+            voice.AutoVibDepth = fullDepth;
+        }
+        else if (!voice.KeyOff && voice.AutoVibDepth <= fullDepth)
+        {
+            voice.AutoVibDepth += Math.Max(1, fullDepth / instrument.VibratoSweep);
+            if (voice.AutoVibDepth > fullDepth)
+                voice.AutoVibDepth = fullDepth;
+        }
+
+        int position = voice.AutoVibPos & 0xFF;
+        voice.AutoVibPos += instrument.VibratoRate;
+        int delta = instrument.VibratoType switch
+        {
+            1 => (position & 128) != 0 ? 64 : -64,
+            2 => ((0x40 + position / 2) & 0x7F) - 0x40,
+            3 => ((0x40 - position / 2) & 0x7F) - 0x40,
+            4 => ModEffectTables.Random[position & 0x3F],
+            _ => -ModEffectTables.ItSinus[position],
+        };
+
+        int n = delta * voice.AutoVibDepth / 256;
+        int periodDelta = n / 64;
+        if (periodDelta != 0)
+        {
+            voice.Increment = Math.Max(1,
+                (long)(voice.Increment * Math.Pow(2.0, -periodDelta / 768.0)));
+        }
     }
 
     private static void ApplyPitchEnvelope(ref Voice voice)
@@ -1060,7 +1181,10 @@ public sealed class Player
 
         voice.KeyOff = false;
         voice.NoteFade = false;
-        voice.EnvelopeTick = 0;
+        TrackerInstrument? carried = GetInstrument(voice.Instrument);
+        voice.VolumeEnvTick = CarryTick(carried?.VolumeEnvelope, voice.VolumeEnvTick);
+        voice.PanEnvTick = CarryTick(carried?.PanningEnvelope, voice.PanEnvTick);
+        voice.PitchEnvTick = CarryTick(carried?.PitchEnvelope, voice.PitchEnvTick);
         voice.FadeOutVolume = 65536;
         voice.VolumeEnvelopeValue = 64;
         voice.PanEnvelopeValue = -1;
@@ -1319,18 +1443,18 @@ public sealed class Player
         bool it = _module.Style == TrackerStyle.ImpulseTracker;
         TrackerEnvelope? volume = instrument.VolumeEnvelope;
         voice.VolumeEnvelopeValue = volume is { Enabled: true } && !volume.IsEmpty
-            ? EvaluateEnvelope(volume, voice, it)
+            ? EvaluateEnvelope(volume, voice.VolumeEnvTick, voice, it)
             : 64;
 
         TrackerEnvelope? panning = instrument.PanningEnvelope;
         voice.PanEnvelopeValue = panning is { Enabled: true } && !panning.IsEmpty
-            ? EvaluateEnvelope(panning, voice, it)
+            ? EvaluateEnvelope(panning, voice.PanEnvTick, voice, it)
             : -1;
 
         TrackerEnvelope? pitch = instrument.PitchEnvelope;
         voice.PitchEnvelopeValue = pitch is { Enabled: true } && !pitch.IsEmpty
             && !instrument.PitchEnvelopeIsFilter
-            ? EvaluateEnvelope(pitch, voice, it) - 32
+            ? EvaluateEnvelope(pitch, voice.PitchEnvTick, voice, it) - 32
             : 0;
 
         if (voice.VolumeEnvelopeValue == 0 && voice.KeyOff && instrument.FadeOut == 0
@@ -1340,9 +1464,11 @@ public sealed class Player
         }
     }
 
-    private static int EvaluateEnvelope(TrackerEnvelope envelope, in Voice voice, bool it)
+    private static int CarryTick(TrackerEnvelope? envelope, int previous) =>
+        envelope is { Carry: true, Enabled: true } && !envelope.IsEmpty ? previous : 0;
+
+    private static int EvaluateEnvelope(TrackerEnvelope envelope, int tick, in Voice voice, bool it)
     {
-        int tick = voice.EnvelopeTick;
         if (it)
         {
             int start;
@@ -1636,7 +1762,8 @@ public sealed class Player
 
         float panPosition = pan / 256f;
         left += value * gain * (1f - panPosition);
-        right += value * gain * panPosition;
+        float rightContribution = value * gain * panPosition;
+        right += voice.Surround ? -rightContribution : rightContribution;
     }
 
     private static float ReadVoice(ref Voice voice)
@@ -1773,6 +1900,7 @@ public sealed class Player
         _started = false;
         _ended = false;
         _patternDelay = 0;
+        _frameDelay = 0;
         _jumpPending = false;
         _rowBreakSet = false;
         _rowJumpSet = false;

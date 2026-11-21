@@ -23,7 +23,8 @@ translated; they are never vendored or compiled here.
 | **M7** | Hardening + fidelity pass: tick clock, pre-amp, panning, loader contract, perf | **done** |
 | **M8.1** | IT loader, compression, sample mode, linear slides, IT effects, game integration | **done** |
 | **M8.2** | IT instrument mode, envelopes, NNA/DCT/DNA, virtual voices, synthetic reference fixtures | **done** |
-| M8.3 | Filters, surround, auto-vibrato, envelope carry, broader IT fidelity | next |
+| **M8.3** | Auto-vibrato, envelope carry, `S6x` frame delay, `S9x` surround, fidelity gates | **done** |
+| M8.4 | Resonant filters, filter envelopes, random swing, broader IT corpus | next |
 
 M8 is scoped in [`IT_PLAN.md`](IT_PLAN.md). The three IT modules are now in
 `assets/music/` and `tracks.txt`; all thirteen library tracks play in the game.
@@ -299,6 +300,28 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
   envelope carry, filter pitch-envelope mode, random volume/pan swing, `S6x`,
   resonant filtering and surround.
 
+## M8.3 notes
+
+- **Sample auto-vibrato** for IT (sweep/depth/rate with the 256-entry IT sine,
+  ramp, square and random shapes) and linear XM instruments (FT2-style sweep).
+  `it-autovibrato.it` gates at envelope **0.99946**, waveform **0.9966**;
+  `Godown.xm` rises from 0.9856 to **0.98862**.
+- **Envelope carry**: separate volume/pan/pitch envelope positions per voice;
+  a carried envelope resumes on retrigger. `it-carry.it` gates at **0.99361**
+  envelope / **0.9929** waveform.
+- **`S6x` fine pattern delay** adds ticks in both playback and `SongLength`
+  (`RowTiming` included). `it-delay.it` is 1.98 s in both engines, envelope
+  **0.99917**, waveform **0.9897**.
+- **`S9x` surround** centres the voice and inverts the right channel;
+  `S90`/`S9E`/`S9F` are also handled. `Organic.it` rises from 0.98312 to
+  **0.98712**.
+- Scores after the pass: IT `Run` 0.98995, `Uttitle` 0.98339, `Organic`
+  0.98712; XM `DEADLOCK` 0.96244, `elw-sick` 0.97122, `external` 0.96917,
+  `Godown` 0.98862. 394 managed tests green.
+- Remaining for M8.4: resonant filter (`Zxx`, cutoff/resonance), filter
+  pitch-envelope mode, random volume/pan swing, exact XM linear-slide units and
+  a broader real-world IT corpus.
+
 ## Repository layout
 
 | Path | Purpose | Ships |
@@ -307,7 +330,7 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 | `tracker/Rosinante.Tracker.Testing/` | Synthetic MOD/IT writers, fixture catalog, WAV/envelope helpers, reference schema | no |
 | `tracker/Rosinante.Tracker.Tests/` | xUnit suite (`dotnet test`) | no |
 | `tracker/tools/ReferenceGen/` | Dev-only driver that regenerates fixtures and the reference pack | no |
-| `tracker/Rosinante.Tracker.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests and 5 IT instrument fixtures | no |
+| `tracker/Rosinante.Tracker.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests and 8 IT instrument fixtures | no |
 | `tracker/reference/` | Committed ground truth for the shipped library | no |
 | `tracker/corpus/` | Upstream OpenMPT fixtures (`test.mod`, `test.s3m`, `test.xm`) | no |
 | `tracker/artifacts/` | Release build output consumed by the game (git-ignored) | DLL |
@@ -366,7 +389,7 @@ The generator is a dev tool; its output is committed. `openmpt123` is only
 needed for the reference pack.
 
 ```powershell
-# Synthetic fixtures + manifests (also writes the five IT instrument fixtures)
+# Synthetic fixtures + manifests (also writes the eight IT fixtures)
 dotnet run --project tracker/tools/ReferenceGen -- fixtures `
   --out tracker/Rosinante.Tracker.Tests/Fixtures/Modules
 

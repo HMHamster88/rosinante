@@ -25,6 +25,22 @@ public static class ModEffectTables
     };
 
     /// <summary>
+    /// Impulse Tracker's 256-entry auto-vibrato sine, computed from the same
+    /// formula as OpenMPT's table (64 * sin(2*pi*i/256), rounded).
+    /// </summary>
+    public static ReadOnlySpan<sbyte> ItSinus => ItSinusValues;
+
+    private static readonly sbyte[] ItSinusValues = BuildItSinus();
+
+    private static sbyte[] BuildItSinus()
+    {
+        var table = new sbyte[256];
+        for (int i = 0; i < table.Length; i++)
+            table[i] = (sbyte)Math.Round(64 * Math.Sin(2 * Math.PI * i / 256));
+        return table;
+    }
+
+    /// <summary>
     /// OpenMPT's GetVibratoDelta for non-IT formats. Position is masked to 0..63.
     /// </summary>
     public static int Delta(int waveform, int position)

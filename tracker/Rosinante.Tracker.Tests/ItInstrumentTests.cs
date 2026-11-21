@@ -73,12 +73,55 @@ public sealed class ItInstrumentTests
         Assert.Equal(new[] { 0, 8, 16, 30 }, instrument.PitchEnvelope.Ticks);
     }
 
+    [Fact]
+    public void AutoVibratoFixtureLoadsSampleSettings()
+    {
+        TrackerModule module = Load("it-autovibrato.it");
+        TrackerSample sample = Assert.Single(module.Samples);
+
+        Assert.Equal(16, sample.VibratoRate);
+        Assert.Equal(16, sample.VibratoDepth);
+        Assert.Equal(6, sample.VibratoSweep);
+        Assert.Equal(0, sample.VibratoType);
+        Assert.Equal(1, Assert.Single(module.Instruments).KeyMap[60]);
+    }
+
+    [Fact]
+    public void FrameDelayAddsTicksToTheRow()
+    {
+        TrackerModule module = Load("it-delay.it");
+        Assert.True(module.Patterns[0].TryGetCell(1, 0, out TrackerCell cell));
+        Assert.Equal(TrackerEffect.S3MCommandExtended, cell.Effect);
+        Assert.Equal(0x63, cell.EffectParam);
+
+        double seconds = SongLength.Seconds(module);
+        _output.WriteLine($"duration {seconds:F3}s");
+        Assert.InRange(seconds, 1.975, 1.985);
+
+        RowTiming row = SongLength.Rows(module)[1];
+        Assert.InRange(row.DurationSeconds, 0.179, 0.181);
+    }
+
+    [Fact]
+    public void CarryFixtureLoadsTheEnvelopeFlag()
+    {
+        TrackerModule module = Load("it-carry.it");
+        TrackerEnvelope envelope = Assert.Single(module.Instruments).VolumeEnvelope!;
+        Assert.True(envelope.Carry);
+        Assert.False(envelope.Loop);
+        Assert.False(envelope.Sustain);
+        Assert.Equal(new[] { 0, 64, 0 }, envelope.Values);
+    }
+
     [Theory]
     [InlineData("it-instrument.it", 0.95)]
     [InlineData("it-duplicate.it", 0.95)]
     [InlineData("it-envelopes.it", 0.90)]
     [InlineData("it-pan.it", 0.90)]
     [InlineData("it-pitch.it", 0.90)]
+    [InlineData("it-autovibrato.it", 0.95)]
+    [InlineData("it-carry.it", 0.95)]
+    [InlineData("it-delay.it", 0.95)]
     public void InstrumentModulesTrackTheOpenMptEnvelope(string name, double threshold)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -103,6 +146,9 @@ public sealed class ItInstrumentTests
     [InlineData("it-envelopes.it")]
     [InlineData("it-pan.it")]
     [InlineData("it-pitch.it")]
+    [InlineData("it-autovibrato.it")]
+    [InlineData("it-carry.it")]
+    [InlineData("it-delay.it")]
     public void InstrumentDurationsMatchTheReference(string name)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -110,6 +156,41 @@ public sealed class ItInstrumentTests
         double ours = SongLength.Seconds(Load(name));
         _output.WriteLine($"{name}: {ours:F3}s vs reference {reference.DurationSeconds:F3}s");
         Assert.InRange(ours, reference.DurationSeconds - 0.3, reference.DurationSeconds + 0.15);
+    }
+
+    [Fact]
+    public void EnvelopeCarryChangesPlayback()
+    {
+        TrackerModule module = Load("it-carry.it");
+        TrackerEnvelope carried = module.Instruments[0].VolumeEnvelope!;
+        var resetEnvelope = new TrackerEnvelope
+        {
+            Enabled = carried.Enabled,
+            Sustain = carried.Sustain,
+            Loop = carried.Loop,
+            Carry = false,
+            Ticks = carried.Ticks,
+            Values = carried.Values,
+            SustainStart = carried.SustainStart,
+            SustainEnd = carried.SustainEnd,
+            LoopStart = carried.LoopStart,
+            LoopEnd = carried.LoopEnd,
+        };
+        TrackerModule noCarry = WithFirstInstrument(module, new TrackerInstrument
+        {
+            Name = module.Instruments[0].Name,
+            KeyMap = module.Instruments[0].KeyMap,
+            NoteMap = module.Instruments[0].NoteMap,
+            VolumeEnvelope = resetEnvelope,
+            NewNoteAction = NewNoteAction.NoteCut,
+        });
+
+        double carry = WindowRms(module, 0.50, 0.90);
+        double reset = WindowRms(noCarry, 0.50, 0.90);
+        _output.WriteLine($"carry {carry:F1} vs reset {reset:F1}");
+
+        Assert.True(Math.Abs(carry - reset) > 50,
+            $"envelope carry should change playback ({carry:F1} vs {reset:F1})");
     }
 
     [Fact]
@@ -232,6 +313,9 @@ public sealed class ItInstrumentTests
     [InlineData("it-envelopes.it")]
     [InlineData("it-pan.it")]
     [InlineData("it-pitch.it")]
+    [InlineData("it-autovibrato.it")]
+    [InlineData("it-carry.it")]
+    [InlineData("it-delay.it")]
     public void HeadExcerptCorrelatesWithOpenMpt(string name)
     {
         ReferenceTrack reference = ReferenceJson.Read(

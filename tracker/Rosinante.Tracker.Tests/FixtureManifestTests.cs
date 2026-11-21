@@ -76,6 +76,12 @@ public sealed class FixtureManifestTests
             File.ReadAllBytes(Path.Combine(FixtureDir, "it-pan.it")));
         Assert.Equal(SyntheticItWriter.BuildPitchEnvelopeFixture(),
             File.ReadAllBytes(Path.Combine(FixtureDir, "it-pitch.it")));
+        Assert.Equal(SyntheticItWriter.BuildAutoVibratoFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-autovibrato.it")));
+        Assert.Equal(SyntheticItWriter.BuildCarryFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-carry.it")));
+        Assert.Equal(SyntheticItWriter.BuildFrameDelayFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-delay.it")));
     }
 
     [Fact]
@@ -89,6 +95,9 @@ public sealed class FixtureManifestTests
         expected.Add("it-envelopes.it");
         expected.Add("it-pan.it");
         expected.Add("it-pitch.it");
+        expected.Add("it-autovibrato.it");
+        expected.Add("it-carry.it");
+        expected.Add("it-delay.it");
 
         foreach (string file in Directory.EnumerateFiles(FixtureDir))
         {

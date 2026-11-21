@@ -1,8 +1,33 @@
 # M8 — Impulse Tracker (`.it`)
 
-Status: **M8.2 done** — IT sample and instrument mode both load and play, including
-NNA/DCT/DNA and volume/pan/pitch envelopes; M8.3 (filters, auto-vibrato,
-broader fidelity) is next.
+Status: **M8.3 fidelity pass done** — auto-vibrato, envelope carry, `S6x` frame
+delay and `S9x` surround are implemented and gated; the resonant filter
+(`Zxx`/filter envelopes) and random swing remain M8.4.
+
+## M8.3 notes
+
+- **Sample auto-vibrato** is applied for IT (Schism-derived sweep/depth/rate,
+  the 256-entry IT sine, ramp and square shapes) and for linear XM instruments
+  (FT2-style sweep). New fixture `it-autovibrato.it`: envelope **0.99946**,
+  head waveform **0.9966**. XM library `Godown.xm` improved from 0.9856 to
+  **0.98862**. The IT random auto-vibrato shape uses the deterministic MOD
+  random table (not IT's PRNG); the real-world check waits for M8.4.
+- **Envelope carry**: each voice now tracks separate volume/pan/pitch envelope
+  positions, and an instrument's `Carry` flag resumes the previous position on
+  retrigger. Fixture `it-carry.it`: envelope **0.99361**, waveform **0.9929**.
+- **`S6x` fine pattern delay**: ticks are added to the row in playback and in
+  `SongLength`/`Rows`, so timeline and duration stay exact. Fixture
+  `it-delay.it` is 1.98 s in both engines: envelope **0.99917**, waveform
+  **0.9897**.
+- **`S9x` surround** sets the centre position and inverts the right channel;
+  `S90`/`S9E`/`S9F` are handled too. `Organic.it` improved from 0.98312 to
+  **0.98712**.
+- Library gates after the pass: `Run.it` 0.98995, `Uttitle.it` 0.98339,
+  `Organic.it` 0.98712; XM `DEADLOCK` 0.96244, `elw-sick` 0.97122,
+  `external` 0.96917, `Godown` 0.98862. 394 managed tests green.
+- Remaining for M8.4: resonant filter (`Zxx` macros, cutoff/resonance), filter
+  pitch-envelope mode, random volume/pan swing, exact XM linear-slide units
+  and a broader real-world IT corpus.
 
 ## M8.2 notes
 
@@ -36,9 +61,8 @@ broader fidelity) is next.
   - `it-duplicate.it` envelope **0.99570**, head waveform **0.9555** (DCT/DNA)
   - `it-envelopes.it` / `it-pitch.it` envelope **0.99760** (pitch envelope)
   - `it-pan.it` envelope **0.99834**, head waveform **0.9966** (pan envelope)
-- Still deferred to M8.3: sample auto-vibrato is loaded but not applied,
-  envelope carry, the filter pitch-envelope mode, random volume/pan swing and
-  resonant filtering.
+- M8.3 then added sample auto-vibrato, envelope carry, `S6x` and `S9x`; the
+  filter pitch-envelope mode, random swing and resonant filtering remain.
 
 ## M8.1 notes
 
@@ -130,14 +154,18 @@ compression and linear slides are.
 - Reference fixtures cover NNA, DCT/DNA, pitch and pan envelopes; see the
   M8.2 notes above.
 
-## M8.3 — fidelity and hardening
+## M8.3 — fidelity pass (done)
 
-- Resonant filter (`Zxx` macro, cutoff/resonance), surround (`S9x`), filter
-  pitch-envelope mode.
-- Apply sample auto-vibrato, envelope carry and random volume/pan swing.
-- `S6x` frame delay and the remaining IT instrument-mode effects.
-- Reference gates calibrated across a broader IT corpus; close the remaining
-  gaps.
+- IT and XM sample auto-vibrato, envelope carry and per-envelope positions.
+- `S6x` fine pattern delay in playback and `SongLength`; `S9x` surround.
+- Expanded fixture set and library gates; see the M8.3 notes above.
+
+## M8.4 — filtering and remaining fidelity
+
+- Resonant filter (`Zxx` macro, cutoff/resonance) and the filter pitch-envelope
+  mode.
+- Random volume/pan swing (IT rv/rp), exact XM linear-slide units.
+- Broader real-world IT corpus and any remaining effect gaps.
 
 ## Out of scope
 
@@ -156,7 +184,13 @@ compression and linear slides are.
   waveform gates **0.85+** (pan 0.997, NNA 0.997, DNA 0.956). 369 managed
   tests green; the game library and export unchanged (the shipped IT tracks
   are sample mode).
-- **M8.3**: full library envelope gates and a clean export.
+- **M8.3 (done)**: auto-vibrato, envelope carry, `S6x` and `S9x` are gated by
+  seven synthetic IT fixtures (`it-autovibrato` 0.9995/0.9966, `it-carry`
+  0.9936/0.9929, `it-delay` 0.9992/0.9897), library scores improve or hold
+  (`Organic.it` 0.98712, `Godown.xm` 0.98862), and the full 394-test suite,
+  export and packaged smoke are green.
+- **M8.4**: resonant filters, filter envelopes, random swing and a real-world
+  instrument-mode IT.
 
 ## Licensing
 

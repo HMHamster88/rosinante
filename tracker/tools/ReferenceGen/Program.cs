@@ -140,6 +140,18 @@ internal static class Program
         File.WriteAllBytes(Path.Combine(outDir, "it-pitch.it"), pitchFixture);
         Console.WriteLine($"fixture it-pitch  {pitchFixture.Length} bytes");
 
+        byte[] autoVibratoFixture = SyntheticItWriter.BuildAutoVibratoFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-autovibrato.it"), autoVibratoFixture);
+        Console.WriteLine($"fixture it-autovibrato  {autoVibratoFixture.Length} bytes");
+
+        byte[] carryFixture = SyntheticItWriter.BuildCarryFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-carry.it"), carryFixture);
+        Console.WriteLine($"fixture it-carry  {carryFixture.Length} bytes");
+
+        byte[] delayFixture = SyntheticItWriter.BuildFrameDelayFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-delay.it"), delayFixture);
+        Console.WriteLine($"fixture it-delay  {delayFixture.Length} bytes");
+
         return 0;
     }
 

@@ -66,6 +66,7 @@ public static class SongLength
         loopStart.Fill(-1);
 
         int patternDelay = 0;
+        int frameDelay = 0;
         double seconds = 0;
         int ticks = 0;
 
@@ -120,12 +121,12 @@ public static class SongLength
 
                     case TrackerEffect.S3MCommandExtended:
                         ApplyS3MExtended(cell.EffectParam, row, channel,
-                            loopStart, loopCount, ref patternDelay, ref loopJumpRow);
+                            loopStart, loopCount, ref patternDelay, ref frameDelay, ref loopJumpRow);
                         break;
                 }
             }
 
-            int rowTicks = speed * (patternDelay + 1);
+            int rowTicks = (speed + frameDelay) * (patternDelay + 1);
             if (rowTicks <= 0)
                 rowTicks = 1;
 
@@ -139,6 +140,7 @@ public static class SongLength
             seconds += rowDuration;
 
             patternDelay = 0;
+            frameDelay = 0;
             ticks += rowTicks;
             if (ticks > MaxTicks)
                 break;
@@ -211,10 +213,13 @@ public static class SongLength
     private static void ApplyS3MExtended(
         byte param, int row, int channel,
         Span<int> loopStart, Span<int> loopCount,
-        ref int patternDelay, ref int loopJumpRow)
+        ref int patternDelay, ref int frameDelay, ref int loopJumpRow)
     {
         switch (param >> 4)
         {
+            case 0x6:
+                frameDelay += param & 0x0F;
+                break;
             case 0xB:
                 ApplyPatternLoop(param & 0x0F, row, channel, loopStart, loopCount, ref loopJumpRow);
                 break;
