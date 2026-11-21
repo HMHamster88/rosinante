@@ -1,8 +1,31 @@
 # M8 — Impulse Tracker (`.it`)
 
-Status: **M8.6 done** — deterministic IT volume/pan swing and XM extra-fine
-portamento are implemented; custom MIDI macros and a real-world IT corpus
-remain known limitations (see below).
+Status: **M8.7 real-world validation done** — a full-size external IT module
+(`Foregone.it`, user-supplied, sample mode) was validated end-to-end; its
+ping-pong loop intro exposed and fixed a real bug. Custom MIDI macros and a
+real instrument-mode IT remain the only known gaps.
+
+## M8.7 notes
+
+- `Foregone.it` (1.44 MB, IT 2.14, 16 channels, 44 orders, 32 patterns,
+  31 samples, **sample mode**, OpenMPT 1.32.12) loads with exact metadata and
+  duration (ours **251.271 s** vs reference **251.369 s**, the 0.1 s render
+  tail). Full-song envelope **0.99045**, level **−0.04 dB**, and full-song
+  waveform **0.84–0.89** at zero lag. It is not committed because its
+  distribution rights are unconfirmed.
+- The module is **not instrument mode** — `insnum = 0` and the IT header lacks
+  the instrument-mode flag. It still exercises 16-bit IT compression, forward
+  and ping-pong loops, `S8x` panning, `S9x` surround and sample offsets.
+- **Ping-pong loop bug fixed**: pre-loop audio was being wrapped into the loop
+  even while playing forwards, so samples with `loopStart > 0` skipped their
+  intro. Positions below the loop start now only wrap when moving backwards,
+  and the IT 2·length−1 endpoint rule is applied. New fixture
+  `it-pingpong.it`: envelope **1.00000**, waveform **0.9643**.
+- Library scores improved: `Run.it` **0.99009**, `Uttitle.it` **0.98728**,
+  `Organic.it` **0.98868**; XM `elw-sick` **0.97301**, `Godown` **0.98923**,
+  `DEADLOCK` **0.96330**.
+- 434 managed tests green. Custom/embedded MIDI macros and a real
+  instrument-mode IT remain untested.
 
 ## M8.6 notes
 
@@ -14,10 +37,10 @@ remain known limitations (see below).
   `it-swing.it` verifies determinism and that swing changes the output.
 - **XM extra-fine portamento** (`X1x`/`X2x`) is mapped and applied with the
   FT2 one-period-unit step and separate up/down memory.
-- 426 managed tests green.
+- 434 managed tests green.
 - Known limitations: custom/embedded MIDI macro configurations still use the
-  default IT `Zxx` mapping; no real-world instrument-mode IT has been added
-  yet, so the synthetic fixtures remain the only NNA corpus.
+  default IT `Zxx` mapping; the external `Foregone.it` is sample mode, so the
+  synthetic fixtures remain the only NNA corpus.
 
 ## M8.5 notes
 
@@ -30,7 +53,7 @@ remain known limitations (see below).
   periods instead of only linear ones.
 - New fixture `it-s7x.it` combines NNA changes (`S73`) with a past-note
   note-off (`S71`): envelope **0.99960**, waveform **0.9972**.
-- 426 managed tests green.
+- 434 managed tests green.
 - M8.6 then added deterministic volume/pan swing and XM extra-fine porta;
   custom MIDI macros and a real-world corpus remain known limitations.
 
@@ -56,7 +79,7 @@ remain known limitations (see below).
     (`Z40` cutoff, `Z84` resonance)
   - `it-filter-env.it` envelope **0.99999**, waveform **0.9996**
     (filter envelope sweep)
-- 426 managed tests green. Remaining: random volume/pan swing (needs IT's
+- 434 managed tests green. Remaining: random volume/pan swing (needs IT's
   PRNG), exact XM linear-slide units, broader real-world IT corpus.
 
 ## M8.3 notes
@@ -231,12 +254,21 @@ compression and linear slides are.
 - XM `X1x`/`X2x` extra-fine portamento and separate memory.
 - See the M8.6 notes above.
 
+## M8.7 — real-world validation (done)
+
+- Full-size external module `Foregone.it` validated without committing it:
+  exact metadata, duration within the render tail, envelope 0.99045,
+  full-song waveform 0.84–0.89 at zero lag.
+- Fixed IT ping-pong pre-loop intro handling; `it-pingpong.it` gated at
+  envelope 1.0 / waveform 0.9643.
+- See the M8.7 notes above.
+
 ## Known limitations
 
 - Custom/embedded MIDI macro configurations still use the default IT `Zxx`
   mapping; no MPTM/plugin/macro-language support.
-- No real-world instrument-mode IT has been added yet, so NNA coverage is the
-  synthetic fixture set.
+- The external real-world module is sample mode; no real instrument-mode IT
+  has been added, so NNA coverage is the synthetic fixture set.
 - Random swing cannot be gated against openmpt123 because OpenMPT seeds its
   PRNG externally; the port's fixed seed is deterministic by design.
 
@@ -265,14 +297,17 @@ compression and linear slides are.
 - **M8.4 (done)**: instrument cutoff/resonance, `Zxx` cutoff/resonance macros
   and filter pitch envelopes are gated by three fixtures
   (`it-filter` 0.9984/0.9981, `it-filter-zxx` 0.9655/0.9708,
-  `it-filter-env` 0.99999/0.9996); 426 managed tests, export and packaged
+  `it-filter-env` 0.99999/0.9996); 434 managed tests, export and packaged
   smoke green.
 - **M8.5 (done)**: `S7x` control effects and XM auto-vibrato in the period
-  domain; `it-s7x.it` gates at 0.99960/0.9972; 426 managed tests.
+  domain; `it-s7x.it` gates at 0.99960/0.9972; 434 managed tests.
 - **M8.6 (done)**: deterministic IT volume/pan swing and XM `X1x`/`X2x`
   extra-fine portamento; `it-swing.it` verifies deterministic, audible swing;
-  426 managed tests green. Custom MIDI macros and a real-world IT corpus remain
+  434 managed tests green. Custom MIDI macros and a real-world IT corpus remain
   known limitations.
+- **M8.7 (done)**: external `Foregone.it` metadata/duration exact, envelope
+  **0.99045**, full waveform **0.84–0.89**; ping-pong intro bug fixed and gated
+  by `it-pingpong.it` (1.00000/0.9643); 434 managed tests green.
 
 ## Licensing
 

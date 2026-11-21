@@ -172,6 +172,10 @@ internal static class Program
         File.WriteAllBytes(Path.Combine(outDir, "it-swing.it"), swingFixture);
         Console.WriteLine($"fixture it-swing  {swingFixture.Length} bytes");
 
+        byte[] pingPongFixture = SyntheticItWriter.BuildPingPongFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-pingpong.it"), pingPongFixture);
+        Console.WriteLine($"fixture it-pingpong  {pingPongFixture.Length} bytes");
+
         return 0;
     }
 

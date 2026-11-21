@@ -2,7 +2,7 @@
 
 2D top-down space survivors-like where **tracker music is the trigger system**: every weapon fires when the instrument assigned to it plays.
 
-Status: draft v11 · M0–M6 **done** · M7: tracker playback audited against libopenmpt 0.8.10 (library envelope cosine 0.96–0.99, exact durations), Windows export re-verified; balance report in `BALANCE.md`; external playtest pending; managed OpenMPT port M7 complete, M8.1 (IT sample mode), M8.2 (IT instrument mode, NNA), M8.3 (auto-vibrato, carry, `S6x`, `S9x`) and M8.4 (resonant filters, `Zxx`, filter envelopes), M8.5 (`S7x` control effects, Amiga XM auto-vibrato) and M8.6 (deterministic swing, XM extra-fine porta) **done**; custom MIDI macros and a real-world IT corpus remain known limitations (`tracker/TRACKER_PORT.md`, `tracker/IT_PLAN.md`)
+Status: draft v11 · M0–M6 **done** · M7: tracker playback audited against libopenmpt 0.8.10 (library envelope cosine 0.96–0.99, exact durations), Windows export re-verified; balance report in `BALANCE.md`; external playtest pending; managed OpenMPT port M7 complete, M8.1 (IT sample mode), M8.2 (IT instrument mode, NNA), M8.3 (auto-vibrato, carry, `S6x`, `S9x`) and M8.4 (resonant filters, `Zxx`, filter envelopes), M8.5 (`S7x` control effects, Amiga XM auto-vibrato), M8.6 (deterministic swing, XM extra-fine porta) and M8.7 (real-world IT validation, ping-pong loop fix) **done**; custom MIDI macros and a real instrument-mode IT remain known limitations (`tracker/TRACKER_PORT.md`, `tracker/IT_PLAN.md`)
 
 ---
 

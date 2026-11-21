@@ -255,7 +255,26 @@ public static class SyntheticItWriter
         return Build("Rosinante IT swing test", instruments, cells, channels: 1);
     }
 
+    /// <summary>Ping-pong loop with a non-zero loop start: the intro must play.</summary>
+    public static byte[] BuildPingPongFixture()
+    {
+        var instruments = new[]
+        {
+            new InstrumentSpec("pingpong", Nna: NewNoteAction.NoteCut, FadeOut: 0,
+                Envelope: null),
+        };
+
+        var cells = new List<(int Row, int Channel, int Note, int Instrument)>
+        {
+            (0, 0, 61, 1),
+        };
+
+        return Build("Rosinante IT ping-pong test", instruments, cells, channels: 1,
+            loop: new SampleLoop(Start: 2000, End: 7000, PingPong: true));
+    }
+
     private sealed record SampleVibrato(int Rate, int Depth, int Sweep, int Type);
+    private sealed record SampleLoop(int Start, int End, bool PingPong);
 
     /// <summary>Panning envelope only.</summary>
     public static byte[] BuildPanEnvelopeFixture() => BuildEnvelopeFixture(pan: true, pitch: false);
@@ -333,7 +352,8 @@ public static class SyntheticItWriter
     private static byte[] Build(string title, InstrumentSpec[] instruments,
         List<(int Row, int Channel, int Note, int Instrument)> cells, int channels,
         SampleVibrato? vibrato = null,
-        List<(int Row, int Channel, int Command, byte Param)>? effects = null)
+        List<(int Row, int Channel, int Command, byte Param)>? effects = null,
+        SampleLoop? loop = null)
     {
         int ordinalCount = 1;
         int instrumentCount = instruments.Length;
@@ -410,6 +430,13 @@ public static class SyntheticItWriter
         WriteU32(data, sampleOffset + 48, SampleFrames);
         WriteU32(data, sampleOffset + 60, C5Speed);
         WriteU32(data, sampleOffset + 72, sampleDataBase);
+        if (loop is not null)
+        {
+            data[sampleOffset + 18] = (byte)(data[sampleOffset + 18]
+                | 0x10 | (loop.PingPong ? 0x40 : 0x00));
+            WriteU32(data, sampleOffset + 52, loop.Start);
+            WriteU32(data, sampleOffset + 56, loop.End);
+        }
         if (vibrato is not null)
         {
             data[sampleOffset + 76] = (byte)vibrato.Rate;

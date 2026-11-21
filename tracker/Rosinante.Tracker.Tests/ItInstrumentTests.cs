@@ -87,6 +87,16 @@ public sealed class ItInstrumentTests
     }
 
     [Fact]
+    public void PingPongFixtureKeepsItsIntro()
+    {
+        TrackerModule module = Load("it-pingpong.it");
+        TrackerSample sample = Assert.Single(module.Samples);
+        Assert.True(sample.PingPong);
+        Assert.Equal(2000, sample.LoopStart);
+        Assert.Equal(5000, sample.LoopLength);
+    }
+
+    [Fact]
     public void SwingIsDeterministicAndChangesPlayback()
     {
         TrackerModule module = Load("it-swing.it");
@@ -171,6 +181,7 @@ public sealed class ItInstrumentTests
     [InlineData("it-filter-zxx.it", 0.90)]
     [InlineData("it-filter-env.it", 0.90)]
     [InlineData("it-s7x.it", 0.95)]
+    [InlineData("it-pingpong.it", 0.95)]
     public void InstrumentModulesTrackTheOpenMptEnvelope(string name, double threshold)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -202,6 +213,7 @@ public sealed class ItInstrumentTests
     [InlineData("it-filter-zxx.it")]
     [InlineData("it-filter-env.it")]
     [InlineData("it-s7x.it")]
+    [InlineData("it-pingpong.it")]
     public void InstrumentDurationsMatchTheReference(string name)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -373,6 +385,7 @@ public sealed class ItInstrumentTests
     [InlineData("it-filter-zxx.it")]
     [InlineData("it-filter-env.it")]
     [InlineData("it-s7x.it")]
+    [InlineData("it-pingpong.it")]
     public void HeadExcerptCorrelatesWithOpenMpt(string name)
     {
         ReferenceTrack reference = ReferenceJson.Read(

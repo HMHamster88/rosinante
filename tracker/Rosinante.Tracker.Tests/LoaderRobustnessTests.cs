@@ -46,6 +46,7 @@ public sealed class LoaderRobustnessTests
         yield return new object[] { Path.Combine(fixtureDir, "it-filter-env.it") };
         yield return new object[] { Path.Combine(fixtureDir, "it-s7x.it") };
         yield return new object[] { Path.Combine(fixtureDir, "it-swing.it") };
+        yield return new object[] { Path.Combine(fixtureDir, "it-pingpong.it") };
     }
 
     [Theory]

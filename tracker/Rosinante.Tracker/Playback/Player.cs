@@ -1976,7 +1976,7 @@ public sealed class Player
         right += voice.Surround ? -rightContribution : rightContribution;
     }
 
-    private static float ReadVoice(ref Voice voice)
+    private float ReadVoice(ref Voice voice)
     {
         TrackerSample sample = voice.Sample!;
         if (sample.Length == 0 || sample.Data.Length == 0)
@@ -2008,7 +2008,37 @@ public sealed class Player
             long loopStart = (long)loopStartFrames << 32;
             long loopLength = (long)loopLengthFrames << 32;
 
-            if (pingPong)
+            if (pingPong && _module.Style == TrackerStyle.ImpulseTracker)
+            {
+                // IT ping-pong: 2*length-1 positions (the loop edges are not
+                // repeated), matching OpenMPT's kITPingPongMode. Positions
+                // before the loop are played forwards as the sample intro.
+                if (voice.Position >= loopEnd
+                    || (voice.LoopBackwards && voice.Position < loopStart))
+                {
+                    if (voice.Position < loopStart)
+                    {
+                        voice.Position = loopStart + (loopStart - voice.Position);
+                        voice.LoopBackwards = !voice.LoopBackwards;
+                    }
+
+                    long relative = voice.Position - loopStart;
+                    long pingPongLength = 2 * loopLength - (1L << 32);
+                    if (pingPongLength <= 0)
+                        pingPongLength = loopLength;
+                    relative %= pingPongLength;
+                    if (relative < 0)
+                        relative += pingPongLength;
+
+                    bool forward = relative < loopLength;
+                    voice.Position = forward
+                        ? loopStart + relative
+                        : loopEnd - (relative - loopLength);
+                    if (forward == voice.LoopBackwards)
+                        voice.LoopBackwards = !voice.LoopBackwards;
+                }
+            }
+            else if (pingPong)
             {
                 if (!voice.LoopBackwards && voice.Position >= loopEnd)
                 {
@@ -2021,8 +2051,7 @@ public sealed class Player
                     voice.LoopBackwards = false;
                 }
 
-                if (voice.Position < loopStart) voice.Position = loopStart;
-                if (voice.Position >= loopEnd) voice.Position = loopEnd - 1;
+                if (voice.Position < 0) voice.Position = 0;
             }
             else if (voice.Position >= loopEnd)
             {

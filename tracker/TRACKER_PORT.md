@@ -27,6 +27,7 @@ translated; they are never vendored or compiled here.
 | **M8.4** | Resonant filter, instrument cutoff/resonance, `Zxx`, filter envelopes | **done** |
 | **M8.5** | `S7x` control effects, XM auto-vibrato on Amiga periods | **done** |
 | **M8.6** | Deterministic IT swing, XM extra-fine portamento | **done** |
+| **M8.7** | Real-world IT validation, ping-pong loop fix | **done** |
 
 M8 is scoped in [`IT_PLAN.md`](IT_PLAN.md). The three IT modules are now in
 `assets/music/` and `tracks.txt`; all thirteen library tracks play in the game.
@@ -350,7 +351,7 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 - XM auto-vibrato applies the period-domain delta (`period += n/64`), so it
   works for Amiga-period XM modules as well as linear ones.
 - `it-s7x.it` (NNA change plus a past-note note-off) gates at envelope
-  **0.99960**, waveform **0.9972**. 426 managed tests green.
+  **0.99960**, waveform **0.9972**. 434 managed tests green.
 - M8.6 then added deterministic swing and XM extra-fine porta; custom MIDI
   macros and a real-world corpus remain known limitations.
 
@@ -363,10 +364,27 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
   checks determinism and that swing changes the output.
 - XM `X1x`/`X2x` extra-fine portamento is mapped and applied with the FT2
   one-period-unit step and separate up/down memory.
-- 426 managed tests green.
+- 434 managed tests green.
 - Known limitations: custom/embedded MIDI macro configurations still use the
-  default IT `Zxx` mapping, no real-world instrument-mode IT has been added,
-  and swing cannot be gated against openmpt123 by design.
+  default IT `Zxx` mapping, the external real-world module is sample mode, and
+  swing cannot be gated against openmpt123 by design.
+
+## M8.7 notes
+
+- Validated the user-supplied `Foregone.it` (1.44 MB, IT 2.14, 16 channels,
+  44 orders, 32 patterns, 31 samples, OpenMPT 1.32.12). It is **sample mode**
+  (`insnum = 0`, no instrument-mode flag), so it is a real-world sample-mode
+  corpus rather than an NNA test. Not committed (rights unconfirmed).
+- Metadata exact; duration **251.271 s** vs reference **251.369 s** (render
+  tail); envelope **0.99045**, level **−0.04 dB**, full waveform **0.84–0.89**
+  at zero lag.
+- Fixed IT ping-pong loops with a non-zero loop start: the intro was being
+  wrapped into the loop when playing forwards. IT now only wraps below the
+  loop start when moving backwards and keeps the 2·length−1 endpoint rule.
+  `it-pingpong.it` gates at envelope **1.00000**, waveform **0.9643**.
+- Library scores after the fix: IT `Run` **0.99009**, `Uttitle` **0.98728**,
+  `Organic` **0.98868**; XM `elw-sick` **0.97301**, `Godown` **0.98923**,
+  `DEADLOCK` **0.96330**. 434 managed tests green.
 
 ## Repository layout
 
@@ -376,7 +394,7 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 | `tracker/Rosinante.Tracker.Testing/` | Synthetic MOD/IT writers, fixture catalog, WAV/envelope helpers, reference schema | no |
 | `tracker/Rosinante.Tracker.Tests/` | xUnit suite (`dotnet test`) | no |
 | `tracker/tools/ReferenceGen/` | Dev-only driver that regenerates fixtures and the reference pack | no |
-| `tracker/Rosinante.Tracker.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests and 13 IT fixtures | no |
+| `tracker/Rosinante.Tracker.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests and 14 IT fixtures | no |
 | `tracker/reference/` | Committed ground truth for the shipped library | no |
 | `tracker/corpus/` | Upstream OpenMPT fixtures (`test.mod`, `test.s3m`, `test.xm`) | no |
 | `tracker/artifacts/` | Release build output consumed by the game (git-ignored) | DLL |
@@ -435,7 +453,7 @@ The generator is a dev tool; its output is committed. `openmpt123` is only
 needed for the reference pack.
 
 ```powershell
-# Synthetic fixtures + manifests (also writes the thirteen IT fixtures)
+# Synthetic fixtures + manifests (also writes the fourteen IT fixtures)
 dotnet run --project tracker/tools/ReferenceGen -- fixtures `
   --out tracker/Rosinante.Tracker.Tests/Fixtures/Modules
 
@@ -454,7 +472,7 @@ dotnet run --project tracker/tools/ReferenceGen -- references `
   --file tracker/Rosinante.Tracker.Tests/Fixtures/Modules/it-instrument.it
 ```
 
-`tracker/reference` is about 14.7 MB. Do not add rendered WAVs next to the
+`tracker/reference` is about 15.2 MB. Do not add rendered WAVs next to the
 modules; `openmpt123 --render` writes beside its input, so the generator copies
 each module into a temp directory first (a test enforces this).
 

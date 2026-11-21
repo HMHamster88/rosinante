@@ -92,6 +92,8 @@ public sealed class FixtureManifestTests
             File.ReadAllBytes(Path.Combine(FixtureDir, "it-s7x.it")));
         Assert.Equal(SyntheticItWriter.BuildSwingFixture(),
             File.ReadAllBytes(Path.Combine(FixtureDir, "it-swing.it")));
+        Assert.Equal(SyntheticItWriter.BuildPingPongFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-pingpong.it")));
     }
 
     [Fact]
@@ -113,6 +115,7 @@ public sealed class FixtureManifestTests
         expected.Add("it-filter-env.it");
         expected.Add("it-s7x.it");
         expected.Add("it-swing.it");
+        expected.Add("it-pingpong.it");
 
         foreach (string file in Directory.EnumerateFiles(FixtureDir))
         {
