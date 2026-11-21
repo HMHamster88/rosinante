@@ -1,0 +1,1 @@
+{"schema":1,"name":"sample-note","file":"sample-note.mod","description":"A note with an 8-bit square sample, looped: the M1/M2 audio path.","totalMilliseconds":7680,"loopOrder":null,"segments":[{"order":0,"firstRow":0,"lastRow":63,"ticksPerRow":6,"bpm":125,"repeats":1,"firstTickBpm":0}]}

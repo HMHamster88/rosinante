@@ -1,0 +1,1 @@
+{"schema":1,"name":"break-00","file":"break-00.mod","description":"D00 on row 16: the next order starts at row 0.","totalMilliseconds":9720,"loopOrder":null,"segments":[{"order":0,"firstRow":0,"lastRow":16,"ticksPerRow":6,"bpm":125,"repeats":1,"firstTickBpm":0},{"order":1,"firstRow":0,"lastRow":63,"ticksPerRow":6,"bpm":125,"repeats":1,"firstTickBpm":0}]}

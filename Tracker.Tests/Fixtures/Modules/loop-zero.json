@@ -1,0 +1,1 @@
+{"schema":1,"name":"loop-zero","file":"loop-zero.mod","description":"E60 with no matching E6x: the loop start is recorded but nothing repeats.","totalMilliseconds":7680,"loopOrder":null,"segments":[{"order":0,"firstRow":0,"lastRow":63,"ticksPerRow":6,"bpm":125,"repeats":1,"firstTickBpm":0}]}

@@ -1,0 +1,79 @@
+using System;
+using System.IO;
+using System.Linq;
+using Rosinante.Tracker.Testing.Reference;
+using Rosinante.Tracker.Testing.Synthetic;
+using Xunit;
+
+namespace Rosinante.Tracker.Tests;
+
+public sealed class FixtureManifestTests
+{
+    private static string FixtureDir => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Modules");
+
+    [Fact]
+    public void CommittedFixturesCoverTheCatalog()
+    {
+        Assert.True(Directory.Exists(FixtureDir),
+            $"fixture directory missing: {FixtureDir}; run tools/ReferenceGen fixtures");
+
+        foreach (ModFixture fixture in ModFixtureCatalog.All)
+        {
+            string module = Path.Combine(FixtureDir, fixture.FileName);
+            string manifest = Path.Combine(FixtureDir, fixture.Name + ".json");
+
+            Assert.True(File.Exists(module), $"missing fixture module {fixture.FileName}");
+            Assert.True(File.Exists(manifest), $"missing fixture manifest {fixture.Name}.json");
+        }
+    }
+
+    [Fact]
+    public void FixtureBytesAreReproducible()
+    {
+        foreach (ModFixture fixture in ModFixtureCatalog.All)
+        {
+            byte[] expected = SyntheticModWriter.Build(fixture.Spec);
+            byte[] actual = File.ReadAllBytes(Path.Combine(FixtureDir, fixture.FileName));
+            Assert.True(expected.AsSpan().SequenceEqual(actual),
+                $"{fixture.FileName} differs from the builder; regenerate with tools/ReferenceGen fixtures");
+        }
+    }
+
+    [Fact]
+    public void ManifestsMatchTheCatalog()
+    {
+        foreach (ModFixture fixture in ModFixtureCatalog.All)
+        {
+            ModFixtureManifest manifest =
+                ModFixtureManifest.Read(Path.Combine(FixtureDir, fixture.Name + ".json"));
+
+            Assert.Equal(fixture.Name, manifest.Name);
+            Assert.Equal(fixture.FileName, manifest.File);
+            Assert.Equal(fixture.Description, manifest.Description);
+            Assert.Equal(fixture.TotalMilliseconds, manifest.TotalMilliseconds, 6);
+            Assert.Equal(fixture.LoopOrder, manifest.LoopOrder);
+            Assert.Equal(fixture.Segments.Count, manifest.Segments.Count);
+
+            for (int i = 0; i < fixture.Segments.Count; i++)
+            {
+                TimelineSegment expected = fixture.Segments[i];
+                TimelineSegment actual = manifest.Segments[i].ToSegment();
+                Assert.Equal(expected, actual);
+            }
+        }
+    }
+
+    [Fact]
+    public void NoStrayFixtureFiles()
+    {
+        var expected = ModFixtureCatalog.All
+            .SelectMany(fixture => new[] { fixture.FileName, fixture.Name + ".json" })
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (string file in Directory.EnumerateFiles(FixtureDir))
+        {
+            Assert.True(expected.Contains(Path.GetFileName(file)),
+                $"unexpected file in fixtures: {Path.GetFileName(file)}");
+        }
+    }
+}

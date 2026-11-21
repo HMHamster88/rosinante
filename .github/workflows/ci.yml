@@ -41,6 +41,9 @@ jobs:
       - name: Build
         run: dotnet build Rosinante.sln -c Debug
 
+      - name: Managed tracker tests
+        run: dotnet test Tracker.Tests/Tracker.Tests.csproj -c Debug
+
       - name: Install Godot
         shell: pwsh
         run: |

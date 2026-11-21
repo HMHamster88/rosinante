@@ -1,0 +1,113 @@
+# Managed OpenMPT port (`Tracker/`)
+
+Goal: replace the vendored SharpMod engine with a **pure C#** translation of
+OpenMPT's playback core, so playback and song lengths match OpenMPT exactly
+instead of "close enough". No P/Invoke, no native libraries, no native test
+dependencies.
+
+Upstream reference: **OpenMPT 1.32.12 / libopenmpt 0.8.10**, tag
+`libopenmpt-0.8.10` (svn rev 25840). The C++ sources are read, cited and
+translated; they are never vendored or compiled here.
+
+## Status
+
+| Milestone | Scope | Status |
+| --- | --- | --- |
+| **M0** | Engine-neutral model, engine selection, MOD fixture builder, committed reference pack, `dotnet test` harness | **done** |
+| M1 | MOD loader + sample decode, cell-exact against `tests/corpus/test.mod` | next |
+| M2 | Mixer v1 (channels, loops, interpolation, ramping, stereo) | |
+| M3 | MOD playback, effects, loops, restart | |
+| M4 | S3M | |
+| M5 | XM | |
+| M6 | Game integration, SharpMod removed from the runtime path | |
+| M7 | Hardening: corpus, generated edge cases, perf/memory | |
+
+IT/MPTM and other formats are explicitly out of scope for v1.
+
+## Repository layout
+
+| Path | Purpose | Ships |
+| --- | --- | --- |
+| `Tracker/` | The port: `ITrackerEngine`, cell model, `ByteReader`, engine selection | yes |
+| `Tracker.Testing/` | Synthetic module writer, fixture catalog, WAV/envelope helpers, reference schema | no |
+| `Tracker.Tests/` | xUnit suite (`dotnet test`) | no |
+| `tools/ReferenceGen/` | Dev-only driver that regenerates fixtures and the reference pack | no |
+| `Tracker.Tests/Fixtures/Modules/` | 17 committed synthetic MODs + manifests | no |
+| `tests/reference/` | Committed ground truth for the shipped library | no |
+| `tests/corpus/` | Upstream OpenMPT fixtures (`test.mod`, `test.s3m`, `test.xm`) | no |
+
+The game references `Tracker/` and selects an engine with
+`--engine=sharpmod|port`. Until M2 the port cannot render, so requesting it
+warns and keeps SharpMod.
+
+## How verification works without a native oracle
+
+1. **Synthetic fixtures** (`ModFixtureCatalog`) state, in reviewable form, which
+   order/row ranges play, at what speed and tempo, including ProTracker's
+   "tempo applies after the first tick" rule. Expected milliseconds are derived
+   arithmetically from those structural claims.
+2. **Committed reference pack** (`tests/reference/<module>.json`): duration,
+   order/pattern/channel counts, a 25 ms RMS/peak envelope for the whole song,
+   and three 1-second stereo excerpts. It was produced once by the dev script
+   below from `openmpt123`, the same reference used for `TRACKS.md`.
+3. **Structural tests** compare loader output against hand-verified dumps of the
+   small upstream fixtures.
+
+CI runs only `dotnet test`; it never invokes `openmpt123` and never needs a
+native library.
+
+### Acceptance tiers
+
+| Tier | Check | Gate |
+| --- | --- | --- |
+| T1 | Synthetic effect fixtures (visit order, timing, state) | 100 % |
+| T2 | Duration and loop point vs committed reference | ±1 ms, exact order |
+| T3 | Full-song envelope correlation | ≥ 0.999 |
+| T4 | 1 s excerpt null test | ≤ −40 dB RMS, offset ≤ 1 ms |
+| T5 | Bit-exact PCM | stretch goal |
+
+## Regenerating data
+
+The generator is a dev tool; its output is committed. `openmpt123` is only
+needed for the reference pack.
+
+```powershell
+# Synthetic fixtures + manifests
+dotnet run --project tools/ReferenceGen -- fixtures --out Tracker.Tests/Fixtures/Modules
+
+# Reference pack (render settings must stay fixed: 44.1 kHz stereo, 16-bit,
+# no dither, 8-tap interpolation, openmpt123 default ramping)
+$openmpt = "$env:TEMP/openmpt123/openmpt123/amd64/openmpt123.exe"
+dotnet run --project tools/ReferenceGen -- references `
+  --openmpt $openmpt `
+  --out tests/reference `
+  --music assets/music --music tests/music
+```
+
+`tests/reference` is about 6.5 MB. Do not add rendered WAVs next to the
+modules; `openmpt123 --render` writes beside its input, so the generator copies
+each module into a temp directory first (a test enforces this).
+
+## Porting rules
+
+1. **Translate, don't redesign.** Keep names and control flow close to the C++
+   file being ported, and cite it in a header comment: source file, function,
+   upstream tag.
+2. Match integer widths and rounding (`int32`/`uint32`/`int16`, explicit wrap).
+   Where OpenMPT has a scalar fallback for SIMD code, port the scalar path.
+3. One effect family per commit, each backed by a fixture.
+4. No allocation in the render path; `unsafe` only in the mixer.
+5. The game-facing surface stays `ITrackerEngine`; gameplay never sees a
+   format-specific type.
+
+## Licence
+
+OpenMPT is BSD-3-Clause. A translation is a derivative work, so:
+
+- `Tracker/LICENSE-OPENMPT` carries the upstream notice;
+- every ported file starts with `Port of <path> (OpenMPT 1.32.12, rev 25840).
+  BSD-3-Clause.`;
+- the upstream test modules in `tests/corpus/` keep their BSD terms.
+
+This is compatible with the project's existing MIT-licensed SharpMod vendoring;
+SharpMod is removed from the runtime path at M6.

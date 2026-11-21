@@ -1,0 +1,41 @@
+namespace Rosinante.Tracker;
+
+/// <summary>
+/// One normalised pattern cell. Note numbering follows OpenMPT: 0 = empty,
+/// 1..120 = C-0 .. B-9, with the two special values below. Instrument is
+/// 1-based; 0 means "no instrument". Volume is 0..64, or <see cref="NoVolume"/>.
+/// </summary>
+public readonly struct TrackerCell
+{
+    public const byte NoNote = 0;
+    public const byte NoteCut = 254;
+    public const byte NoteFade = 255;
+    public const byte NoInstrument = 0;
+    public const byte NoVolume = 255;
+
+    public static readonly TrackerCell Empty = default;
+
+    public TrackerCell(byte note, byte instrument, byte volume, TrackerEffect effect, byte effectParam)
+    {
+        Note = note;
+        Instrument = instrument;
+        Volume = volume;
+        Effect = effect;
+        EffectParam = effectParam;
+    }
+
+    public byte Note { get; }
+    public byte Instrument { get; }
+    public byte Volume { get; }
+    public TrackerEffect Effect { get; }
+    public byte EffectParam { get; }
+
+    public bool HasNote => Note != NoNote;
+    public bool HasInstrument => Instrument != NoInstrument;
+    public bool HasVolume => Volume != NoVolume;
+    public bool HasEffect => Effect != TrackerEffect.None;
+
+    public override string ToString() =>
+        $"{(HasNote ? Note.ToString() : "--")} {(HasInstrument ? Instrument.ToString() : "--")} " +
+        $"{(HasVolume ? Volume.ToString() : "--")} {Effect}{(HasEffect ? EffectParam.ToString("X2") : "")}";
+}

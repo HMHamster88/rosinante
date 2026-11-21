@@ -21,6 +21,7 @@ public partial class MainMenu : Control
 
     public override void _Ready()
     {
+        EngineChoice.ConfigureFromCommandLine();
         GameSettings.Load();
         Loc.Load();
         Loc.SetLanguage(GameSettings.Language);
@@ -164,7 +165,7 @@ public partial class MainMenu : Control
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--render-durations") >= 0 ||
             HasPrefix("--render-one="))
         {
-            string only = null;
+            string? only = null;
             int limit = 900;
 
             foreach (string arg in OS.GetCmdlineUserArgs())

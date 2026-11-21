@@ -1,0 +1,1 @@
+{"schema":1,"name":"tempo-150","file":"tempo-150.mod","description":"F96 on row 0: tempo 150. The first tick keeps 125 BPM (ProTracker timing).","totalMilliseconds":6403.333333333333,"loopOrder":null,"segments":[{"order":0,"firstRow":0,"lastRow":63,"ticksPerRow":6,"bpm":150,"repeats":1,"firstTickBpm":125}]}

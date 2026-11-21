@@ -19,6 +19,7 @@ public partial class Boot : Node
 
     public override void _Ready()
     {
+        EngineChoice.ConfigureFromCommandLine();
         _song = LoadSong();
         if (_song is null)
         {

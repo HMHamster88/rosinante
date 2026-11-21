@@ -1,0 +1,1 @@
+{"schema":1,"name":"jump-01","file":"jump-01.mod","description":"B01 on row 31 jumps to order 1, which starts at row 0.","totalMilliseconds":11520,"loopOrder":null,"segments":[{"order":0,"firstRow":0,"lastRow":31,"ticksPerRow":6,"bpm":125,"repeats":1,"firstTickBpm":0},{"order":1,"firstRow":0,"lastRow":63,"ticksPerRow":6,"bpm":125,"repeats":1,"firstTickBpm":0}]}

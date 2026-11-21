@@ -1,0 +1,1 @@
+{"schema":1,"name":"jump-and-break","file":"jump-and-break.mod","description":"B01 \u002B D16 on row 8: order 1 starts at row 16.","totalMilliseconds":6840,"loopOrder":null,"segments":[{"order":0,"firstRow":0,"lastRow":8,"ticksPerRow":6,"bpm":125,"repeats":1,"firstTickBpm":0},{"order":1,"firstRow":16,"lastRow":63,"ticksPerRow":6,"bpm":125,"repeats":1,"firstTickBpm":0}]}

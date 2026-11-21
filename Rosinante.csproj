@@ -13,7 +13,13 @@
     <!-- Vendored SharpMod engine (see Engine/README.md). Its sources are
          compiled by SharpMod.Engine, never by the game assembly. -->
     <ProjectReference Include="Engine\SharpMod.Engine.csproj" />
+    <!-- Managed OpenMPT port (M0+: engine-neutral model + tests live beside it). -->
+    <ProjectReference Include="Tracker\Tracker.csproj" />
     <Compile Remove="Engine\**\*.cs" />
+    <Compile Remove="Tracker\**\*.cs" />
+    <Compile Remove="Tracker.Testing\**\*.cs" />
+    <Compile Remove="Tracker.Tests\**\*.cs" />
+    <Compile Remove="tools\**\*.cs" />
   </ItemGroup>
 
 </Project>

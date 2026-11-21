@@ -1,0 +1,1 @@
+{"schema":1,"name":"break-08","file":"break-08.mod","description":"D08 on row 8: order 0 stops after row 8, order 1 starts at row 8.","totalMilliseconds":7800,"loopOrder":null,"segments":[{"order":0,"firstRow":0,"lastRow":8,"ticksPerRow":6,"bpm":125,"repeats":1,"firstTickBpm":0},{"order":1,"firstRow":8,"lastRow":63,"ticksPerRow":6,"bpm":125,"repeats":1,"firstTickBpm":0}]}

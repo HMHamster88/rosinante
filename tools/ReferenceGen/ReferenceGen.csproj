@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Rosinante.Tools.ReferenceGen</RootNamespace>
+    <AssemblyName>ReferenceGen</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Tracker\Tracker.csproj" />
+    <ProjectReference Include="..\..\Tracker.Testing\Tracker.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

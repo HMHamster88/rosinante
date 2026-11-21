@@ -1,0 +1,1 @@
+{"schema":1,"name":"timing-baseline","file":"timing-baseline.mod","description":"One pattern, no effects: 64 rows at default 6 ticks / 125 BPM.","totalMilliseconds":7680,"loopOrder":null,"segments":[{"order":0,"firstRow":0,"lastRow":63,"ticksPerRow":6,"bpm":125,"repeats":1,"firstTickBpm":0}]}
