@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>WavRender</AssemblyName>
+    <RootNamespace>Rosinante.Tools.WavRender</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Rosinante.Tracker\Rosinante.Tracker.csproj" />
+    <ProjectReference Include="..\..\Rosinante.Tracker.Testing\Rosinante.Tracker.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

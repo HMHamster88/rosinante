@@ -66,7 +66,7 @@ public static class WavFile
     {
         int dataBytes = interleaved.Length * 2;
 
-        using var stream = new MemoryStream(44 + dataBytes);
+        using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
         using var writer = new BinaryWriter(stream, Encoding.ASCII, leaveOpen: true);
 
         writer.Write(Encoding.ASCII.GetBytes("RIFF"));
@@ -82,10 +82,21 @@ public static class WavFile
         writer.Write((ushort)16);
         writer.Write(Encoding.ASCII.GetBytes("data"));
         writer.Write(dataBytes);
-        foreach (short sample in interleaved)
-            writer.Write(sample);
 
-        writer.Flush();
-        File.WriteAllBytes(path, stream.ToArray());
+        // Write in blocks: full tracks are tens of millions of samples.
+        Span<byte> block = stackalloc byte[8192];
+        int index = 0;
+        while (index < interleaved.Length)
+        {
+            int count = Math.Min(block.Length / 2, interleaved.Length - index);
+            for (int i = 0; i < count; i++)
+            {
+                short sample = interleaved[index + i];
+                block[i * 2] = (byte)sample;
+                block[i * 2 + 1] = (byte)(sample >> 8);
+            }
+            writer.Write(block[..(count * 2)]);
+            index += count;
+        }
     }
 }

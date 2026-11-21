@@ -262,6 +262,9 @@ export. The artifact is git-ignored: a fresh clone builds the tracker solution
 once, and the game build fails with that instruction if the DLL is missing.
 CI builds the tracker in Release before the game.
 
+To listen to a module or A/B it against openmpt123, see
+[`RENDERING.md`](RENDERING.md) and `tracker/tools/WavRender`.
+
 At runtime the port is the only engine (M6). `--engine=port` is a silent no-op;
 `--engine=sharpmod` warns that the old engine was removed and keeps the port.
 
