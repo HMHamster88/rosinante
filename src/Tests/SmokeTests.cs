@@ -39,6 +39,7 @@ public partial class SmokeTests : Node
         TestBroadphase();
         TestMachineGun();
         TestLaser();
+        TestLaserCharge();
         TestTorpedoHoming();
         TestTorpedoAoe();
         TestTorpedoInFlightCap();
@@ -296,6 +297,61 @@ public partial class SmokeTests : Node
         ctx.Now = 1.0;
         laser.Tick(0.1, ctx);
         Check("laser releases when the instrument stops", !laser.Beaming);
+    }
+
+    private void TestLaserCharge()
+    {
+        var world = new CollisionWorld();
+        var projectiles = new ProjectileSystem();
+        var ctx = MakeContext(world, projectiles, audible: _ => false);
+
+        var laser = (LaserWeapon)WeaponLibrary.Create(WeaponKind.Laser);
+        float start = laser.Charge01;
+
+        for (int i = 0; i < 60; i++)
+        {
+            ctx.Now += 1.0 / 60.0;
+            laser.Tick(1.0 / 60.0, ctx);
+        }
+        Check("laser charges while idle", laser.Charge01 > start);
+
+        for (int i = 0; i < 300; i++)
+        {
+            ctx.Now += 1.0 / 60.0;
+            laser.Tick(1.0 / 60.0, ctx);
+        }
+        Check("laser charge caps at full", Math.Abs(laser.Charge01 - 1f) < 0.001f);
+        Check("full charge gives full damage", laser.DamageFactor > 0.999f);
+
+        Color cold = LaserWeapon.ChargeColor(0f);
+        Color hot = LaserWeapon.ChargeColor(1f);
+        Check("empty charge is blue", cold.B > cold.R);
+        Check("full charge is red", hot.R > hot.B);
+
+        var second = (LaserWeapon)WeaponLibrary.Create(WeaponKind.Laser);
+        second.Tick(1.0 / 60.0, ctx);
+        Check("lasers charge independently", Math.Abs(second.Charge01 - laser.Charge01) > 0.5f);
+
+        var target = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(200f, 0f),
+            Radius = 10f,
+            Layer = CollisionLayer.Enemy,
+            Hp = 1000f,
+            MaxHp = 1000f,
+        });
+        world.RebuildGrid();
+
+        var beam = (LaserWeapon)WeaponLibrary.Create(WeaponKind.Laser);
+        for (int i = 0; i < 240; i++) beam.Tick(1.0 / 60.0, ctx);
+
+        beam.Trigger(Note("lead", 1, instrument: 3), ctx);
+        float before = beam.Charge01;
+        ctx.Now += 0.05;
+        beam.Tick(0.05, ctx);
+
+        Check("laser drains while beaming", beam.Charge01 < before);
+        Check("beamed body takes damage", target.Hp < 1000f);
     }
 
     private void TestTorpedoHoming()

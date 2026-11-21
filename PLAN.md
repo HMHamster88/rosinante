@@ -139,6 +139,7 @@ Per tick: `if (charge > 0 && cooldownTimer <= 0) { Fire(consume 1); cooldownTime
 Behaviour per archetype:
 - **Machine gun** — `MinInterval 0.05`, `Bank 2`. Dense notes → continuous stream, sparse notes → still instant.
 - **Laser** — `Sustain`. Beam is on while the instrument is *audible*, not merely retriggered: gate on `GetPlayingInstruments()` (or note `duration`/`looping`) with 80 ms release hysteresis, `MinInterval 0.20` between re-ignitions. Damage is a per-second tick, so note density changes *uptime*, not tick rate.
+  - **Charge:** each laser owns a 0–1 charge. It recovers at 0.25/s while idle and drains at 0.45/s while beaming. Damage scales 35 % → 100 % with charge; the beam hue walks 0.6 → 0 (blue → red). Two or more lasers charge and deal damage independently, and the HUD shows a per-laser charge bar.
 - **Torpedo** — `MinInterval 1.4`, `Bank 1`, `MaxInFlight 3`. Fast passages don't get free missiles.
 
 Optional musical expressiveness (toggleable):
@@ -166,7 +167,7 @@ All numbers are starting points for the M7 balance pass, stored in `.tres` resou
 | --- | --- | --- | --- |
 | Id | `machine_gun` | `laser` | `torpedo_launcher` |
 | Delivery | Projectile (fast) | Instant raycast beam | Homing projectile + AoE |
-| Damage | 4 × 2 rounds | 45 / s while on target | 70 direct + 40 in 70 px |
+| Damage | 4 × 2 rounds | 45 / s × charge (35–100 %) | 70 direct + 40 in 70 px |
 | Interval | 0.05 s, bank 2 | 0.20 s re-ignition | 1.4 s, bank 1, max 3 in flight |
 | Speed | 1600 px/s | — | 260 px/s, turn 200°/s |
 | Range | 900 px | 850 px | lock range 1100 px |

@@ -287,6 +287,7 @@ public partial class Playground : Node2D
         if (!_ready) return;
 
         _runtime += delta;
+        _hud.UpdateWeapons(_slots);
         _muzzleFlash = Mathf.Max(0f, _muzzleFlash - (float)delta * 8f);
         _view.MuzzleFlash = _muzzleFlash;
         _view.ShipInvulnerable = _ship.IsInvulnerable(_now);
@@ -1031,7 +1032,8 @@ public partial class Playground : Node2D
         {
             var slot = _slots[i];
             string extra = slot.Weapon is LaserWeapon laser
-                ? $"  {(laser.Beaming ? "ON" : "off")} hits {laser.LastHitCount}"
+                ? $"  {(laser.Beaming ? "ON" : "off")} chg {laser.Charge01 * 100f:F0}% " +
+                  $"dmg×{laser.DamageFactor:F2} hits {laser.LastHitCount}"
                 : $"  bank {slot.Weapon.Banked}";
             text.AppendLine($"  [{i + 1}] {slot.Weapon.Def.Id,-16} Mk{slot.Weapon.Tier} ← " +
                             $"{slot.InstrumentName} (#{slot.Instrument})  " +

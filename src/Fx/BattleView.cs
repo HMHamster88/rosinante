@@ -26,7 +26,6 @@ public partial class BattleView : Node2D
     private static readonly Color TrimColor = new("2aa8c4");
     private static readonly Color BoltColor = new("9ff5ff");
     private static readonly Color HostileBoltColor = new("ff4fd8");
-    private static readonly Color BeamColor = new("62fff0");
     private static readonly Color RockColor = new("9aa7b4");
     private static readonly Color EliteColor = new("c084fc");
     private static readonly Color DebugColor = new(0.2f, 1f, 0.6f, 0.55f);
@@ -344,9 +343,9 @@ public partial class BattleView : Node2D
     {
         foreach (var beam in Projectiles.Beams)
         {
-            DrawLine(beam.From, beam.To, new Color(BeamColor, 0.18f * beam.Alpha), beam.Width * 3f, false);
-            DrawLine(beam.From, beam.To, new Color(BeamColor, 0.9f * beam.Alpha), beam.Width, false);
-            DrawLine(beam.From, beam.To, new Color(1f, 1f, 1f, 0.9f * beam.Alpha), beam.Width * 0.35f, false);
+            DrawLine(beam.From, beam.To, new Color(beam.Color, 0.18f * beam.Alpha), beam.Width * 3f, false);
+            DrawLine(beam.From, beam.To, new Color(beam.Color, 0.9f * beam.Alpha), beam.Width, false);
+            DrawLine(beam.From, beam.To, new Color(1f, 1f, 1f, 0.85f * beam.Alpha), beam.Width * 0.35f, false);
         }
     }
 

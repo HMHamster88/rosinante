@@ -22,6 +22,7 @@ public partial class Hud : CanvasLayer
     private Label _slots = null!;
     private Label _status = null!;
     private Button _levelUp = null!;
+    private readonly Bar[] _chargeBars = new Bar[4];
 
     /// <summary>Raised when the player clicks the pending level-up prompt.</summary>
     public Action? LevelUpPressed;
@@ -48,6 +49,17 @@ public partial class Hud : CanvasLayer
 
         _slots = AddLabel(root, "", new Vector2(20f, 552f), 13, new Color("9fb4cc"));
         _slots.Size = new Vector2(420f, 80f);
+
+        for (int i = 0; i < _chargeBars.Length; i++)
+        {
+            _chargeBars[i] = new Bar
+            {
+                Position = new Vector2(340f, 556f + i * 18f),
+                Size = new Vector2(100f, 8f),
+                Visible = false,
+            };
+            root.AddChild(_chargeBars[i]);
+        }
 
         _hullText = AddLabel(root, "HULL 100/100", new Vector2(20f, 632f), 13, new Color("c9d6e8"));
         _hull = new Bar
@@ -114,11 +126,31 @@ public partial class Hud : CanvasLayer
                 WeaponKind.Torpedo => Loc.T("weapon.torpedo.short"),
                 _ => "?",
             };
-            text.AppendLine($"{i + 1}  {weapon,-5} ← {slot.InstrumentName}");
+
+            string line = $"{i + 1}  {weapon} Mk{slot.Weapon.Tier} ← {slot.InstrumentName}";
+            if (slot.Weapon is LaserWeapon laser)
+                line += $"  {laser.Charge01 * 100f:F0}%";
+
+            text.AppendLine(line);
         }
         _slots.Text = text.ToString().TrimEnd();
 
         _status.Text = $"{Loc.T("hud.enemies")} {enemies}   {Loc.T("hud.intensity")} {intensity:F2}";
+    }
+
+    /// <summary>Charge bars update every frame; text can stay at 10 Hz.</summary>
+    public void UpdateWeapons(IReadOnlyList<WeaponSlot> slots)
+    {
+        for (int i = 0; i < _chargeBars.Length; i++)
+        {
+            bool isLaser = i < slots.Count && slots[i].Weapon is LaserWeapon;
+            _chargeBars[i].Visible = isLaser;
+            if (!isLaser) continue;
+
+            var laser = (LaserWeapon)slots[i].Weapon;
+            _chargeBars[i].Set(laser.Charge01, 1f);
+            _chargeBars[i].FillColor = LaserWeapon.ChargeColor(laser.Charge01);
+        }
     }
 
     private static Label AddLabel(Control parent, string text, Vector2 position, int fontSize, Color color)

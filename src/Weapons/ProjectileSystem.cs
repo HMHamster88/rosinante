@@ -49,13 +49,15 @@ public sealed class ProjectileSystem
         public readonly Vector2 To;
         public readonly float Width;
         public readonly float Alpha;
+        public readonly Color Color;
 
-        public Beam(Vector2 from, Vector2 to, float width, float alpha)
+        public Beam(Vector2 from, Vector2 to, float width, float alpha, Color color)
         {
             From = from;
             To = to;
             Width = width;
             Alpha = alpha;
+            Color = color;
         }
     }
 
@@ -126,8 +128,8 @@ public sealed class ProjectileSystem
         return count;
     }
 
-    public void ShowBeam(Vector2 from, Vector2 to, float width, float alpha)
-        => Beams.Add(new Beam(from, to, width, alpha));
+    public void ShowBeam(Vector2 from, Vector2 to, float width, float alpha, Color color)
+        => Beams.Add(new Beam(from, to, width, alpha, color));
 
     public void ClearBeams() => Beams.Clear();
 
