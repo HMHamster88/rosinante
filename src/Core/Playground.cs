@@ -520,7 +520,8 @@ public partial class Playground : Node2D
         text.AppendLine($"Ship: hp {_ship.Body.Hp:F0}/{_ship.Body.MaxHp:F0}  deaths {_ship.Deaths}  " +
                         $"recoil {_ship.RecoilVelocity.Length():F0}  " +
                         $"speed {_ship.Body.TotalVelocity.Length():F0}  " +
-                        $"hull {Mathf.RadToDeg(_ship.Body.Heading):F0}°");
+                        $"hull {Mathf.RadToDeg(_ship.Body.Heading):F0}°  " +
+                        $"aim {Mathf.RadToDeg(_ship.AimDirection.Angle()):F0}°");
         text.AppendLine($"World: bodies {_world.Bodies.Count}  impacts/s {_world.ImpactCount}  " +
                         $"pairs {_world.PairChecks}  bolts {_projectiles.ActiveBolts}  " +
                         $"missiles {_projectiles.ActiveMissiles}  dummy kills {kills}");

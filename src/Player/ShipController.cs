@@ -44,7 +44,7 @@ public sealed class ShipController
         };
     }
 
-    public Vector2 Muzzle => Body.Position + AimDirection * 18f;
+    public Vector2 Muzzle => Body.Position + AimDirection * 12f;
 
     public Vector2 RecoilVelocity => _recoil;
 
@@ -52,6 +52,8 @@ public sealed class ShipController
     {
         float dt = (float)delta;
 
+        // Weapons aim independently of the hull: the ship is a gun platform,
+        // not a turret. Only the guns track the target/cursor.
         if (aimDirection.LengthSquared() > 1e-6f)
             AimDirection = aimDirection.Normalized();
 
@@ -66,7 +68,15 @@ public sealed class ShipController
 
         Body.Velocity = _inputVelocity + _recoil;
 
-        Body.Heading = Mathf.RotateToward(Body.Heading, AimDirection.Angle(), TurnRate * dt);
+        // Hull heading is player-driven: face the steering direction, keep
+        // drifting heading when the stick is released, hold still otherwise.
+        float desiredHeading = Body.Heading;
+        if (moveInput.LengthSquared() > 1e-4f)
+            desiredHeading = moveInput.Angle();
+        else if (_inputVelocity.LengthSquared() > 900f)
+            desiredHeading = _inputVelocity.Angle();
+
+        Body.Heading = Mathf.RotateToward(Body.Heading, desiredHeading, TurnRate * dt);
 
         // Provisional soft edge; M3 replaces it with the ion-barrier force field.
         float distance = Body.Position.Length();

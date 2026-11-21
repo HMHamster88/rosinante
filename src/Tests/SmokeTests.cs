@@ -4,6 +4,7 @@ using Godot;
 using Rosinante.Core.Music;
 using Rosinante.Core.Notes;
 using Rosinante.Core.Physics;
+using Rosinante.Player;
 using Rosinante.Weapons;
 
 namespace Rosinante.Tests;
@@ -35,6 +36,7 @@ public partial class SmokeTests : Node
         TestTorpedoHoming();
         TestTorpedoAoe();
         TestTorpedoInFlightCap();
+        TestShipSteering();
 
         GD.Print($"Smoke: {_passed} passed, {_failed} failed");
         GetTree().Quit(_failed == 0 ? 0 : 1);
@@ -358,6 +360,27 @@ public partial class SmokeTests : Node
 
         Check("torpedo caps missiles in flight", CountMissiles(projectiles) == 3);
         Check("torpedo banks the blocked shot", launcher.Banked == 1);
+    }
+
+    private void TestShipSteering()
+    {
+        var ship = new ShipController();
+        Vector2 aim = Vector2.Right;
+
+        for (int i = 0; i < 90; i++)
+            ship.Update(1.0 / 60.0, new Vector2(0f, 1f), aim);
+
+        Check("weapons aim independently of hull", ship.AimDirection.Dot(Vector2.Right) > 0.99f);
+        Check("hull faces the steering direction",
+            Mathf.Abs(Mathf.Wrap(ship.Body.Heading - Mathf.Pi * 0.5f, -Mathf.Pi, Mathf.Pi)) < 0.05f);
+
+        float heading = ship.Body.Heading;
+        for (int i = 0; i < 30; i++)
+            ship.Update(1.0 / 60.0, Vector2.Zero, Vector2.Left);
+
+        Check("coasting keeps the last heading",
+            Mathf.Abs(Mathf.Wrap(ship.Body.Heading - heading, -Mathf.Pi, Mathf.Pi)) < 0.2f);
+        Check("aim can still change while coasting", ship.AimDirection.Dot(Vector2.Left) > 0.99f);
     }
 
     // ----------------------------------------------------------------- helpers

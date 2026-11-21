@@ -107,6 +107,12 @@ public partial class BattleView : Node2D
             Vector2 muzzle = Ship.Muzzle;
             DrawCircle(muzzle, 3f + 5f * MuzzleFlash, new Color(1f, 0.95f, 0.7f, MuzzleFlash));
         }
+
+        // Independent turret: the hull flies, the gun tracks.
+        Vector2 turretTip = body.Position + Ship.AimDirection * 15f;
+        DrawLine(body.Position, turretTip, TrimColor, 3f, true);
+        DrawCircle(body.Position, 4f, TrimColor);
+        DrawCircle(body.Position, 2f, new Color(1f, 1f, 1f, 0.9f));
     }
 
     private void DrawDummy(DummyUnit dummy)
