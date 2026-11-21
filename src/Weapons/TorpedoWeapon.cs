@@ -52,7 +52,8 @@ public sealed class TorpedoWeapon : WeaponRuntime
 
     private void Fire(WeaponContext ctx)
     {
-        ArcadeBody? target = ctx.World.FindNearest(ctx.Muzzle, Def.Range, CollisionLayer.Enemy);
+        ArcadeBody? target = ctx.World.FindNearest(ctx.Muzzle, Def.Range,
+            CollisionLayer.Enemy | CollisionLayer.Asteroid);
         Vector2 direction = target is not null
             ? (target.Position - ctx.Muzzle).Normalized()
             : ctx.Aim;

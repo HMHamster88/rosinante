@@ -7,6 +7,7 @@ using Rosinante.Core.Notes;
 using Rosinante.Core.Physics;
 using Rosinante.Enemies;
 using Rosinante.Fx;
+using Rosinante.Hazards;
 using Rosinante.Player;
 using Rosinante.UI;
 using Rosinante.Weapons;
@@ -15,11 +16,8 @@ using SharpModGodot;
 namespace Rosinante.Core;
 
 /// <summary>
-/// M2 playground: arcade physics + the three weapons driven by tracker notes.
-///
-/// Two-to-three hardpoints, each bound to one instrument. The note pipeline is
-/// unchanged from M1 (dedupe -> latency scheduler -> weapon); what is new is that
-/// weapons now push real bodies through a kinematic collision world.
+/// M3 playground: the run loop. Music drives the weapons, the spawn director
+/// reads music intensity, asteroids split, and every solid contact has a rule.
 /// </summary>
 public partial class Playground : Node2D
 {
@@ -32,8 +30,6 @@ public partial class Playground : Node2D
         public string InstrumentName = "";
     }
 
-    // Test-module loadouts. Names resolve against the loaded module, so a
-    // different track simply skips slots it cannot bind.
     private static readonly (string Name, (WeaponKind Kind, string Instrument)[] Slots)[] Presets =
     {
         ("Gunboat", new[] { (WeaponKind.MachineGun, "hat"), (WeaponKind.Torpedo, "bass") }),
@@ -41,7 +37,6 @@ public partial class Playground : Node2D
         ("All three", new[] { (WeaponKind.MachineGun, "hat"), (WeaponKind.Laser, "pad"), (WeaponKind.Torpedo, "bass") }),
     };
 
-    private readonly List<DummyUnit> _dummies = new();
     private readonly List<(int Index, string Name)> _instruments = new();
     private readonly List<Slot> _slots = new();
     private readonly NoteFilter _filter = new();
@@ -55,6 +50,8 @@ public partial class Playground : Node2D
     private CollisionWorld _world = null!;
     private ProjectileSystem _projectiles = null!;
     private ShipController _ship = null!;
+    private SpawnDirector _director = null!;
+    private AsteroidField _field = null!;
     private BattleView _view = null!;
     private DebugOverlay _overlay = null!;
     private CalibrationOverlay _calibration = null!;
@@ -92,7 +89,7 @@ public partial class Playground : Node2D
         var song = GD.Load<SharpModSong>(TrackPath) ?? SharpModSong.FromFile(TrackPath);
         if (song is null)
         {
-            GD.PushError($"M2: could not load '{TrackPath}'. Run tools/make_test_mod.ps1.");
+            GD.PushError($"M3: could not load '{TrackPath}'. Run tools/make_test_mod.ps1.");
             GetTree().Quit(1);
             return;
         }
@@ -112,11 +109,9 @@ public partial class Playground : Node2D
         _ship = new ShipController();
         _world.Add(_ship.Body);
 
-        for (int i = 0; i < 4; i++)
-        {
-            _dummies.Add(new DummyUnit(_world, 1000 + i,
-                Mathf.Tau * i / 4f, 220f + i * 40f, 0.35f + i * 0.08f));
-        }
+        _director = new SpawnDirector();
+        _field = new AsteroidField();
+        for (int i = 0; i < 5; i++) _field.Update(0.9, 0.0, 0f, Vector2.Zero, _world);
 
         _view = new BattleView
         {
@@ -124,7 +119,8 @@ public partial class Playground : Node2D
             World = _world,
             Projectiles = _projectiles,
             Ship = _ship,
-            Dummies = _dummies,
+            Enemies = _director.Enemies,
+            Asteroids = _field.Asteroids,
         };
         AddChild(_view);
 
@@ -162,7 +158,7 @@ public partial class Playground : Node2D
 
         _ready = true;
         ParseArgs();
-        GD.Print($"M2: '{song.ModuleTitle}' [{song.Format}] {song.Channels}ch " +
+        GD.Print($"M3: '{song.ModuleTitle}' [{song.Format}] {song.Channels}ch " +
                  $"{song.LengthSeconds:F1}s, {_instruments.Count} instruments, " +
                  $"preset '{Presets[_preset].Name}', latency {_probe.SmoothedSeconds * 1000.0:F0} ms");
     }
@@ -185,14 +181,18 @@ public partial class Playground : Node2D
         _audible = _player.GetPlayingInstruments();
         UpdateContext();
 
+        float intensity = (float)_clock.Intensity01;
+
+        Arena.Apply(_world, dt);
+        _director.Update(delta, _runtime, intensity, _ship.Body.Position, _world, _projectiles);
+        _field.Update(delta, _runtime, intensity, _ship.Body.Position, _world);
+
         _projectiles.ClearBeams();
         _world.Step(dt);
 
         for (int i = 0; i < _slots.Count; i++) _slots[i].Weapon.Tick(delta, _ctx);
 
         _projectiles.Step(delta, _world);
-
-        for (int i = 0; i < _dummies.Count; i++) _dummies[i].Update(delta);
 
         if (!_ship.Body.Alive || _ship.Body.Hp <= 0f) RespawnShip();
 
@@ -347,7 +347,8 @@ public partial class Playground : Node2D
             return;
         }
 
-        _aimTarget = _world.FindNearest(_ship.Body.Position, 900f, CollisionLayer.Enemy);
+        _aimTarget = _world.FindNearest(_ship.Body.Position, 900f,
+            CollisionLayer.Enemy | CollisionLayer.Asteroid);
         if (_aimTarget is null) return;
 
         Vector2 toTarget = _aimTarget.Position - _ship.Body.Position;
@@ -358,24 +359,67 @@ public partial class Playground : Node2D
     {
         bool shipIsA = impact.A.Layer == CollisionLayer.Ship;
         bool shipIsB = impact.B.Layer == CollisionLayer.Ship;
-        if (!shipIsA && !shipIsB) return;
 
-        ArcadeBody other = shipIsA ? impact.B : impact.A;
-        if (other.Layer is not (CollisionLayer.Enemy or CollisionLayer.Asteroid)) return;
-        if (_ship.IsInvulnerable(_now)) return;
+        if (shipIsA || shipIsB)
+        {
+            ArcadeBody other = shipIsA ? impact.B : impact.A;
+            if (other.Layer is not (CollisionLayer.Enemy or CollisionLayer.Asteroid)) return;
+            if (_ship.IsInvulnerable(_now)) return;
 
-        float damage = other.Layer == CollisionLayer.Asteroid
-            ? 10f + 0.05f * Mathf.Max(0f, impact.Speed - 60f)
-            : 8f;
+            DamageShip(ContactRules.ShipContactDamage(other, impact.Speed));
+            return;
+        }
 
-        _ship.Body.Damage(damage);
-        _ship.InvulnerableUntil = _now + 0.6;
-        _view.DamageFlash = 1f;
+        bool aRock = impact.A.Layer == CollisionLayer.Asteroid;
+        bool bRock = impact.B.Layer == CollisionLayer.Asteroid;
+
+        if (aRock && bRock)
+        {
+            if (impact.Speed < 120f) return;
+            impact.A.Damage(4f);
+            impact.B.Damage(4f);
+            return;
+        }
+
+        ArcadeBody? asteroid = null;
+        ArcadeBody? enemy = null;
+
+        if (aRock && impact.B.Layer == CollisionLayer.Enemy) { asteroid = impact.A; enemy = impact.B; }
+        else if (bRock && impact.A.Layer == CollisionLayer.Enemy) { asteroid = impact.B; enemy = impact.A; }
+
+        if (asteroid is null || enemy is null) return;
+        if (impact.Speed < ContactRules.AsteroidMinDamageSpeed) return;
+
+        // Rocks are a weapon: kite them into drones.
+        enemy.Damage(ContactRules.AsteroidVsEnemyDamage);
+        asteroid.Damage(ContactRules.AsteroidSelfDamage);
+
+        if (enemy.Owner is EnemyUnit unit) unit.RegisterHit();
+        if (asteroid.Owner is Asteroid rock) rock.Flash = 1f;
     }
 
     private void OnBodyHit(ArcadeBody body, float damage)
     {
-        if (body.Owner is DummyUnit dummy) dummy.RegisterHit();
+        switch (body.Owner)
+        {
+            case EnemyUnit unit:
+                unit.RegisterHit();
+                break;
+            case Asteroid rock:
+                rock.Flash = 1f;
+                break;
+        }
+
+        if (body.Layer == CollisionLayer.Ship) DamageShip(damage);
+    }
+
+    private void DamageShip(float amount)
+    {
+        if (_ship.IsInvulnerable(_now)) return;
+
+        _ship.Body.Damage(amount);
+        _ship.InvulnerableUntil = _now + 0.6;
+        _view.DamageFlash = 1f;
     }
 
     private void RespawnShip()
@@ -413,7 +457,7 @@ public partial class Playground : Node2D
             int instrument = FindInstrument(instrumentName);
             if (instrument <= 0)
             {
-                GD.PushWarning($"M2: preset '{preset.Name}' needs instrument '{instrumentName}', not in this track.");
+                GD.PushWarning($"M3: preset '{preset.Name}' needs instrument '{instrumentName}', not in this track.");
                 continue;
             }
 
@@ -426,7 +470,7 @@ public partial class Playground : Node2D
         }
 
         _filter.Reset();
-        GD.Print($"M2: preset {_preset + 1} '{preset.Name}' — " +
+        GD.Print($"M3: preset {_preset + 1} '{preset.Name}' — " +
                  string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
     }
 
@@ -452,6 +496,9 @@ public partial class Playground : Node2D
         _scheduler.Flush();
         _clock.Reset();
         _projectiles.Reset();
+        _director.Reset(_world);
+        _field.Reset(_world);
+        for (int i = 0; i < 5; i++) _field.Update(0.9, 0.0, 0f, Vector2.Zero, _world);
         foreach (var slot in _slots) slot.Weapon.Reset();
         _ship.Respawn(Vector2.Zero);
         _ship.InvulnerableUntil = _now + 1.0;
@@ -476,17 +523,9 @@ public partial class Playground : Node2D
     {
         if (!OS.IsDebugBuild()) return;
 
-        long kills = 0;
-        long hits = 0;
-        foreach (var dummy in _dummies)
-        {
-            kills += dummy.Kills;
-            hits += dummy.Hits;
-        }
-
-        GD.Print($"[M2 {_runtime,5:F1}s] notes {_noteRate}/s  triggers {_fireRate}/s  " +
-                 $"hp {_ship.Body.Hp:F0}  hits {hits}  kills {kills}  bodies {_world.Bodies.Count}  " +
-                 $"bolts {_projectiles.ActiveBolts}  missiles {_projectiles.ActiveMissiles}  " +
+        GD.Print($"[M3 {_runtime,5:F1}s] enemies {_director.Enemies.Count}  rocks {_field.Asteroids.Count}  " +
+                 $"kills {_director.Kills}  spawn {_director.SpawnRate:F1}/s  intensity {_clock.Intensity01:F2}  " +
+                 $"hp {_ship.Body.Hp:F0}  deaths {_ship.Deaths}  bolts {_projectiles.ActiveBolts}  " +
                  $"queue {_scheduler.Count}  lead {_scheduler.LastLeadMs:F0}ms  late {_scheduler.LastLateMs:F1}ms  " +
                  $"underruns {_player.UnderrunCount}  fps {Engine.GetFramesPerSecond()}");
     }
@@ -496,16 +535,14 @@ public partial class Playground : Node2D
         _overlay.SetTextVisible(GameSettings.ShowDebugOverlay);
         if (!GameSettings.ShowDebugOverlay) return;
 
-        long kills = 0;
-        foreach (var dummy in _dummies) kills += dummy.Kills;
-
-        var text = new StringBuilder(900);
-        text.AppendLine("M2 · F3 overlay · C calibrate · V hitboxes · 1-3 loadout · RMB manual aim · R restart · Esc quit");
+        var text = new StringBuilder(1100);
+        text.AppendLine("M3 · F3 overlay · C calibrate · V hitboxes · 1-3 loadout · RMB manual aim · R restart · Esc quit");
         text.AppendLine($"Track: {_player.Song?.ModuleTitle} [{_player.Song?.Format}]  " +
                         $"row {_player.CurrentRow}/63  row ≈ {_clock.RowSeconds * 1000.0:F0} ms  " +
                         $"intensity {_clock.Intensity01:F2}");
-        text.AppendLine($"Loadout {_preset + 1}: {Presets[_preset].Name}   " +
-                        $"notes {_noteRate}/s  triggers {_fireRate}/s");
+        text.AppendLine($"Run {FormatTime(_runtime)}  enemies {_director.Enemies.Count}  rocks {_field.Asteroids.Count}  " +
+                        $"kills {_director.Kills}  spawn {_director.SpawnRate:F1}/s  notes {_noteRate}/s  triggers {_fireRate}/s");
+        text.AppendLine($"Loadout {_preset + 1}: {Presets[_preset].Name}");
 
         for (int i = 0; i < _slots.Count; i++)
         {
@@ -519,13 +556,10 @@ public partial class Playground : Node2D
         }
 
         text.AppendLine($"Ship: hp {_ship.Body.Hp:F0}/{_ship.Body.MaxHp:F0}  deaths {_ship.Deaths}  " +
-                        $"recoil {_ship.RecoilVelocity.Length():F0}  " +
-                        $"speed {_ship.Body.TotalVelocity.Length():F0}  " +
-                        $"hull {Mathf.RadToDeg(_ship.Body.Heading):F0}°  " +
-                        $"aim {Mathf.RadToDeg(_ship.AimDirection.Angle()):F0}°");
-        text.AppendLine($"World: bodies {_world.Bodies.Count}  impacts/s {_world.ImpactCount}  " +
-                        $"pairs {_world.PairChecks}  bolts {_projectiles.ActiveBolts}  " +
-                        $"missiles {_projectiles.ActiveMissiles}  dummy kills {kills}");
+                        $"recoil {_ship.RecoilVelocity.Length():F0}  speed {_ship.Body.TotalVelocity.Length():F0}  " +
+                        $"hull {Mathf.RadToDeg(_ship.Body.Heading):F0}°  aim {Mathf.RadToDeg(_ship.AimDirection.Angle()):F0}°");
+        text.AppendLine($"World: bodies {_world.Bodies.Count}  impacts {_world.ImpactCount}  " +
+                        $"bolts {_projectiles.ActiveBolts}  missiles {_projectiles.ActiveMissiles}");
         text.AppendLine($"Scheduler: queue {_scheduler.Count}  lead {_scheduler.LastLeadMs:F0} ms  " +
                         $"late {_scheduler.LastLateMs:F1} ms  latency {_probe.SmoothedSeconds * 1000.0:F0} ms");
         text.AppendLine($"Audio: offset {GameSettings.SyncOffsetMs:+0;-0;0} ms  underruns {_player.UnderrunCount}  " +
@@ -538,6 +572,12 @@ public partial class Playground : Node2D
         }
 
         _overlay.SetText(text.ToString());
+    }
+
+    private static string FormatTime(double seconds)
+    {
+        int total = (int)seconds;
+        return $"{total / 60:00}:{total % 60:00}";
     }
 
     private static (float Thrust, float Turn) ReadControls()

@@ -28,7 +28,7 @@ public sealed class MusicClock
     public double RowSeconds { get; private set; } = 0.12;
 
     /// <summary>0..1 musical density, smoothed over recent rows.</summary>
-    public double Intensity01 => Math.Clamp(_notesPerRow / 4.0, 0.0, 1.0);
+    public double Intensity01 => Math.Clamp(_notesPerRow / 2.5, 0.0, 1.0);
 
     public double NotesPerRow => _notesPerRow;
 

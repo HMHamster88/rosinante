@@ -91,6 +91,11 @@ public sealed class CollisionWorld
         }
     }
 
+    public void Remove(ArcadeBody body)
+    {
+        Bodies.Remove(body);
+    }
+
     public void RebuildGrid() => _grid.Rebuild(Bodies);
 
     /// <summary>Bodies whose core lies within <paramref name="range"/> of a segment.</summary>
@@ -106,14 +111,14 @@ public sealed class CollisionWorld
         _grid.Query(new Rect2(center - new Vector2(radius, radius), new Vector2(radius, radius) * 2f), results);
     }
 
-    public ArcadeBody? FindNearest(Vector2 from, float range, CollisionLayer layer)
+    public ArcadeBody? FindNearest(Vector2 from, float range, CollisionLayer mask)
     {
         ArcadeBody? best = null;
         float bestDistanceSquared = range * range;
 
         foreach (var body in Bodies)
         {
-            if (!body.Alive || body.Layer != layer) continue;
+            if (!body.Alive || (body.Layer & mask) == 0) continue;
 
             float distanceSquared = from.DistanceSquaredTo(body.Position);
             if (distanceSquared > bestDistanceSquared) continue;

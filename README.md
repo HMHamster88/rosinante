@@ -31,9 +31,19 @@ the instrument list, whole-track play counts and the first note events.
 
 ## M1 playground
 
-The main scene (`scenes/Playground.tscn`) wires the full loop: tracker row →
-`SharpModNoteSource` → chord dedupe → latency-compensated scheduler → per-slot
-weapon (MG / laser / torpedo) → kinematic collision world with a capsule ship.
+The main scene (`scenes/Playground.tscn`) is a full sandbox run: four enemy
+types, a splitting asteroid field, and music-driven spawning, layered on the
+note → scheduler → weapon pipeline with a kinematic collision world.
+
+**In the run**
+
+- **Drone** — chases; **Spitter** — keeps a firing ring; **Rammer** — telegraphs
+  then dashes; **Elite** — three-shot spread, spawns every 60 s after 3:00.
+- **Asteroids** — three sizes, split when destroyed, damage enemies too, denser
+  when the music is quiet.
+- **Spawn rate** follows measured note density; quiet sections breathe, dense
+  ones escalate.
+- The arena edge is a soft force field with a hard reflective limit.
 
 | Control | Action |
 | --- | --- |
@@ -77,9 +87,11 @@ src/               game code (C#)
   Core/Notes/      note sources, filter, latency probe, firing scheduler
   Core/Music/      measured row timing + intensity
   Core/Physics/    arcade bodies, spatial grid, capsule narrowphase, collision world
-  Player/          capsule ship controller (recoil, hull heading)
+  Player/          capsule ship controller (tank steering, recoil)
   Weapons/         weapon defs + runtimes, pooled bolts/missiles/beams
-  Enemies/ Fx/ UI/ Tests/
+  Enemies/         enemy roster, AI, music-driven spawn director
+  Hazards/         splitting asteroid field
+  Fx/ UI/ Tests/
 scenes/            Godot scenes (Playground, smoke tests)
 assets/music/      tracker modules
 tools/             build/dev scripts

@@ -23,6 +23,7 @@ public sealed class ProjectileSystem
         public float Radius;
         public float Damage;
         public int PierceLeft;
+        public bool Hostile;
         public bool Active;
     }
 
@@ -77,7 +78,7 @@ public sealed class ProjectileSystem
     public int ActiveMissiles { get; private set; }
 
     public void FireBolt(Vector2 position, Vector2 direction, float speed, float damage,
-        float life, float radius, int pierce)
+        float life, float radius, int pierce, bool hostile = false)
     {
         int index = FindFreeBolt();
         Bolts[index] = new Bolt
@@ -88,6 +89,7 @@ public sealed class ProjectileSystem
             Radius = radius,
             Damage = damage,
             PierceLeft = pierce,
+            Hostile = hostile,
             Active = true,
         };
         _nextBolt = (index + 1) % MaxBolts;
@@ -175,7 +177,11 @@ public sealed class ProjectileSystem
             foreach (var body in _candidates)
             {
                 if (!body.Alive) continue;
-                if (body.Layer is not (CollisionLayer.Enemy or CollisionLayer.Asteroid)) continue;
+                CollisionLayer targets = bolt.Hostile
+                    ? CollisionLayer.Ship
+                    : CollisionLayer.Enemy | CollisionLayer.Asteroid;
+
+                if ((body.Layer & targets) == 0) continue;
 
                 float reach = body.Radius + bolt.Radius;
                 if (CapsuleHit.DistanceSquaredSegmentToBody(from, to, body) > reach * reach) continue;

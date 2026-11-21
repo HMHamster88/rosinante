@@ -87,15 +87,6 @@ public sealed class ShipController
             _recoil = _recoil.Normalized() * RecoilCap;
 
         Body.Velocity = _inputVelocity + _recoil;
-
-        // Provisional soft edge; M3 replaces it with the ion-barrier force field.
-        float distance = Body.Position.Length();
-        if (distance > 2600f)
-        {
-            Body.Position = Body.Position.Normalized() * 2600f;
-            _inputVelocity *= 0.5f;
-            Body.ExternalVelocity *= 0.5f;
-        }
     }
 
     public void Recoil(float impulse)

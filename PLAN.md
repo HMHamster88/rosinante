@@ -2,7 +2,7 @@
 
 2D top-down space survivors-like where **tracker music is the trigger system**: every weapon fires when the instrument assigned to it plays.
 
-Status: draft v4 · M0 bootstrap **done** · M1 note pipeline **done** · M2 physics + 3 weapons **done** (48 headless checks; capsule contacts, banked fire, laser sustain, homing + AoE verified; 0 underruns windowed)
+Status: draft v5 · M0 bootstrap **done** · M1 note pipeline **done** · M2 physics + 3 weapons **done** · M3 enemies + asteroids + spawn director **done** (74 headless checks; live: 22 kills in 25 s, 1.1 spawns/s, 0 underruns)
 
 ---
 
@@ -349,7 +349,7 @@ Lightweight AI: `Approach / Attack / Die`, no behaviour trees.
 
 | Enemy | HP | Speed | Behaviour | Contact dmg | XP |
 | --- | --- | --- | --- | --- | --- |
-| Drone (chaser) | 18 | 110 | seek ship, no ranged | 8 | 1 |
+| Drone (chaser) | 18 | 130 | seek ship, no ranged | 8 | 1 |
 | Spitter | 30 | 70 | keeps 260 px, fires 1 slow plasma every 2 s | 6 | 2 |
 | Rammer | 55 | 190 | telegraph 0.6 s, then dash | 18 | 3 |
 | Elite orbiter | 220 | 90 | orbits, 3-shot spread | 10 | 12 |
@@ -366,8 +366,8 @@ Lightweight AI: `Approach / Attack / Die`, no behaviour trees.
 
 - **`MusicIntensity`** = smoothed `notes-per-row` over the last 8 rows, normalized 0..1, attack/release filtered. Also yields a **measured row duration** (from `RowChanged` timestamps) for HUD pulse and spawn pacing.
   - SharpMod does not expose speed/tempo, and our generated test module measured ~0.18 s per row against the classic 0.12 s assumption. So: **measure, never assume** 125 BPM / speed 6, and never convert row time to a BPM number (the formula needs the unknown speed).
-- Spawn budget per second = `base(t) * (0.6 + 0.8 * intensity)`: quiet breakdowns breathe, drum fills escalate. Track choice is *meaningful* without a second difficulty slider.
-- **Time curve** still caps: `base(t) = 0.8 + 0.12 * minutes` enemies/s, elite every 60 s after 3:00.
+- Spawn budget per second = `(1.2 + 0.15·minutes) * (0.55 + 0.9·intensity)`, clamped 0.5–8: quiet breakdowns breathe, drum fills escalate. Track choice is *meaningful* without a second difficulty slider.
+- Intensity is `notes-per-row / 2.5`, smoothed — a sparse 4-channel module lands near 0.35, a dense track near 1.0.
 - Caps: ~220 enemies / ~180 player projectiles / ~60 asteroids, all pooled.
 - Spawn ring at 1.1× viewport diagonal; despawn beyond 1.6×.
 - Asteroids spawn from 4:00 onward as a persistent hazard, denser in "quiet" sections — they are the pressure when the music is calm.
@@ -552,7 +552,7 @@ public sealed class LoadoutState {
 | M0 ✅ | Bootstrap | Godot 4.7.2 .NET project, SharpMod addon + Engine, csproj/sln, git init, main scene playing a module, CI stub | Editor opens, track plays, `dotnet build` clean, `run_project` headless starts without errors, CI green | 0.5 d |
 | M1 ✅ | **Note pipeline** | `INoteSource` + scheduler + latency offset + **measured row-timing probe** + calibration screen + debug overlay + one placeholder cannon | Click track fires the cannon *visibly in time*; overlay shows delta ms; synthetic tests pass | 2 d |
 | M2 ✅ | **Physics + ship + 3 weapons** | `ArcadeBody`/`CollisionWorld`/grid, swept projectiles, movement, hull, hardpoints, recoil, MG/Laser/Torpedo, pooling | All 3 fire from notes; laser sustains; torpedo locks/homes; recoil capped and never steals movement; 150 fast projectiles with zero tunneling; nose/flank impacts push along the hull normal | 3.5 d |
-| M3 | Enemies & asteroids | 4 enemies, 3 asteroid sizes + field spawner, all collision pairs, damage/i-frames, XP orbs, magnet | 5-minute survivable run; asteroids split; asteroid-vs-enemy damage works; no bodies sink into rocks | 3.5 d |
+| M3 ✅ | Enemies & asteroids | 4 enemies, 3 asteroid sizes + field spawner, all collision pairs, damage/i-frames, XP orbs, magnet | 5-minute survivable run; asteroids split; asteroid-vs-enemy damage works; no bodies sink into rocks | 3.5 d |
 | M4 | Loadout screen | Track library, instrument list + audition, slot cards, auto-suggest, validation | A player can build a valid loadout in <60 s without instructions | 2.5 d |
 | M5 | Progression | XP curve, level-up cards, slot 3/4 unlock, HUD, pause, death → results | Full run loop start→death→retry | 2.5 d |
 | M6 | Menus, i18n, polish | Main menu, settings, EN/RU CSV + runtime switch, gamepad nav | Language toggles at runtime; all keys translated; pad-only navigation works | 2 d |
@@ -565,6 +565,10 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 **M2 measured on this machine:** 48/48 headless checks (capsule nose/flank normals, AABB corner rejection, mass-weighted impulses, one impact per pair, grid queries, gun bank/cooldown, laser line damage + release, torpedo homing/AoE/in-flight cap); live run: 53 projectile hits and 8 dummy kills in 10 s, 0 underruns, no tunneling at 1400 px/s.
 
 **Known M2 shortcuts (deliberate, closed later):** `WeaponDef` is a plain CLR object with code-defined presets — the `Resource`/`.tres` migration belongs with the loadout UI (M4). Per-weapon recoil caps are approximated by one global 120 px/s cap; M7 tunes the split. Enemy contact damage is wired, but enemies do not yet pursue (M3).
+
+**M3 measured on this machine:** 74/74 headless checks (drone pursuit, spitter range-keeping + fire, rammer telegraph→dash, elite 3-shot spread, hostile-vs-friendly bolt filtering, asteroid splitting, director rate/radius, arena reflection, contact rules). Live 25 s run: 1.1 spawns/s at intensity 0.36, 22 kills, 7 rocks, ship took 8 damage, 0 underruns.
+
+**Known M3 shortcuts:** no XP orbs or level-ups yet (M5), no run-end screen, enemies do not avoid asteroids, elite timer is time-based rather than wave-based, and the test module's 4 instruments mean some presets reuse the same binding.
 
 **Critical order:** M1 before content, and M2's physics core before enemy count tuning. If latency is bolted on after weapons feel "wrong", or if recoil is added after the movement feel is locked, both get thrown away.
 

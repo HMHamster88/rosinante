@@ -3,27 +3,31 @@ using System.Collections.Generic;
 using Godot;
 using Rosinante.Core.Physics;
 using Rosinante.Enemies;
+using Rosinante.Hazards;
 using Rosinante.Player;
 using Rosinante.Weapons;
 
 namespace Rosinante.Fx;
 
 /// <summary>
-/// Draws the simulation: bodies, projectiles, beams, reticle. Kept separate from
-/// the physics so the world stays headless-testable and renderable at any size.
+/// Draws the simulation: ship, enemies, asteroids, projectiles, beams, arena and
+/// reticle. Separated from the physics so the world stays headless-testable.
 /// </summary>
 public partial class BattleView : Node2D
 {
     private static readonly Color HullColor = new("7fe7ff");
     private static readonly Color TrimColor = new("2aa8c4");
-    private static readonly Color EnemyColor = new("ff6b9d");
     private static readonly Color BoltColor = new("9ff5ff");
+    private static readonly Color HostileBoltColor = new("ff4fd8");
     private static readonly Color BeamColor = new("62fff0");
+    private static readonly Color RockColor = new("9aa7b4");
+    private static readonly Color EliteColor = new("c084fc");
 
     public CollisionWorld World = null!;
     public ProjectileSystem Projectiles = null!;
     public ShipController Ship = null!;
-    public IReadOnlyList<DummyUnit> Dummies = Array.Empty<DummyUnit>();
+    public IReadOnlyList<EnemyUnit> Enemies = Array.Empty<EnemyUnit>();
+    public IReadOnlyList<Asteroid> Asteroids = Array.Empty<Asteroid>();
     public ArcadeBody? AimTarget;
     public bool DebugShapes;
 
@@ -41,16 +45,22 @@ public partial class BattleView : Node2D
 
     public override void _Draw()
     {
+        DrawArena();
         DrawBeams();
         DrawBolts();
         DrawMissiles();
-        DrawShip();
 
-        foreach (var dummy in Dummies)
+        foreach (var asteroid in Asteroids)
         {
-            if (dummy.Body.Alive) DrawDummy(dummy);
+            if (asteroid.Body.Alive) DrawAsteroid(asteroid);
         }
 
+        foreach (var enemy in Enemies)
+        {
+            if (enemy.Body.Alive) DrawEnemy(enemy);
+        }
+
+        DrawShip();
         DrawReticle();
 
         if (DebugShapes) DrawDebugShapes();
@@ -60,6 +70,14 @@ public partial class BattleView : Node2D
             Vector2 size = GetViewportRect().Size;
             DrawRect(new Rect2(Vector2.Zero, size), new Color(1f, 0.1f, 0.2f, 0.18f * DamageFlash));
         }
+    }
+
+    private void DrawArena()
+    {
+        DrawArc(Vector2.Zero, Arena.SoftRadius, 0f, Mathf.Tau, 256,
+            new Color(0.3f, 0.55f, 1f, 0.07f), 2f, true);
+        DrawArc(Vector2.Zero, Arena.HardRadius, 0f, Mathf.Tau, 256,
+            new Color(0.45f, 0.7f, 1f, 0.16f), 3f, true);
     }
 
     private void DrawShip()
@@ -92,7 +110,6 @@ public partial class BattleView : Node2D
         outline[^1] = world[0];
         DrawPolyline(outline, TrimColor, 1.5f, true);
 
-        // Engine flare, scaled by how hard the ship is moving.
         float thrust = Mathf.Clamp(body.TotalVelocity.Length() / Ship.MaxSpeed, 0.25f, 1f);
         float length = 6f + 12f * thrust;
         DrawColoredPolygon(new[]
@@ -115,18 +132,89 @@ public partial class BattleView : Node2D
         DrawCircle(body.Position, 2f, new Color(1f, 1f, 1f, 0.9f));
     }
 
-    private void DrawDummy(DummyUnit dummy)
+    private void DrawEnemy(EnemyUnit enemy)
     {
-        var body = dummy.Body;
-        Color color = EnemyColor.Lerp(Colors.White, dummy.Flash);
-        DrawCircle(body.Position, body.Radius, new Color(color, 0.18f));
-        DrawArc(body.Position, body.Radius, 0f, Mathf.Tau, 26, color, 2f, true);
+        var body = enemy.Body;
+        Color color = KindColor(enemy.Kind).Lerp(Colors.White, enemy.Flash);
+        Vector2 forward = body.TotalVelocity.LengthSquared() > 4f
+            ? body.TotalVelocity.Normalized()
+            : Vector2.Right;
+
+        switch (enemy.Kind)
+        {
+            case EnemyKind.Drone:
+                DrawColoredPolygon(new[]
+                {
+                    body.Position + forward * body.Radius,
+                    body.Position + forward.Rotated(2.4f) * body.Radius,
+                    body.Position + forward.Rotated(-2.4f) * body.Radius,
+                }, color);
+                break;
+
+            case EnemyKind.Spitter:
+                DrawPolygon(body.Position, body.Radius, 6, body.Heading, new Color(color, 0.25f), color);
+                DrawCircle(body.Position, 3f, color);
+                break;
+
+            case EnemyKind.Rammer:
+                DrawPolygon(body.Position, body.Radius, 4, body.Heading + Mathf.Pi * 0.25f,
+                    new Color(color, 0.3f), color);
+                if (enemy is RammerEnemy rammer && rammer.State == RammerState.Telegraph)
+                {
+                    float progress = rammer.TelegraphProgress;
+                    DrawArc(body.Position, body.Radius + 8f + 26f * progress, 0f, Mathf.Tau, 24,
+                        new Color(1f, 0.35f, 0.25f, 0.8f * (1f - progress)), 2f, true);
+                }
+                break;
+
+            case EnemyKind.Elite:
+                DrawCircle(body.Position, body.Radius, new Color(EliteColor, 0.16f));
+                DrawArc(body.Position, body.Radius, 0f, Mathf.Tau, 36, color, 3f, true);
+                DrawArc(body.Position, body.Radius * 0.55f, 0f, Mathf.Tau, 24,
+                    new Color(color, 0.7f), 2f, true);
+                for (int i = 0; i < 3; i++)
+                {
+                    float angle = body.Heading + i * Mathf.Tau / 3f;
+                    DrawCircle(body.Position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * body.Radius * 0.75f,
+                        3f, color);
+                }
+                break;
+        }
 
         float health = body.MaxHp > 0f ? body.Hp / body.MaxHp : 0f;
-        DrawArc(body.Position, body.Radius + 4f, -Mathf.Pi * 0.5f,
-            -Mathf.Pi * 0.5f + Mathf.Tau * health, 26, new Color(color, 0.8f), 2f, true);
+        if (health < 0.999f)
+        {
+            DrawArc(body.Position, body.Radius + 5f, -Mathf.Pi * 0.5f,
+                -Mathf.Pi * 0.5f + Mathf.Tau * health, 24, new Color(color, 0.85f), 2f, true);
+        }
+    }
 
-        DrawCircle(body.Position, 3f, color);
+    private void DrawAsteroid(Asteroid asteroid)
+    {
+        var body = asteroid.Body;
+        Color color = RockColor.Lerp(Colors.White, asteroid.Flash);
+        int count = asteroid.Shape.Length;
+
+        var points = new Vector2[count];
+        for (int i = 0; i < count; i++)
+        {
+            float angle = asteroid.Spin + i * Mathf.Tau / count;
+            float radius = body.Radius * asteroid.Shape[i];
+            points[i] = body.Position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+        }
+
+        DrawColoredPolygon(points, new Color(0.36f, 0.4f, 0.46f, 0.9f));
+
+        var outline = new Vector2[count + 1];
+        points.CopyTo(outline, 0);
+        outline[^1] = points[0];
+        DrawPolyline(outline, color, 1.5f, true);
+
+        // A couple of craters so rotation is readable.
+        DrawCircle(body.Position + new Vector2(body.Radius * 0.25f, -body.Radius * 0.15f),
+            body.Radius * 0.12f, new Color(color, 0.35f));
+        DrawCircle(body.Position + new Vector2(-body.Radius * 0.3f, body.Radius * 0.2f),
+            body.Radius * 0.08f, new Color(color, 0.28f));
     }
 
     private void DrawBolts()
@@ -135,9 +223,10 @@ public partial class BattleView : Node2D
         {
             if (!bolt.Active) continue;
 
+            Color color = bolt.Hostile ? HostileBoltColor : BoltColor;
             Vector2 back = bolt.Position - bolt.Velocity.Normalized() * 12f;
-            DrawLine(back, bolt.Position, BoltColor, 2f, true);
-            DrawCircle(bolt.Position, 6f, new Color(BoltColor, 0.16f));
+            DrawLine(back, bolt.Position, color, 2f, true);
+            DrawCircle(bolt.Position, 6f, new Color(color, 0.16f));
             DrawCircle(bolt.Position, 2f, new Color(1f, 1f, 1f, 0.9f));
         }
     }
@@ -200,8 +289,33 @@ public partial class BattleView : Node2D
         foreach (var other in World.Bodies)
         {
             if (!other.Alive) continue;
-            if (other.IsCapsule) continue;
-            DrawCircle(other.Position, other.Radius, new Color(0.2f, 1f, 0.6f, 0.12f));
+            DrawCircle(other.Position, other.Radius, new Color(0.2f, 1f, 0.6f, 0.1f));
         }
+    }
+
+    private static Color KindColor(EnemyKind kind) => kind switch
+    {
+        EnemyKind.Drone => new Color("ff6b9d"),
+        EnemyKind.Spitter => new Color("ffb86b"),
+        EnemyKind.Rammer => new Color("ff5252"),
+        EnemyKind.Elite => EliteColor,
+        _ => Colors.White,
+    };
+
+    private void DrawPolygon(Vector2 center, float radius, int sides, float rotation, Color fill, Color outline)
+    {
+        var points = new Vector2[sides];
+        for (int i = 0; i < sides; i++)
+        {
+            float angle = rotation + i * Mathf.Tau / sides;
+            points[i] = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+        }
+
+        DrawColoredPolygon(points, fill);
+
+        var closed = new Vector2[sides + 1];
+        points.CopyTo(closed, 0);
+        closed[^1] = points[0];
+        DrawPolyline(closed, outline, 1.5f, true);
     }
 }

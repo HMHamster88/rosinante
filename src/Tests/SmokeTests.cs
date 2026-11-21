@@ -4,6 +4,8 @@ using Godot;
 using Rosinante.Core.Music;
 using Rosinante.Core.Notes;
 using Rosinante.Core.Physics;
+using Rosinante.Enemies;
+using Rosinante.Hazards;
 using Rosinante.Player;
 using Rosinante.Weapons;
 
@@ -37,6 +39,12 @@ public partial class SmokeTests : Node
         TestTorpedoAoe();
         TestTorpedoInFlightCap();
         TestShipSteering();
+        TestEnemyBehaviours();
+        TestHostileBolts();
+        TestAsteroidSplitting();
+        TestSpawnDirector();
+        TestArenaBoundary();
+        TestContactRules();
 
         GD.Print($"Smoke: {_passed} passed, {_failed} failed");
         GetTree().Quit(_failed == 0 ? 0 : 1);
@@ -390,6 +398,169 @@ public partial class SmokeTests : Node
         Check("reverse is capped below forward speed",
             reverse.Body.Velocity.Length() <= reverse.MaxReverseSpeed + 1f &&
             reverse.MaxReverseSpeed < reverse.MaxSpeed);
+    }
+
+    private void TestEnemyBehaviours()
+    {
+        var world = new CollisionWorld();
+        var shots = new ProjectileSystem();
+        var ship = world.Add(new ArcadeBody
+        {
+            Position = Vector2.Zero, Radius = 10f, Layer = CollisionLayer.Ship, Hp = 100f, MaxHp = 100f,
+        });
+        var ctx = new EnemyContext(Vector2.Zero, world, shots, 5.0);
+
+        var drone = new DroneEnemy(world, new Vector2(300f, 0f));
+        float before = drone.Body.Position.DistanceTo(ship.Position);
+        for (int i = 0; i < 30; i++)
+        {
+            drone.Update(1.0 / 60.0, ctx);
+            world.Step(1f / 60f);
+        }
+        Check("drone closes on the ship", drone.Body.Position.DistanceTo(ship.Position) < before - 20f);
+
+        var spitter = new SpitterEnemy(world, new Vector2(100f, 0f), 0f);
+        spitter.Update(1.0 / 60.0, new EnemyContext(Vector2.Zero, world, shots, 1.0));
+        Check("spitter backs off inside its ring", spitter.Body.Velocity.X > 10f);
+        Check("spitter fires hostile plasma", CountHostileBolts(shots) > 0);
+
+        var rammer = new RammerEnemy(world, new Vector2(300f, 0f));
+        rammer.Update(1.0 / 60.0, ctx);
+        Check("rammer telegraphs before dashing", rammer.State == RammerState.Telegraph);
+
+        for (int i = 0; i < 45; i++) rammer.Update(1.0 / 60.0, ctx);
+        Check("rammer dashes after the telegraph",
+            rammer.State == RammerState.Dash && rammer.Body.Velocity.Length() > 400f);
+
+        shots.Reset();
+        var elite = new EliteEnemy(world, new Vector2(300f, 0f), 0f);
+        elite.Update(1.0 / 60.0, new EnemyContext(Vector2.Zero, world, shots, 5.0));
+        Check("elite fires a three-shot spread", CountHostileBolts(shots) == 3);
+    }
+
+    private void TestHostileBolts()
+    {
+        var world = new CollisionWorld();
+        var shots = new ProjectileSystem();
+        var ship = world.Add(new ArcadeBody
+        {
+            Position = Vector2.Zero, Radius = 12f, Mass = 1f,
+            Layer = CollisionLayer.Ship, Hp = 100f, MaxHp = 100f,
+        });
+        world.RebuildGrid();
+
+        float damage = 0f;
+        shots.BodyHit += (body, amount) =>
+        {
+            if (body.Layer == CollisionLayer.Ship) damage += amount;
+        };
+
+        // Friendly fire must not touch the ship.
+        shots.FireBolt(new Vector2(-60f, 0f), Vector2.Right, 400f, 9f, 1f, 4f, 0);
+        for (int i = 0; i < 20; i++)
+        {
+            world.Step(1f / 60f);
+            shots.Step(1.0 / 60.0, world);
+        }
+        Check("friendly bolts pass through the ship", Math.Abs(damage) < 0.001f);
+
+        shots.FireBolt(new Vector2(-60f, 0f), Vector2.Right, 400f, 7f, 1f, 4f, 0, hostile: true);
+        for (int i = 0; i < 20; i++)
+        {
+            world.Step(1f / 60f);
+            shots.Step(1.0 / 60.0, world);
+        }
+        Check("hostile bolts hit the ship", Math.Abs(damage - 7f) < 0.001f);
+    }
+
+    private void TestAsteroidSplitting()
+    {
+        var world = new CollisionWorld();
+        var field = new AsteroidField();
+        world.Add(new ArcadeBody { Position = Vector2.Zero, Radius = 10f, Layer = CollisionLayer.Ship });
+
+        for (int i = 0; i < 6; i++) field.Update(0.9, 0.0, 0f, Vector2.Zero, world);
+        Check("field seeds asteroids", field.Asteroids.Count > 0);
+
+        Asteroid? target = null;
+        foreach (var asteroid in field.Asteroids)
+        {
+            if (asteroid.Size <= 0) continue;
+            target = asteroid;
+            break;
+        }
+
+        Check("field includes a splittable rock", target is not null);
+        if (target is null) return;
+
+        int size = target.Size;
+        target.Body.Damage(999f);
+        field.Update(1.0 / 60.0, 1.0, 0f, Vector2.Zero, world);
+
+        bool foundChild = false;
+        foreach (var asteroid in field.Asteroids)
+            if (asteroid.Size == size - 1) foundChild = true;
+
+        Check("destroyed rock splits into smaller ones", foundChild);
+        Check("split adds bodies to the field", field.Asteroids.Count >= 2);
+    }
+
+    private void TestSpawnDirector()
+    {
+        var world = new CollisionWorld();
+        var shots = new ProjectileSystem();
+        world.Add(new ArcadeBody { Position = Vector2.Zero, Radius = 10f, Layer = CollisionLayer.Ship, Hp = 100f, MaxHp = 100f });
+
+        var quiet = new SpawnDirector();
+        quiet.Update(0.016, 30.0, 0f, Vector2.Zero, world, shots);
+        var loud = new SpawnDirector();
+        loud.Update(0.016, 30.0, 1f, Vector2.Zero, world, shots);
+        Check("intensity raises the spawn rate", loud.SpawnRate > quiet.SpawnRate);
+
+        var director = new SpawnDirector();
+        for (int i = 0; i < 120; i++)
+            director.Update(1.0 / 60.0, i / 60.0, 1f, Vector2.Zero, world, shots);
+
+        Check("director spawns enemies", director.Enemies.Count > 0);
+
+        bool outside = true;
+        foreach (var enemy in director.Enemies)
+            if (enemy.Body.Position.Length() < 400f) outside = false;
+        Check("enemies spawn outside the safety radius", outside);
+    }
+
+    private void TestArenaBoundary()
+    {
+        var world = new CollisionWorld();
+        var body = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(Arena.HardRadius + 30f, 0f),
+            Velocity = new Vector2(120f, 0f),
+            Radius = 10f,
+            Layer = CollisionLayer.Asteroid,
+        });
+
+        Arena.Apply(world, 1f / 60f);
+        Check("arena clamps the hard limit", body.Position.Length() <= Arena.HardRadius + 0.01f);
+        Check("arena reflects outward velocity", body.Velocity.X < 0f);
+    }
+
+    private void TestContactRules()
+    {
+        Check("asteroid damage scales with closing speed",
+            ContactRules.ShipDamageFromAsteroid(400f) > ContactRules.ShipDamageFromAsteroid(100f));
+
+        var enemy = new ArcadeBody { Layer = CollisionLayer.Enemy };
+        Check("enemy contact damage is constant",
+            Math.Abs(ContactRules.ShipContactDamage(enemy, 500f) - ContactRules.ShipEnemyDamage) < 0.001f);
+    }
+
+    private static int CountHostileBolts(ProjectileSystem projectiles)
+    {
+        int count = 0;
+        foreach (var bolt in projectiles.Bolts)
+            if (bolt.Active && bolt.Hostile) count++;
+        return count;
     }
 
     // ----------------------------------------------------------------- helpers
