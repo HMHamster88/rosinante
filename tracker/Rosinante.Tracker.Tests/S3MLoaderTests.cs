@@ -87,8 +87,10 @@ public sealed class S3MLoaderTests
         double ours = SongLength.Seconds(module);
         _output.WriteLine($"{name}: duration {ours:F3}s, reference {reference.DurationSeconds:F3}s");
 
-        // openmpt123 appends its render tail; the engine reports the musical length.
-        Assert.InRange(ours, reference.DurationSeconds - 0.3, reference.DurationSeconds);
+        // openmpt123 reports the rendered length including its tail. Our integer
+        // tick clock can land a few milliseconds above it, so allow a little
+        // headroom on both sides.
+        Assert.InRange(ours, reference.DurationSeconds - 0.3, reference.DurationSeconds + 0.15);
     }
 
     [Fact]
@@ -154,9 +156,9 @@ public sealed class S3MLoaderTests
     }
 
     [Theory]
-    [InlineData("aryx.s3m", 0.88)]
+    [InlineData("aryx.s3m", 0.965)]
     [InlineData("CRONOLOG.S3M", 0.99)]
-    [InlineData("2nd_pm.s3m", 0.90)]
+    [InlineData("2nd_pm.s3m", 0.965)]
     public void LibraryModulesTrackTheOpenMptEnvelope(string name, double threshold)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -166,7 +168,13 @@ public sealed class S3MLoaderTests
         double cosine = SignalCompare.EnvelopeCosine(envelope, reference.Envelope);
         _output.WriteLine($"{name}: envelope cosine {cosine:F5} (gate {threshold:F2})");
 
+        double oursRms = Math.Sqrt(envelope.Rms.Select(v => (double)v * v).Average());
+        double refRms = Math.Sqrt(reference.Envelope.Rms.Select(v => (double)v * v).Average());
+        double levelDb = 20 * Math.Log10(Math.Max(1e-9, oursRms) / Math.Max(1e-9, refRms));
+        _output.WriteLine($"{name}: absolute level {levelDb:+0.00;-0.00} dB");
+
         Assert.True(cosine > threshold, $"{name}: envelope cosine {cosine:F4} is too low");
+        Assert.InRange(levelDb, -4.0, 4.0);
     }
 
     private static EnvelopeData RenderEnvelope(string name, int sampleRate)

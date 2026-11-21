@@ -23,7 +23,8 @@ public sealed class TrackerModule
         IReadOnlyList<int>? channelPans = null,
         int initialGlobalVolume = 64,
         IReadOnlyList<TrackerInstrument>? instruments = null,
-        bool linearFrequency = false)
+        bool linearFrequency = false,
+        int samplePreAmp = 48)
     {
         ArgumentNullException.ThrowIfNull(info);
         ArgumentNullException.ThrowIfNull(orderList);
@@ -46,6 +47,7 @@ public sealed class TrackerModule
         InitialGlobalVolume = Math.Clamp(initialGlobalVolume, 0, 64);
         Instruments = instruments ?? Array.Empty<TrackerInstrument>();
         LinearFrequency = linearFrequency;
+        SamplePreAmp = Math.Clamp(samplePreAmp, 0, 128);
     }
 
     public TrackerSongInfo Info { get; }
@@ -67,6 +69,13 @@ public sealed class TrackerModule
     public int InitialGlobalVolume { get; }
     public IReadOnlyList<TrackerInstrument> Instruments { get; }
     public bool LinearFrequency { get; }
+
+    /// <summary>
+    /// OpenMPT's sample pre-amp, 0..128 (128 = our unattenuated mix). It is
+    /// format-dependent: MOD derives it from the channel count, XM/IT default
+    /// to 48, and S3M derives it from the header's master volume.
+    /// </summary>
+    public int SamplePreAmp { get; }
 
     public TrackerSample? GetSample(byte instrument)
     {

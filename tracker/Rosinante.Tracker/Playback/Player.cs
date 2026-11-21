@@ -82,7 +82,7 @@ public sealed class Player
         _loopStart = new int[_voices.Length];
         _loopCount = new int[_voices.Length];
         _globalVolume = module.InitialGlobalVolume;
-        DurationSeconds = SongLength.Seconds(module);
+        DurationSeconds = SongLength.Seconds(module, sampleRate);
         ResetTo(0, 0);
     }
 
@@ -93,6 +93,8 @@ public sealed class Player
     public int CurrentOrder => _order;
     public int CurrentPattern => _pattern;
     public int CurrentRow => _row;
+    public int CurrentSpeed => _speed;
+    public int CurrentTempo => _tempo;
     public double PositionSeconds => _renderedFrames / (double)_sampleRate;
 
     public void SetRepeat(bool repeat) => _repeat = repeat;
@@ -217,7 +219,9 @@ public sealed class Player
         _framesUntilTick = _nextTickSamples;
     }
 
-    private double TickSamples(int tempo) => _sampleRate * 2.5 / tempo;
+    private double TickSamples(int tempo) =>
+        // OpenMPT's classic tempo: Util::muldiv(rate, 5, tempo * 2), which truncates.
+        ((long)_sampleRate * 5) / (tempo * 2L);
 
     private void AdvanceRow()
     {
@@ -228,6 +232,15 @@ public sealed class Player
         }
         else if (_jumpPending)
         {
+            // SongLength/OpenMPT's "song length" ends on the first backward
+            // jump. Only a looping player continues through it.
+            if (!_repeat && _pendingOrder <= _order)
+            {
+                _jumpPending = false;
+                _ended = true;
+                return;
+            }
+
             _order = _pendingOrder;
             _row = _pendingRow;
             _jumpPending = false;
@@ -1042,16 +1055,17 @@ public sealed class Player
             float envelope = voice.VolumeEnvelopeValue / 64f;
             float fade = voice.FadeOutVolume / 65536f;
             float gain = volume / 64f * envelope * fade * global;
-            float pan = voice.PanEnvelopeValue >= 0
-                ? voice.PanEnvelopeValue * 4 / 256f
-                : voice.Pan / 256f;
+            int pan = voice.PanEnvelopeValue >= 0
+                ? Math.Min(255, voice.PanEnvelopeValue * 4)
+                : voice.Pan;
+            float panPosition = pan / 256f;
 
-            left += value * gain * (1f - pan);
-            right += value * gain * pan;
+            left += value * gain * (1f - panPosition);
+            right += value * gain * panPosition;
         }
 
-        left = Math.Clamp(left, -1f, 1f);
-        right = Math.Clamp(right, -1f, 1f);
+        left = Math.Clamp(left * (_module.SamplePreAmp / 128f), -1f, 1f);
+        right = Math.Clamp(right * (_module.SamplePreAmp / 128f), -1f, 1f);
     }
 
     private static float ReadVoice(ref Voice voice)

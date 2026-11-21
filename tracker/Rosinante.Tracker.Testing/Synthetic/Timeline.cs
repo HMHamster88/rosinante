@@ -32,13 +32,20 @@ public readonly record struct TimelineSegment(
         {
             int passes = Math.Max(1, Repeats);
             int rows = (LastRow - FirstRow + 1) * passes;
-            double tick = 2500.0 / Bpm;
-            double total = rows * TicksPerRow * tick;
+            int tick = TickSamples(Bpm);
+            double total = rows * (double)TicksPerRow * tick * 1000.0 / ReferenceRate;
             if (FirstTickBpm > 0)
-                total += 2500.0 / FirstTickBpm - tick;
+                total += (TickSamples(FirstTickBpm) - tick) * 1000.0 / ReferenceRate;
             return total;
         }
     }
+
+    /// <summary>OpenMPT's classic tempo tick at the reference render rate.</summary>
+    public const int ReferenceRate = 44100;
+
+    /// <summary>muldiv(rate, 5, bpm * 2) with OpenMPT's truncating division.</summary>
+    public static int TickSamples(int bpm) =>
+        (ReferenceRate * 5) / (bpm * 2);
 }
 
 public readonly record struct ExpectedRow(int Order, int Row, double TimeMilliseconds);
@@ -69,9 +76,11 @@ public sealed class ModFixture
                     yield return new ExpectedRow(segment.Order, row, time);
 
                     bool firstTick = pass == 0 && row == segment.FirstRow && segment.FirstTickBpm > 0;
-                    double rowMs = segment.TicksPerRow * 2500.0 / segment.Bpm;
+                    int tick = TimelineSegment.TickSamples(segment.Bpm);
+                    double rowMs = segment.TicksPerRow * (double)tick * 1000.0 / TimelineSegment.ReferenceRate;
                     if (firstTick)
-                        rowMs += 2500.0 / segment.FirstTickBpm - 2500.0 / segment.Bpm;
+                        rowMs += (TimelineSegment.TickSamples(segment.FirstTickBpm) - tick)
+                                 * 1000.0 / TimelineSegment.ReferenceRate;
                     time += rowMs;
                 }
             }

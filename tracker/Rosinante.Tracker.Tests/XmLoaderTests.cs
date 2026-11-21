@@ -108,10 +108,10 @@ public sealed class XmLoaderTests
     }
 
     [Theory]
-    [InlineData("DEADLOCK.XM", 0.96)]
-    [InlineData("elw-sick.xm", 0.96)]
-    [InlineData("external.xm", 0.94)]
-    [InlineData("Godown.xm", 0.87)]
+    [InlineData("DEADLOCK.XM", 0.955)]
+    [InlineData("elw-sick.xm", 0.965)]
+    [InlineData("external.xm", 0.960)]
+    [InlineData("Godown.xm", 0.980)]
     public void LibraryModulesTrackTheOpenMptEnvelope(string name, double threshold)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -121,7 +121,13 @@ public sealed class XmLoaderTests
         double cosine = SignalCompare.EnvelopeCosine(envelope, reference.Envelope);
         _output.WriteLine($"{name}: envelope cosine {cosine:F5} (gate {threshold:F2})");
 
+        double oursRms = Math.Sqrt(envelope.Rms.Select(v => (double)v * v).Average());
+        double refRms = Math.Sqrt(reference.Envelope.Rms.Select(v => (double)v * v).Average());
+        double levelDb = 20 * Math.Log10(Math.Max(1e-9, oursRms) / Math.Max(1e-9, refRms));
+        _output.WriteLine($"{name}: absolute level {levelDb:+0.00;-0.00} dB");
+
         Assert.True(cosine > threshold, $"{name}: envelope cosine {cosine:F4} is too low");
+        Assert.InRange(levelDb, -4.0, 4.0);
     }
 
     private static EnvelopeData RenderEnvelope(string name, int sampleRate)

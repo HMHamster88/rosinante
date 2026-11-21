@@ -6,4 +6,7 @@ namespace Rosinante.Tracker.Loaders;
 public sealed class UnsupportedModuleException : Exception
 {
     public UnsupportedModuleException(string message) : base(message) { }
+
+    public UnsupportedModuleException(string message, Exception? innerException)
+        : base(message, innerException) { }
 }

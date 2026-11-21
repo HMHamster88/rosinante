@@ -112,7 +112,6 @@ public static class S3MLoader
             DurationSeconds: 0);
 
         _ = flags;
-        _ = masterVolume;
         _ = ultraClicks;
 
         return new TrackerModule(
@@ -126,7 +125,32 @@ public static class S3MLoader
             pitchMode: TrackerPitchMode.S3M,
             style: TrackerStyle.ScreamTracker,
             channelPans: channelPans,
-            initialGlobalVolume: Math.Clamp(globalVolume, 0, 64));
+            initialGlobalVolume: Math.Clamp(globalVolume, 0, 64),
+            samplePreAmp: ComputeSamplePreAmp(masterVolume, formatVersion));
+    }
+
+    /// <summary>
+    /// Port of OpenMPT's S3M sample pre-amp (soundlib/Load_s3m.cpp): the master
+    /// volume byte becomes the pre-amp, with the mono and old-version special
+    /// cases.
+    /// </summary>
+    private static int ComputeSamplePreAmp(int masterVolume, int formatVersion)
+    {
+        int preAmp;
+        if (formatVersion == 1 && masterVolume < 8)
+            preAmp = Math.Min((masterVolume + 1) * 0x10, 0x7F);
+        else if (masterVolume == 2 || masterVolume == (2 | 0x10))
+            preAmp = 0x20;
+        else if ((masterVolume & 0x7F) == 0)
+            preAmp = 48;
+        else
+            preAmp = Math.Max(masterVolume & 0x7F, 0x10);
+
+        // Bit 7 is the stereo flag; mono files are attenuated by 8/11.
+        if ((masterVolume & 0x80) == 0)
+            preAmp = (preAmp * 8) / 11;
+
+        return Math.Clamp(preAmp, 0, 128);
     }
 
     private static int[] ReadChannelPans(ReadOnlySpan<byte> data, int channels, int usePanningTable,

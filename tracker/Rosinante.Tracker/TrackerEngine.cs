@@ -29,6 +29,8 @@ public sealed class TrackerEngine : ITrackerEngine
     public int CurrentOrder => _player.CurrentOrder;
     public int CurrentPattern => _player.CurrentPattern;
     public int CurrentRow => _player.CurrentRow;
+    public int CurrentSpeed => _player.CurrentSpeed;
+    public int CurrentTempo => _player.CurrentTempo;
     public double DurationSeconds => _player.DurationSeconds;
     public double PositionSeconds => _player.PositionSeconds;
 

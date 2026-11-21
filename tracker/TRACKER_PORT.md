@@ -20,7 +20,7 @@ translated; they are never vendored or compiled here.
 | **M4** | S3M loader, S3M pitch tables, order skipping, S3M effect rules | **done** |
 | **M5** | XM loader, instruments/envelopes/keymap, delta samples, ping-pong, key-off/fadeout | **done** |
 | **M6** | Game integration: managed player, exact row timeline, SharpMod removed | **done** |
-| M7 | Hardening: corpus, edge cases, perf/memory, fidelity pass | next |
+| **M7** | Hardening + fidelity pass: tick clock, pre-amp, panning, loader contract, perf | **done** |
 
 IT/MPTM and other formats are explicitly out of scope for v1.
 
@@ -171,6 +171,67 @@ IT/MPTM and other formats are explicitly out of scope for v1.
   176 Godot checks, menu/loadout/playground/loadout-to-run smokes, export and a
   packaged `--smoke-launch`. Windowed runs hold 0–2 underruns at 60 fps; the
   high counts headless are the dummy audio driver's bursty mix blocks.
+
+## M7 notes
+
+The fidelity pass found three systematic errors hidden by the M5 gates, all fixed
+with reference-measured results:
+
+1. **Classic tempo ticks are integer samples.** OpenMPT computes
+   `muldiv(rate, 5, tempo * 2)` per tick, truncating (verified by rendering a
+   synthetic 140 BPM MOD with `openmpt123` and measuring 787 samples/tick).
+   The port had used an exact fractional tick *and* reset the frame counter each
+   tick, which forced a whole extra frame per tick and drifted 100–850 ms over a
+   song. `Player` and `SongLength` now use the same integer tick.
+2. **Sample pre-amp.** OpenMPT attenuates the mix by the module's
+   `m_nSamplePreAmp`: MOD uses `clamp(256 / channels, 32, 128)`, XM defaults to
+   48, and S3M derives it from the header's master volume (with its mono and
+   old-version cases). The port now carries `TrackerModule.SamplePreAmp` and
+   scales the mix by `preamp / 128`; absolute levels moved from 0–10 dB hot to
+   within ~±2.5 dB on the whole library.
+3. **MOD panning is LRRL**: channels 0/3 at 0x40 and 1/2 at 0xC0, not centre.
+   The mixer uses OpenMPT's linear pan law (its `Compatible` mix level, which is
+   also what openmpt123 defaults to).
+
+Also fixed:
+- With repeat off, playback now stops at the first backward order jump, exactly
+  like `SongLength`/OpenMPT's song length; previously it kept playing the order
+  list past the loop point.
+- `SongLength.Seconds`/`Rows` take a sample rate (default 44100) and share the
+  integer tick clock, so durations and row times stay exact at the render rate.
+- `TrackerLoader` now guarantees `UnsupportedModuleException` for every
+  malformed file (wrapping raw index/stream errors). New truncation and
+  bit-flip tests cover all three loaders; a no-allocation render test pins the
+  hot path; row-event and mute tests cover the M6 integration APIs.
+
+### Scores after M7
+
+| Track | M5 | M7 | Gate |
+| --- | --- | --- | --- |
+| `CRONOLOG.S3M` | 0.9947 | **0.9947** | 0.99 |
+| `2nd_pm.s3m` | 0.9106 | **0.9719** | 0.965 |
+| `aryx.s3m` | 0.8886 | **0.9707** | 0.965 |
+| `Godown.xm` | 0.8798 | **0.9856** | 0.98 |
+| `elw-sick.xm` | 0.9681 | **0.9711** | 0.965 |
+| `external.xm` | 0.9454 | **0.9692** | 0.96 |
+| `DEADLOCK.XM` | 0.9624 | **0.9625** | 0.955 |
+| `stardstm.mod` | 0.9868 | **0.9865** | 0.98 |
+
+Absolute-level gates (±4 dB) now run alongside the envelope gates.
+
+### Remaining M7 stretch items
+
+- **8-tap Kaiser-sinc resampler.** The port still uses cubic; OpenMPT's default
+  is a 12-bit-phase, 8-tap Kaiser-windowed sinc (cutoff 0.97). It is the most
+  likely cause of `DEADLOCK.XM`'s residual ~-2.4 dB absolute level and the last
+  few percent of waveform correlation.
+- **XM linear-frequency slide units and auto-vibrato** (static pitch is already
+  correct); **volume ramping** and the finer S3M volume-column details.
+- The remaining ~3 % envelope error is in dense arpeggio passages, not timing:
+  every track now has zero drift against the reference.
+- `tests/music/rosinante_test.mod` is generated; the tracker corpus still has
+  three upstream fixtures, so broader real-world coverage remains a long-term
+  hardening task.
 
 ## Repository layout
 

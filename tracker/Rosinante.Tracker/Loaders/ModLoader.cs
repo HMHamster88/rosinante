@@ -88,6 +88,10 @@ public static class ModLoader
             Samples: headers.Length,
             DurationSeconds: 0);
 
+        var channelPans = new int[layout.Channels];
+        for (int i = 0; i < channelPans.Length; i++)
+            channelPans[i] = ((i & 3) is 1 or 2) ? 0xC0 : 0x40;
+
         return new TrackerModule(
             info,
             orders,
@@ -96,7 +100,11 @@ public static class ModLoader
             initialSpeed: 6,
             initialTempo: 125,
             restartOrder: restart < orderCount ? restart : 0,
-            pitchMode: TrackerPitchMode.AmigaMod);
+            pitchMode: TrackerPitchMode.AmigaMod,
+            style: TrackerStyle.ProTracker,
+            channelPans: channelPans,
+            // OpenMPT: Clamp(256 / channels, 32, 128).
+            samplePreAmp: Math.Clamp(256 / layout.Channels, 32, 128));
     }
 
     private static TrackerPattern ReadPattern(ref ByteReader reader, int channels)

@@ -21,12 +21,13 @@ public static class SongLength
 {
     private const int MaxTicks = 1_000_000;
 
-    public static double Seconds(TrackerModule module)
+    public static double Seconds(TrackerModule module, int sampleRate = 44100)
     {
         ArgumentNullException.ThrowIfNull(module);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleRate);
 
         double end = 0;
-        Walk(module, static (int _, int _, int _, double start, double duration, ref double state) =>
+        Walk(module, sampleRate, static (int _, int _, int _, double start, double duration, ref double state) =>
             state = Math.Max(state, start + duration), ref end);
         return end;
     }
@@ -37,12 +38,13 @@ public static class SongLength
     /// constant row length, so tempo changes, pattern breaks and loops line up
     /// with what the player actually does.
     /// </summary>
-    public static IReadOnlyList<RowTiming> Rows(TrackerModule module)
+    public static IReadOnlyList<RowTiming> Rows(TrackerModule module, int sampleRate = 44100)
     {
         ArgumentNullException.ThrowIfNull(module);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleRate);
 
         var rows = new List<RowTiming>();
-        Walk(module, (int order, int pattern, int row, double start, double duration, ref List<RowTiming> state) =>
+        Walk(module, sampleRate, (int order, int pattern, int row, double start, double duration, ref List<RowTiming> state) =>
             state.Add(new RowTiming(order, pattern, row, start, duration)), ref rows);
         return rows;
     }
@@ -50,7 +52,8 @@ public static class SongLength
     private delegate void RowVisitor<TState>(
         int order, int pattern, int row, double start, double duration, ref TState state);
 
-    private static void Walk<TState>(TrackerModule module, RowVisitor<TState> visit, ref TState state)
+    private static void Walk<TState>(TrackerModule module, int sampleRate,
+        RowVisitor<TState> visit, ref TState state)
     {
         int order = 0;
         int row = 0;
@@ -127,9 +130,10 @@ public static class SongLength
                 rowTicks = 1;
 
             // ProTracker applies a tempo change after the row's first tick.
-            double rowDuration = 2.5 / oldTempo;
-            if (rowTicks > 1)
-                rowDuration += (rowTicks - 1) * 2.5 / tempo;
+            // OpenMPT computes each tick in whole samples with muldiv(rate, 5, bpm*2).
+            long firstTick = TickSamples(sampleRate, oldTempo);
+            long tick = TickSamples(sampleRate, tempo);
+            double rowDuration = (firstTick + (rowTicks - 1) * tick) / (double)sampleRate;
 
             visit(order, pattern, row, seconds, rowDuration, ref state);
             seconds += rowDuration;
@@ -162,6 +166,10 @@ public static class SongLength
             }
         }
     }
+
+    /// <summary>OpenMPT's classic tempo: muldiv(rate, 5, bpm * 2), which truncates.</summary>
+    private static long TickSamples(int sampleRate, int tempo) =>
+        ((long)sampleRate * 5) / (tempo * 2L);
 
     private static bool ResolveOrder(TrackerModule module, ref int order, out int pattern)
     {
