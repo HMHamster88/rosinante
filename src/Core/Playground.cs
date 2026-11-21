@@ -94,6 +94,10 @@ public partial class Playground : Node2D
     private double _autoPickTimer;
     private int _startLevel = 1;
     private int _xpMultiplier = 1;
+    private int _stress;
+    private double _stressBoltTimer;
+    private long _simUsec;
+    private long _simFrames;
     private int _notesThisSecond;
     private int _firesThisSecond;
     private int _noteRate;
@@ -206,6 +210,7 @@ public partial class Playground : Node2D
         _ready = true;
         ParseArgs();
         if (_startLevel > 1) _progress.DebugSetLevel(_startLevel);
+        ApplyStress();
         UpdateHud();
         GD.Print($"M5: '{song.ModuleTitle}' [{song.Format}] {song.Channels}ch " +
                  $"{song.LengthSeconds:F1}s, {_instruments.Count} instruments, " +
@@ -217,6 +222,7 @@ public partial class Playground : Node2D
     {
         if (!_ready || _state != RunState.Running) return;
 
+        long simStart = (long)Time.GetTicksUsec();
         float dt = (float)delta;
         _now += delta;
         _runTime += delta;
@@ -243,6 +249,7 @@ public partial class Playground : Node2D
 
         for (int i = 0; i < _slots.Count; i++) _slots[i].Weapon.Tick(delta, _ctx);
 
+        PumpStressBolts(delta);
         _projectiles.Step(delta, _world);
 
         _pickups.Step(delta, _ship.Body.Position, _progress.MagnetRadius, OnOrbCollected);
@@ -252,6 +259,7 @@ public partial class Playground : Node2D
         if (!_ship.Body.Alive || _ship.Body.Hp <= 0f)
         {
             EndRun();
+            AccountSim(simStart);
             return;
         }
 
@@ -264,6 +272,14 @@ public partial class Playground : Node2D
             _notesThisSecond = 0;
             _firesThisSecond = 0;
         }
+
+        AccountSim(simStart);
+    }
+
+    private void AccountSim(long startUsec)
+    {
+        _simUsec += (long)Time.GetTicksUsec() - startUsec;
+        _simFrames++;
     }
 
     public override void _Process(double delta)
@@ -274,6 +290,7 @@ public partial class Playground : Node2D
         _muzzleFlash = Mathf.Max(0f, _muzzleFlash - (float)delta * 8f);
         _view.MuzzleFlash = _muzzleFlash;
         _view.ShipInvulnerable = _ship.IsInvulnerable(_now);
+        _view.ViewCenter = _camera.Position;
 
         _overlayTimer += delta;
         if (_overlayTimer >= 0.1)
@@ -838,6 +855,61 @@ public partial class Playground : Node2D
 
     // ---------------------------------------------------------------- diagnostics
 
+    private void ApplyStress()
+    {
+        if (_stress <= 0) return;
+
+        var random = new Random(4242);
+        EnemyKind[] kinds = { EnemyKind.Drone, EnemyKind.Spitter, EnemyKind.Rammer, EnemyKind.Elite };
+
+        for (int i = 0; i < _stress; i++)
+        {
+            float angle = (float)random.NextDouble() * Mathf.Tau;
+            float distance = 400f + (float)random.NextDouble() * 1400f;
+            Vector2 position = _ship.Body.Position +
+                               new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
+            _director.DebugSpawn(kinds[i % kinds.Length], position, _world);
+        }
+
+        for (int i = 0; i < _stress / 2; i++)
+        {
+            float angle = (float)random.NextDouble() * Mathf.Tau;
+            float distance = 400f + (float)random.NextDouble() * 1200f;
+            Vector2 position = _ship.Body.Position +
+                               new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
+            _field.DebugSpawn(position, _world, random.Next(3));
+        }
+
+        for (int i = 0; i < _stress * 2; i++)
+        {
+            float angle = (float)random.NextDouble() * Mathf.Tau;
+            float distance = 200f + (float)random.NextDouble() * 700f;
+            _pickups.Spawn(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance,
+                1, random);
+        }
+
+        GD.Print($"Stress: +{_stress} enemies, +{_stress / 2} rocks, +{_stress * 2} orbs");
+    }
+
+    private void PumpStressBolts(double delta)
+    {
+        if (_stress <= 0) return;
+
+        _stressBoltTimer += delta;
+        while (_stressBoltTimer >= 0.02)
+        {
+            _stressBoltTimer -= 0.02;
+
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = (float)_random.NextDouble() * Mathf.Tau;
+                _projectiles.FireBolt(_ship.Body.Position,
+                    new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)),
+                    800f, 1f, 1.2f, 3f, 0);
+            }
+        }
+    }
+
     private void ParseArgs()
     {
         foreach (string arg in OS.GetCmdlineUserArgs())
@@ -859,6 +931,19 @@ public partial class Playground : Node2D
                 int.TryParse(arg.AsSpan("--xpmult=".Length), out int mult))
             {
                 _xpMultiplier = Math.Clamp(mult, 1, 100);
+                continue;
+            }
+
+            if (arg.StartsWith("--stress=", StringComparison.Ordinal) &&
+                int.TryParse(arg.AsSpan("--stress=".Length), out int stress))
+            {
+                _stress = Math.Clamp(stress, 0, 400);
+                continue;
+            }
+
+            if (arg == "--novsync")
+            {
+                DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
                 continue;
             }
 
@@ -886,6 +971,22 @@ public partial class Playground : Node2D
         _hud.SetLevelUpPrompt(_state == RunState.Running && _pendingLevelUps > 0, _pendingLevelUps);
     }
 
+    private string PerfSummary()
+    {
+        double simMs = _simFrames == 0 ? 0.0 : _simUsec / 1000.0 / _simFrames;
+        _simUsec = 0;
+        _simFrames = 0;
+
+        double drawMs = _view.TakeAverageDrawMs();
+        double processMs = Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0;
+        int drawCalls = (int)Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame);
+        int primitives = (int)Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame);
+        int objects = (int)Performance.GetMonitor(Performance.Monitor.ObjectCount);
+
+        return $"sim {simMs:F1}ms  draw {drawMs:F1}ms  proc {processMs:F1}ms  " +
+               $"draws {drawCalls}  prims {primitives}  objs {objects}";
+    }
+
     private void PrintStats()
     {
         if (!OS.IsDebugBuild()) return;
@@ -896,7 +997,7 @@ public partial class Playground : Node2D
                  $"kills {_director.Kills}  orbs {_pickups.ActiveCount}/{_pickups.Collected}  " +
                  $"hp {_ship.Body.Hp:F0}  slots {_slots.Count}  bolts {_projectiles.ActiveBolts}  " +
                  $"queue {_scheduler.Count}  lead {_scheduler.LastLeadMs:F0}ms  " +
-                 $"underruns {_player.UnderrunCount}  fps {Engine.GetFramesPerSecond()}");
+                 $"underruns {_player.UnderrunCount}  fps {Engine.GetFramesPerSecond()}  {PerfSummary()}");
     }
 
     private void RebuildOverlay()
@@ -944,6 +1045,7 @@ public partial class Playground : Node2D
                         $"late {_scheduler.LastLateMs:F1} ms  latency {_probe.SmoothedSeconds * 1000.0:F0} ms  " +
                         $"offset {GameSettings.SyncOffsetMs:+0;-0;0} ms  underruns {_player.UnderrunCount}  " +
                         $"fps {Engine.GetFramesPerSecond()}");
+        text.AppendLine($"Perf: {PerfSummary()}");
 
         if (_calibrationMode)
         {

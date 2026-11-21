@@ -66,6 +66,14 @@ public sealed class AsteroidField
         _random = new Random(424242);
     }
 
+    /// <summary>Debug-only spawn at an exact position (stress tests).</summary>
+    public void DebugSpawn(Vector2 position, CollisionWorld world, int size)
+    {
+        float angle = (float)_random.NextDouble() * Mathf.Tau;
+        var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+        _asteroids.Add(new Asteroid(world, position, direction * 40f, size, _random));
+    }
+
     private void SpawnLarge(Vector2 shipPos, CollisionWorld world)
     {
         float angle = (float)_random.NextDouble() * Mathf.Tau;

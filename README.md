@@ -80,7 +80,24 @@ Provenance and licensing notes are in [THIRD_PARTY.md](THIRD_PARTY.md).
 | **R** | restart the run |
 | **Esc** | pause (resume / restart / change loadout / quit) |
 
-## Localization
+## Performance
+
+Measured at 1280×720 on an RTX 3070 (F1 overlay shows the same live numbers):
+
+| Scenario | sim | draw | draw calls | fps |
+| --- | --- | --- | --- | --- |
+| normal play | 0.1 ms | 0.4–0.5 ms | ~75 | 60 (vsync) |
+| stress (+120 enemies, +60 rocks, +256 orbs, ~100 bolts) | 0.3 ms | 1.1–1.5 ms | ~190 | 337–435 (uncapped) |
+
+The first version of that stress test ran at 23 fps: ~45 ms of frame time was
+drawing 2229 calls / 108k primitives, while the custom physics step was under
+6 ms. Batching projectiles and orbs into single multiline calls, culling
+off-screen bodies and removing per-frame allocations fixed it. Godot physics was
+measured and rejected — at 0.3 ms of simulation time it cannot help, and switching
+would cost the capsule/kinematic control the game is built around.
+
+Dev flags: `--stress=N`, `--novsync`, `--autoquit=SECONDS`, `--autopick`,
+`--startlevel=N`, `--xpmult=N`.
 
 English and Russian ship in `localization/strings.json` (78 keys each). Settings
 → Language offers System / English / Русский; the switch is immediate for new

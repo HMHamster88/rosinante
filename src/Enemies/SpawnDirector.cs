@@ -23,8 +23,7 @@ public sealed class SpawnDirector
     public Action<EnemyUnit>? EnemyKilled;
 
     private readonly List<EnemyUnit> _enemies = new();
-    private Random _random = new(20261121);
-    private double _spawnAccumulator;
+    private Random _random = new(20261121);    private double _spawnAccumulator;
     private double _eliteTimer;
 
     public void Update(double delta, double now, float intensity, Vector2 shipPos,
@@ -88,6 +87,10 @@ public sealed class SpawnDirector
         SpawnRate = 0;
         _random = new Random(20261121);
     }
+
+    /// <summary>Debug-only spawn at an exact position (stress tests).</summary>
+    public void DebugSpawn(EnemyKind kind, Vector2 position, CollisionWorld world)
+        => _enemies.Add(EnemyFactory.Create(kind, world, position, _random));
 
     private EnemyKind ChooseKind(double now)
     {

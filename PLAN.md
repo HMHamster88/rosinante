@@ -584,6 +584,8 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 
 **Known M6 shortcuts:** UI scale (0.8–1.5) is deferred to polish — the layout is fixed 1280×720; settings are reachable from the main menu only (not from pause); gamepad focus works through Godot's default focus neighbours but has not been tested on a physical pad; debug overlay text stays English.
 
+**Performance findings (post-M6):** the reported late-run FPS drop was rendering, not simulation. Measured at +120 enemies / +60 rocks / +256 orbs / ~100 bolts: `sim 0.3 ms`, `draw 1.1–1.5 ms`, 194 draw calls, 8.6k primitives, 337–435 fps uncapped. Before the fix the same scene was 23 fps with 2229 draw calls and 108k primitives; physics never exceeded 5.5 ms. Fixes: multiline batching for bolts/orbs/stars, camera-bounds culling (the spawn ring is outside the viewport), no per-frame array allocations, skipped arena arcs when far away, cheaper antialiasing. Migrating to Godot physics was evaluated and rejected: 0.3 ms of sim time cannot be the bottleneck, and it would trade away the capsule/kinematic control model. The F1 overlay now reports `sim / draw / proc / draws / prims / objs`.
+
 **Critical order:** M1 before content, and M2's physics core before enemy count tuning. If latency is bolted on after weapons feel "wrong", or if recoil is added after the movement feel is locked, both get thrown away.
 
 ---
