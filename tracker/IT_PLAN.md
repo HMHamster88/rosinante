@@ -1,8 +1,33 @@
 # M8 — Impulse Tracker (`.it`)
 
-Status: **M8.3 fidelity pass done** — auto-vibrato, envelope carry, `S6x` frame
-delay and `S9x` surround are implemented and gated; the resonant filter
-(`Zxx`/filter envelopes) and random swing remain M8.4.
+Status: **M8.4 filter pass done** — resonant cutoff/resonance, `Zxx` macros and
+filter pitch envelopes are implemented and gated; random swing, exact XM
+linear-slide units and a real-world instrument-mode IT remain.
+
+## M8.4 notes
+
+- **Resonant filter**: per-voice 2-pole lowpass ported from `Snd_flt.cpp`
+  (IT formula, cutoff 0..127 → 110 Hz · 2^(0.25 + x/24), damping from
+  resonance, 4·44100 Hz coefficient computation). The filter is bypassed when
+  cutoff is fully open and resonance is zero.
+- **Instrument filter**: `ifc`/`ifr` are loaded with their enable bits and
+  applied on note/instrument change; the IT extended filter range header flag
+  is honoured.
+- **`Zxx` macros**: default IT mapping (`Z00–Z7F` cutoff, `Z80–Z8F`
+  resonance in steps of 8) is applied for IT; other macro shapes are left to
+  M8.5.
+- **Filter pitch envelope**: a pitch envelope with the filter flag drives the
+  cutoff (`envmod = (value − 32) · 8`) instead of pitch, recomputing the
+  coefficients per tick.
+- New fixtures and gates:
+  - `it-filter.it` envelope **0.99844**, waveform **0.9981**
+    (instrument cutoff 64 / resonance 32)
+  - `it-filter-zxx.it` envelope **0.96552**, waveform **0.9708**
+    (`Z40` cutoff, `Z84` resonance)
+  - `it-filter-env.it` envelope **0.99999**, waveform **0.9996**
+    (filter envelope sweep)
+- 416 managed tests green. Remaining: random volume/pan swing (needs IT's
+  PRNG), exact XM linear-slide units, broader real-world IT corpus.
 
 ## M8.3 notes
 
@@ -25,9 +50,8 @@ delay and `S9x` surround are implemented and gated; the resonant filter
 - Library gates after the pass: `Run.it` 0.98995, `Uttitle.it` 0.98339,
   `Organic.it` 0.98712; XM `DEADLOCK` 0.96244, `elw-sick` 0.97122,
   `external` 0.96917, `Godown` 0.98862. 394 managed tests green.
-- Remaining for M8.4: resonant filter (`Zxx` macros, cutoff/resonance), filter
-  pitch-envelope mode, random volume/pan swing, exact XM linear-slide units
-  and a broader real-world IT corpus.
+- M8.4 then added resonant filters, `Zxx` and filter envelopes; random swing,
+  exact XM linear-slide units and a real-world corpus remain.
 
 ## M8.2 notes
 
@@ -160,12 +184,17 @@ compression and linear slides are.
 - `S6x` fine pattern delay in playback and `SongLength`; `S9x` surround.
 - Expanded fixture set and library gates; see the M8.3 notes above.
 
-## M8.4 — filtering and remaining fidelity
+## M8.4 — filtering (done)
 
-- Resonant filter (`Zxx` macro, cutoff/resonance) and the filter pitch-envelope
-  mode.
-- Random volume/pan swing (IT rv/rp), exact XM linear-slide units.
-- Broader real-world IT corpus and any remaining effect gaps.
+- Per-voice resonant filter, instrument cutoff/resonance, `Zxx` macros and
+  filter pitch envelopes; see the M8.4 notes above.
+
+## M8.5 — remaining fidelity
+
+- Random volume/pan swing (IT rv/rp) matching IT's PRNG, exact XM
+  linear-slide units.
+- Broader real-world IT corpus, custom MIDI macro configurations and any
+  remaining effect gaps.
 
 ## Out of scope
 
@@ -189,7 +218,12 @@ compression and linear slides are.
   0.9936/0.9929, `it-delay` 0.9992/0.9897), library scores improve or hold
   (`Organic.it` 0.98712, `Godown.xm` 0.98862), and the full 394-test suite,
   export and packaged smoke are green.
-- **M8.4**: resonant filters, filter envelopes, random swing and a real-world
+- **M8.4 (done)**: instrument cutoff/resonance, `Zxx` cutoff/resonance macros
+  and filter pitch envelopes are gated by three fixtures
+  (`it-filter` 0.9984/0.9981, `it-filter-zxx` 0.9655/0.9708,
+  `it-filter-env` 0.99999/0.9996); 416 managed tests, export and packaged
+  smoke green.
+- **M8.5**: random swing, exact XM linear-slide units and a real-world
   instrument-mode IT.
 
 ## Licensing

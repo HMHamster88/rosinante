@@ -87,6 +87,21 @@ public sealed class ItInstrumentTests
     }
 
     [Fact]
+    public void FilterFixturesLoadCutoffAndResonance()
+    {
+        TrackerInstrument instrument = Assert.Single(Load("it-filter.it").Instruments);
+        Assert.True(instrument.FilterCutoffEnabled);
+        Assert.True(instrument.FilterResonanceEnabled);
+        Assert.Equal(64, instrument.FilterCutoff);
+        Assert.Equal(32, instrument.FilterResonance);
+
+        TrackerInstrument envelope = Assert.Single(Load("it-filter-env.it").Instruments);
+        Assert.True(envelope.PitchEnvelopeIsFilter);
+        Assert.True(envelope.FilterCutoffEnabled);
+        Assert.Equal(0, envelope.FilterCutoff);
+    }
+
+    [Fact]
     public void FrameDelayAddsTicksToTheRow()
     {
         TrackerModule module = Load("it-delay.it");
@@ -122,6 +137,9 @@ public sealed class ItInstrumentTests
     [InlineData("it-autovibrato.it", 0.95)]
     [InlineData("it-carry.it", 0.95)]
     [InlineData("it-delay.it", 0.95)]
+    [InlineData("it-filter.it", 0.90)]
+    [InlineData("it-filter-zxx.it", 0.90)]
+    [InlineData("it-filter-env.it", 0.90)]
     public void InstrumentModulesTrackTheOpenMptEnvelope(string name, double threshold)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -149,6 +167,9 @@ public sealed class ItInstrumentTests
     [InlineData("it-autovibrato.it")]
     [InlineData("it-carry.it")]
     [InlineData("it-delay.it")]
+    [InlineData("it-filter.it")]
+    [InlineData("it-filter-zxx.it")]
+    [InlineData("it-filter-env.it")]
     public void InstrumentDurationsMatchTheReference(string name)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -316,6 +337,9 @@ public sealed class ItInstrumentTests
     [InlineData("it-autovibrato.it")]
     [InlineData("it-carry.it")]
     [InlineData("it-delay.it")]
+    [InlineData("it-filter.it")]
+    [InlineData("it-filter-zxx.it")]
+    [InlineData("it-filter-env.it")]
     public void HeadExcerptCorrelatesWithOpenMpt(string name)
     {
         ReferenceTrack reference = ReferenceJson.Read(

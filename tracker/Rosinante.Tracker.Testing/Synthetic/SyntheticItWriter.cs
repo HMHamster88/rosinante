@@ -143,6 +143,72 @@ public static class SyntheticItWriter
             effects: effects);
     }
 
+    /// <summary>Instrument cutoff/resonance filter.</summary>
+    public static byte[] BuildFilterFixture()
+    {
+        var instruments = new[]
+        {
+            new InstrumentSpec("filter", Nna: NewNoteAction.NoteCut, FadeOut: 0,
+                Envelope: null, FilterCutoff: 64, FilterResonance: 32,
+                FilterCutoffEnabled: true, FilterResonanceEnabled: true),
+        };
+
+        var cells = new List<(int Row, int Channel, int Note, int Instrument)>
+        {
+            (0, 0, 61, 1),
+            (8, 0, 68, 1),
+        };
+
+        return Build("Rosinante IT filter test", instruments, cells, channels: 1);
+    }
+
+    /// <summary>Zxx cutoff and resonance macros on top of an unfiltered note.</summary>
+    public static byte[] BuildFilterMacroFixture()
+    {
+        var instruments = new[]
+        {
+            new InstrumentSpec("filterz", Nna: NewNoteAction.NoteCut, FadeOut: 0,
+                Envelope: null),
+        };
+
+        var cells = new List<(int Row, int Channel, int Note, int Instrument)>
+        {
+            (0, 0, 61, 1),
+            (8, 0, 68, 1),
+        };
+        var effects = new List<(int Row, int Channel, int Command, byte Param)>
+        {
+            (3, 0, 'Z' - 0x40, 0x40), // cutoff 64
+            (6, 0, 'Z' - 0x40, 0x84), // resonance 32
+        };
+
+        return Build("Rosinante IT filter macro test", instruments, cells, channels: 1,
+            effects: effects);
+    }
+
+    /// <summary>Filter pitch envelope (cutoff sweeps open and closed).</summary>
+    public static byte[] BuildFilterEnvelopeFixture()
+    {
+        var pitch = new EnvelopeSpec(false,
+            new byte[] { 0, 64, 0 },
+            new ushort[] { 0, 20, 40 },
+            Filter: true);
+
+        var instruments = new[]
+        {
+            new InstrumentSpec("filterenv", Nna: NewNoteAction.NoteCut, FadeOut: 0,
+                Envelope: null, PitchEnvelope: pitch,
+                FilterCutoff: 0, FilterCutoffEnabled: true),
+        };
+
+        var cells = new List<(int Row, int Channel, int Note, int Instrument)>
+        {
+            (0, 0, 61, 1),
+        };
+
+        return Build("Rosinante IT filter envelope test", instruments, cells, channels: 1);
+    }
+
     private sealed record SampleVibrato(int Rate, int Depth, int Sweep, int Type);
 
     /// <summary>Panning envelope only.</summary>
@@ -193,9 +259,14 @@ public static class SyntheticItWriter
         DuplicateCheckType DuplicateCheck = DuplicateCheckType.None,
         DuplicateNoteAction DuplicateAction = DuplicateNoteAction.NoteCut,
         EnvelopeSpec? PanEnvelope = null,
-        EnvelopeSpec? PitchEnvelope = null);
+        EnvelopeSpec? PitchEnvelope = null,
+        int FilterCutoff = 127,
+        int FilterResonance = 0,
+        bool FilterCutoffEnabled = false,
+        bool FilterResonanceEnabled = false);
 
-    private sealed record EnvelopeSpec(bool Sustain, byte[] Values, ushort[] Ticks, bool Carry = false);
+    private sealed record EnvelopeSpec(bool Sustain, byte[] Values, ushort[] Ticks,
+        bool Carry = false, bool Filter = false);
 
     private static EnvelopeSpec? SustainEnvelope(int lastTick, int lastValue)
     {
@@ -255,6 +326,12 @@ public static class SyntheticItWriter
             data[offset + 24] = 128; // gbv: global volume 64
             data[offset + 25] = 0x80; // dfp: ignore panning
             WriteText(data, offset + 32, 26, instruments[i].Name);
+            data[offset + 58] = instruments[i].FilterCutoffEnabled
+                ? (byte)((instruments[i].FilterCutoff & 0x7F) | 0x80)
+                : (byte)0;
+            data[offset + 59] = instruments[i].FilterResonanceEnabled
+                ? (byte)((instruments[i].FilterResonance & 0x7F) | 0x80)
+                : (byte)0;
             for (int note = 0; note < 120; note++)
             {
                 data[offset + 64 + note * 2] = (byte)note;
@@ -395,7 +472,8 @@ public static class SyntheticItWriter
     {
         int count = envelope.Values.Length;
         data[offset] = (byte)(0x01 | (envelope.Sustain ? 0x04 : 0x00)
-            | (envelope.Carry ? 0x08 : 0x00));
+            | (envelope.Carry ? 0x08 : 0x00)
+            | (envelope.Filter ? 0x80 : 0x00));
         data[offset + 1] = (byte)count;
         data[offset + 2] = 0;
         data[offset + 3] = (byte)(count - 1);

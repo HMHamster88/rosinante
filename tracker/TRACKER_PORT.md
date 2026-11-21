@@ -24,7 +24,8 @@ translated; they are never vendored or compiled here.
 | **M8.1** | IT loader, compression, sample mode, linear slides, IT effects, game integration | **done** |
 | **M8.2** | IT instrument mode, envelopes, NNA/DCT/DNA, virtual voices, synthetic reference fixtures | **done** |
 | **M8.3** | Auto-vibrato, envelope carry, `S6x` frame delay, `S9x` surround, fidelity gates | **done** |
-| M8.4 | Resonant filters, filter envelopes, random swing, broader IT corpus | next |
+| **M8.4** | Resonant filter, instrument cutoff/resonance, `Zxx`, filter envelopes | **done** |
+| M8.5 | Random swing, exact XM linear-slide units, broader IT corpus | next |
 
 M8 is scoped in [`IT_PLAN.md`](IT_PLAN.md). The three IT modules are now in
 `assets/music/` and `tracks.txt`; all thirteen library tracks play in the game.
@@ -322,6 +323,24 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
   pitch-envelope mode, random volume/pan swing, exact XM linear-slide units and
   a broader real-world IT corpus.
 
+## M8.4 notes
+
+- Per-voice 2-pole resonant lowpass ported from `Snd_flt.cpp`: cutoff 0..127
+  maps through `110 · 2^(0.25 + x/24)` (or `/20` with the IT extended filter
+  range), resonance sets the damping, and the filter is bypassed at fully open
+  cutoff with zero resonance.
+- `ifc`/`ifr` are loaded with their enable bits and applied on
+  note/instrument change; IT's extended-filter-range header flag is honoured.
+- Default `Zxx` IT macros: `Z00–Z7F` cutoff, `Z80–Z8F` resonance in steps of
+  8.
+- Pitch envelopes with the filter flag drive the cutoff
+  (`(value − 32) · 8`) and recompute coefficients each tick.
+- Gates: `it-filter.it` envelope **0.99844** / waveform **0.9981**,
+  `it-filter-zxx.it` **0.96552** / **0.9708**, `it-filter-env.it`
+  **0.99999** / **0.9996**. 416 managed tests green.
+- Remaining for M8.5: random volume/pan swing (IT PRNG), exact XM linear-slide
+  units, custom MIDI macros and a real-world IT corpus.
+
 ## Repository layout
 
 | Path | Purpose | Ships |
@@ -330,7 +349,7 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 | `tracker/Rosinante.Tracker.Testing/` | Synthetic MOD/IT writers, fixture catalog, WAV/envelope helpers, reference schema | no |
 | `tracker/Rosinante.Tracker.Tests/` | xUnit suite (`dotnet test`) | no |
 | `tracker/tools/ReferenceGen/` | Dev-only driver that regenerates fixtures and the reference pack | no |
-| `tracker/Rosinante.Tracker.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests and 8 IT instrument fixtures | no |
+| `tracker/Rosinante.Tracker.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests and 11 IT fixtures | no |
 | `tracker/reference/` | Committed ground truth for the shipped library | no |
 | `tracker/corpus/` | Upstream OpenMPT fixtures (`test.mod`, `test.s3m`, `test.xm`) | no |
 | `tracker/artifacts/` | Release build output consumed by the game (git-ignored) | DLL |
@@ -389,7 +408,7 @@ The generator is a dev tool; its output is committed. `openmpt123` is only
 needed for the reference pack.
 
 ```powershell
-# Synthetic fixtures + manifests (also writes the eight IT fixtures)
+# Synthetic fixtures + manifests (also writes the eleven IT fixtures)
 dotnet run --project tracker/tools/ReferenceGen -- fixtures `
   --out tracker/Rosinante.Tracker.Tests/Fixtures/Modules
 
@@ -408,7 +427,7 @@ dotnet run --project tracker/tools/ReferenceGen -- references `
   --file tracker/Rosinante.Tracker.Tests/Fixtures/Modules/it-instrument.it
 ```
 
-`tracker/reference` is about 11.5 MB. Do not add rendered WAVs next to the
+`tracker/reference` is about 14.2 MB. Do not add rendered WAVs next to the
 modules; `openmpt123 --render` writes beside its input, so the generator copies
 each module into a temp directory first (a test enforces this).
 

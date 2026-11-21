@@ -27,7 +27,8 @@ public sealed class TrackerModule
         int samplePreAmp = 48,
         IReadOnlyList<int>? channelVolumes = null,
         IReadOnlyList<bool>? channelMuted = null,
-        bool oldEffects = false)
+        bool oldEffects = false,
+        bool extendedFilterRange = false)
     {
         ArgumentNullException.ThrowIfNull(info);
         ArgumentNullException.ThrowIfNull(orderList);
@@ -54,6 +55,7 @@ public sealed class TrackerModule
         ChannelVolumes = channelVolumes ?? Array.Empty<int>();
         ChannelMuted = channelMuted ?? Array.Empty<bool>();
         OldEffects = oldEffects;
+        ExtendedFilterRange = extendedFilterRange;
     }
 
     public TrackerSongInfo Info { get; }
@@ -91,6 +93,9 @@ public sealed class TrackerModule
 
     /// <summary>IT "old effects" compatibility flag.</summary>
     public bool OldEffects { get; }
+
+    /// <summary>IT extended filter range (wider cutoff mapping).</summary>
+    public bool ExtendedFilterRange { get; }
 
     public TrackerSample? GetSample(byte instrument)
     {

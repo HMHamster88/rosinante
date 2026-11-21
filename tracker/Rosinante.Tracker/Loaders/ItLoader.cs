@@ -20,6 +20,7 @@ public static class ItLoader
     private const byte FlagInstrumentMode = 0x04;
     private const byte FlagLinearSlides = 0x08;
     private const byte FlagOldEffects = 0x10;
+    private const int FlagExtendedFilterRange = 0x1000;
 
     private const byte SampleDataPresent = 0x01;
     private const byte Sample16Bit = 0x02;
@@ -182,7 +183,8 @@ public static class ItLoader
             samplePreAmp: Math.Clamp(mixVolume, 0, 128),
             channelVolumes: channelVolumes,
             channelMuted: channelMuted,
-            oldEffects: (flags & FlagOldEffects) != 0);
+            oldEffects: (flags & FlagOldEffects) != 0,
+            extendedFilterRange: (flags & FlagExtendedFilterRange) != 0);
     }
 
     private static int ReadInt32(ReadOnlySpan<byte> data, int offset) =>
@@ -578,7 +580,8 @@ public static class ItLoader
         reader.Skip(1);   // embedded sample count
         reader.Skip(1);   // reserved
         string name = reader.Text(26);
-        reader.Skip(2);   // filter cutoff/resonance (M8.3)
+        int ifc = reader.U8();
+        int ifr = reader.U8();
         reader.Skip(2);   // MIDI channel/program
         reader.Skip(2);   // MIDI bank
 
@@ -621,6 +624,10 @@ public static class ItLoader
             PitchPanCenter = ppc,
             VolumeSwing = Math.Min(rv, 100),
             PanSwing = Math.Min(rp, 64),
+            FilterCutoff = ifc & 0x7F,
+            FilterResonance = ifr & 0x7F,
+            FilterCutoffEnabled = (ifc & 0x80) != 0,
+            FilterResonanceEnabled = (ifr & 0x80) != 0,
         };
     }
 

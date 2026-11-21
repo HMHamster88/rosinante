@@ -17,6 +17,9 @@ internal struct Voice
         MasterChannel = -1;
         Pan = 128;
         ChannelVolume = 64;
+        FilterCutoff = 127;
+        FilterEnvModifier = 256;
+        FilterA0 = 1f;
     }
 
     // Playback.
@@ -87,6 +90,16 @@ internal struct Voice
     public int AutoVibPos;
     public int AutoVibDepth;
 
+    // IT resonant filter state.
+    public int FilterCutoff;
+    public int FilterResonance;
+    public int FilterEnvModifier;
+    public bool FilterEnabled;
+    public float FilterA0;
+    public float FilterB0;
+    public float FilterB1;
+    public float FilterY0;
+    public float FilterY1;
     public readonly int SampleIndex => (int)(Position >> 32);
 
     public readonly int SampleFraction => (int)((Position & (FixedOne - 1)) >> 16);
@@ -97,6 +110,9 @@ internal struct Voice
         MasterChannel = -1;
         Pan = 128;
         ChannelVolume = 64;
+        FilterCutoff = 127;
+        FilterEnvModifier = 256;
+        FilterA0 = 1f;
     }
 
     /// <summary>Resets only the per-row effect activation, keeping memories.</summary>

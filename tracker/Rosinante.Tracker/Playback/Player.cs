@@ -576,7 +576,11 @@ public sealed class Player
 
             case TrackerEffect.Panbrello:
             case TrackerEffect.GlobalVolumeSlide:
+                break;
+
             case TrackerEffect.Midi:
+                if (_module.Style == TrackerStyle.ImpulseTracker)
+                    ApplyFilterMacro(ref voice, cell.EffectParam);
                 break;
 
             case TrackerEffect.ModCommandExtended:
@@ -875,6 +879,73 @@ public sealed class Player
                 voice.LoopBackwards = true;
                 break;
         }
+    }
+
+    private void ApplyFilterMacro(ref Voice voice, byte param)
+    {
+        if (param <= 0x7F)
+            voice.FilterCutoff = param;
+        else if (param <= 0x8F)
+            voice.FilterResonance = (param & 0x0F) * 8;
+        else
+            return;
+        RebuildFilter(ref voice, reset: false);
+    }
+
+    private void RebuildFilter(ref Voice voice, bool reset)
+    {
+        int cutoff = Math.Clamp(voice.FilterCutoff, 0, 127);
+        int resonance = Math.Clamp(voice.FilterResonance, 0, 127);
+        int envModifier = Math.Clamp(voice.FilterEnvModifier, -256, 256);
+        int computedCutoff = cutoff * (envModifier + 256) / 256;
+
+        // IT only filters when the cutoff is not fully open or resonance is set.
+        if (resonance == 0 && computedCutoff >= 254)
+        {
+            voice.FilterEnabled = false;
+            if (reset)
+            {
+                voice.FilterY0 = 0;
+                voice.FilterY1 = 0;
+            }
+            return;
+        }
+
+        voice.FilterEnabled = true;
+
+        double damping = Math.Pow(10.0, -resonance * (24.0 / 128.0) / 20.0);
+        double frequency = CutOffToFrequency(cutoff, envModifier);
+        frequency = Math.Clamp(frequency, 120.0, Math.Min(20000.0, _sampleRate * 0.5));
+        double r = _sampleRate / (frequency * 2 * Math.PI);
+        double d = damping * r + damping - 1.0;
+        double e = r * r;
+        double denominator = 1.0 + d + e;
+        voice.FilterA0 = (float)(1.0 / denominator);
+        voice.FilterB0 = (float)((d + e + e) / denominator);
+        voice.FilterB1 = (float)(-e / denominator);
+
+        if (reset)
+        {
+            voice.FilterY0 = 0;
+            voice.FilterY1 = 0;
+        }
+    }
+
+    private double CutOffToFrequency(int cutoff, int envModifier)
+    {
+        double computed = cutoff * (envModifier + 256.0);
+        double range = _module.ExtendedFilterRange ? 20.0 : 24.0;
+        return 110.0 * Math.Pow(2.0, 0.25 + computed / (range * 512.0));
+    }
+
+    private static float FilterSample(ref Voice voice, float sample)
+    {
+        float y0 = Math.Clamp(voice.FilterY0, -2f, 2f);
+        float y1 = Math.Clamp(voice.FilterY1, -2f, 2f);
+        float filtered = sample * voice.FilterA0 + y0 * voice.FilterB0 + y1 * voice.FilterB1;
+        voice.FilterY1 = voice.FilterY0;
+        voice.FilterY0 = filtered;
+        return filtered;
     }
 
     private void ApplyPatternLoop(int channel, int repeat)
@@ -1242,6 +1313,14 @@ public sealed class Player
         else if (ins is { HasDefaultPan: true })
             voice.Pan = ins.DefaultPan;
         voice.FineTune = sample.Finetune;
+
+        if (ins is not null)
+        {
+            voice.FilterCutoff = ins.FilterCutoffEnabled ? ins.FilterCutoff : 127;
+            voice.FilterResonance = ins.FilterResonanceEnabled ? ins.FilterResonance : 0;
+            voice.FilterEnvModifier = 256;
+            RebuildFilter(ref voice, reset: true);
+        }
     }
 
     private static int KeySample(TrackerInstrument instrument, int note)
@@ -1456,6 +1535,17 @@ public sealed class Player
             && !instrument.PitchEnvelopeIsFilter
             ? EvaluateEnvelope(pitch, voice.PitchEnvTick, voice, it) - 32
             : 0;
+
+        if (pitch is { Enabled: true } && !pitch.IsEmpty && instrument.PitchEnvelopeIsFilter)
+        {
+            int env = EvaluateEnvelope(pitch, voice.PitchEnvTick, voice, it);
+            int modifier = (env - 32) * 8;
+            if (modifier != voice.FilterEnvModifier)
+            {
+                voice.FilterEnvModifier = modifier;
+                RebuildFilter(ref voice, reset: false);
+            }
+        }
 
         if (voice.VolumeEnvelopeValue == 0 && voice.KeyOff && instrument.FadeOut == 0
             && _module.Style == TrackerStyle.ImpulseTracker)
@@ -1736,6 +1826,8 @@ public sealed class Player
     private void MixVoice(ref Voice voice, float global, ref float left, ref float right)
     {
         float value = ReadVoice(ref voice);
+        if (voice.FilterEnabled)
+            value = FilterSample(ref voice, value);
         int volume = Math.Clamp(voice.Volume + voice.TremoloDelta, 0, 64);
         float envelope = voice.VolumeEnvelopeValue / 64f;
         float fade = voice.FadeOutVolume / 65536f;

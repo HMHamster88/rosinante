@@ -152,6 +152,18 @@ internal static class Program
         File.WriteAllBytes(Path.Combine(outDir, "it-delay.it"), delayFixture);
         Console.WriteLine($"fixture it-delay  {delayFixture.Length} bytes");
 
+        byte[] filterFixture = SyntheticItWriter.BuildFilterFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-filter.it"), filterFixture);
+        Console.WriteLine($"fixture it-filter  {filterFixture.Length} bytes");
+
+        byte[] filterMacroFixture = SyntheticItWriter.BuildFilterMacroFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-filter-zxx.it"), filterMacroFixture);
+        Console.WriteLine($"fixture it-filter-zxx  {filterMacroFixture.Length} bytes");
+
+        byte[] filterEnvelopeFixture = SyntheticItWriter.BuildFilterEnvelopeFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-filter-env.it"), filterEnvelopeFixture);
+        Console.WriteLine($"fixture it-filter-env  {filterEnvelopeFixture.Length} bytes");
+
         return 0;
     }
 

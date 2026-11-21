@@ -131,6 +131,12 @@ public sealed class TrackerInstrument
     public int VolumeSwing { get; init; }
     public int PanSwing { get; init; }
 
+    /// <summary>IT resonant filter: cutoff/resonance 0..127 and enable bits.</summary>
+    public int FilterCutoff { get; init; } = 127;
+    public int FilterResonance { get; init; }
+    public bool FilterCutoffEnabled { get; init; }
+    public bool FilterResonanceEnabled { get; init; }
+
     // XM instrument auto-vibrato.
     public int VibratoType { get; init; }
     public int VibratoSweep { get; init; }

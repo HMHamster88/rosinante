@@ -82,6 +82,12 @@ public sealed class FixtureManifestTests
             File.ReadAllBytes(Path.Combine(FixtureDir, "it-carry.it")));
         Assert.Equal(SyntheticItWriter.BuildFrameDelayFixture(),
             File.ReadAllBytes(Path.Combine(FixtureDir, "it-delay.it")));
+        Assert.Equal(SyntheticItWriter.BuildFilterFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-filter.it")));
+        Assert.Equal(SyntheticItWriter.BuildFilterMacroFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-filter-zxx.it")));
+        Assert.Equal(SyntheticItWriter.BuildFilterEnvelopeFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-filter-env.it")));
     }
 
     [Fact]
@@ -98,6 +104,9 @@ public sealed class FixtureManifestTests
         expected.Add("it-autovibrato.it");
         expected.Add("it-carry.it");
         expected.Add("it-delay.it");
+        expected.Add("it-filter.it");
+        expected.Add("it-filter-zxx.it");
+        expected.Add("it-filter-env.it");
 
         foreach (string file in Directory.EnumerateFiles(FixtureDir))
         {
