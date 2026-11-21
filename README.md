@@ -31,24 +31,28 @@ the instrument list, whole-track play counts and the first note events.
 
 ## M1 playground
 
-The main scene (`scenes/Playground.tscn`) wires the full firing pipeline:
-row → `SharpModNoteSource` → chord dedupe → latency-compensated scheduler →
-cooldown/bank cannon → pooled swept projectiles, with dummy targets to shoot.
+The main scene (`scenes/Playground.tscn`) wires the full loop: tracker row →
+`SharpModNoteSource` → chord dedupe → latency-compensated scheduler → per-slot
+weapon (MG / laser / torpedo) → kinematic collision world with a capsule ship.
 
 | Control | Action |
 | --- | --- |
 | WASD / arrows | fly |
 | RMB (hold) | manual aim at cursor (otherwise auto-aim) |
-| 1–4 | select the instrument that triggers the cannon |
+| 1 / 2 / 3 | loadout preset: Gunboat / Beam / All three |
 | C | calibration mode (flash on each shot; ←/→ offset ±5 ms, saved) |
+| V | toggle hitbox debug drawing |
 | F3 | debug overlay |
 | R | restart track |
 | Esc | quit |
 
-Headless pipeline tests (27 checks, no audio required):
+Presets bind instruments by name (`hat`, `bass`, `lead`, `pad`), so a different
+track skips slots it cannot fill rather than playing silently.
+
+Headless test suite (no audio required):
 
 ```powershell
-& $godot --headless --path . res://scenes/tests/M1Smoke.tscn
+& $godot --headless --path . res://scenes/tests/SmokeTests.tscn
 ```
 
 Headless playground run with a wall-clock limit:
@@ -57,10 +61,11 @@ Headless playground run with a wall-clock limit:
 & $godot --headless --path . -- --autoquit=8
 ```
 
-Expected: the module report plus `[M1 ...]` stat lines, exit code 0. A single
-`ObjectDB instance was leaked at exit` warning on stderr is a known headless-only
-artifact of the addon (see its README) and is not a failure. Headless runs also
-report `underruns` on the dummy audio driver — windowed runs report 0.
+Expected: the loadout report plus `[M2 ...]` stat lines (hits/kills included),
+exit code 0. A single `ObjectDB instance was leaked at exit` warning on stderr is
+a known headless-only artifact of the addon (see its README) and is not a
+failure. Headless runs also report `underruns` on the dummy audio driver —
+windowed runs report 0.
 
 ## Layout
 
@@ -70,9 +75,11 @@ Engine/            vendored SharpMod engine (MIT) — compiled by its own csproj
 src/               game code (C#)
   Core/Notes/      note sources, filter, latency probe, firing scheduler
   Core/Music/      measured row timing + intensity
-  Core/Physics/    circle/segment collision primitives
-  Player/ Weapons/ Enemies/ Fx/ UI/ Tests/
-scenes/            Godot scenes (Playground, M1 smoke test)
+  Core/Physics/    arcade bodies, spatial grid, capsule narrowphase, collision world
+  Player/          capsule ship controller (recoil, hull heading)
+  Weapons/         weapon defs + runtimes, pooled bolts/missiles/beams
+  Enemies/ Fx/ UI/ Tests/
+scenes/            Godot scenes (Playground, smoke tests)
 assets/music/      tracker modules
 tools/             build/dev scripts
 ```

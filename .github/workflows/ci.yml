@@ -50,8 +50,8 @@ jobs:
       - name: Import project
         run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --import --path .
 
-      - name: M1 pipeline smoke test
-        run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/tests/M1Smoke.tscn
+      - name: Smoke test suite
+        run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/tests/SmokeTests.tscn
 
       - name: Playground headless run
         run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . -- --autoquit=6

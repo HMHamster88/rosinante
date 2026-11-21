@@ -1,0 +1,426 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using Rosinante.Core.Music;
+using Rosinante.Core.Notes;
+using Rosinante.Core.Physics;
+using Rosinante.Weapons;
+
+namespace Rosinante.Tests;
+
+/// <summary>
+/// Headless regression suite for the parts that must never break: note
+/// scheduling, chord dedupe, measured row timing, capsule narrowphase, impulse
+/// response, and the three weapon models.
+///
+/// godot --headless --path . res://scenes/tests/SmokeTests.tscn
+/// </summary>
+public partial class SmokeTests : Node
+{
+    private int _passed;
+    private int _failed;
+
+    public override void _Ready()
+    {
+        TestSchedulerOrdering();
+        TestSchedulerQueueCap();
+        TestChordDedupe();
+        TestMeasuredRowTiming();
+        TestMetronome();
+        TestCapsuleContacts();
+        TestImpulseResponse();
+        TestBroadphase();
+        TestMachineGun();
+        TestLaser();
+        TestTorpedoHoming();
+        TestTorpedoAoe();
+        TestTorpedoInFlightCap();
+
+        GD.Print($"Smoke: {_passed} passed, {_failed} failed");
+        GetTree().Quit(_failed == 0 ? 0 : 1);
+    }
+
+    // ---------------------------------------------------------------- pipeline
+
+    private void TestSchedulerOrdering()
+    {
+        var scheduler = new FiringScheduler { LatencySeconds = 0.15 };
+        long t0 = 1_000_000;
+        int fires = 0;
+
+        scheduler.Enqueue(Note("hat", 1, arrival: t0), t0);
+        scheduler.Drain(t0 + 149_000, _ => fires++);
+        Check("scheduler does not fire early", fires == 0);
+
+        scheduler.Drain(t0 + 151_000, _ => fires++);
+        Check("scheduler fires after latency", fires == 1);
+        Check("scheduler empties the queue", scheduler.Count == 0);
+
+        var ordered = new FiringScheduler();
+        var order = new List<string>();
+        long now = 5_000_000;
+
+        ordered.LatencySeconds = 0.20;
+        ordered.Enqueue(Note("late", 2, arrival: now), now);
+        ordered.LatencySeconds = 0.05;
+        ordered.Enqueue(Note("early", 3, arrival: now), now);
+        ordered.LatencySeconds = 0.10;
+        ordered.Enqueue(Note("middle", 4, arrival: now), now);
+
+        ordered.Drain(now + 1_000_000, n => order.Add(n.InstrumentName));
+        Check("scheduler drains in due-time order",
+            string.Join(",", order) == "early,middle,late");
+    }
+
+    private void TestSchedulerQueueCap()
+    {
+        var scheduler = new FiringScheduler { MaxQueue = 2 };
+        long t0 = 2_000_000;
+        for (int i = 0; i < 3; i++) scheduler.Enqueue(Note("hat", i, arrival: t0), t0);
+
+        Check("scheduler queue cap", scheduler.Count == 2 && scheduler.Dropped == 1);
+    }
+
+    private void TestChordDedupe()
+    {
+        var filter = new NoteFilter();
+        Check("first note accepted", filter.Accept(Note("hat", 10, instrument: 2)));
+        Check("chord collapses to one trigger", !filter.Accept(Note("hat", 10, instrument: 2)));
+        Check("next row accepted", filter.Accept(Note("hat", 11, instrument: 2)));
+
+        filter.SetEnabled(2, false);
+        Check("disabled instrument rejected", !filter.Accept(Note("hat", 12, instrument: 2)));
+        filter.SetEnabled(2, true);
+
+        filter.Reset();
+        Check("reset re-enables dedupe", filter.Accept(Note("hat", 10, instrument: 2)));
+    }
+
+    private void TestMeasuredRowTiming()
+    {
+        var clock = new MusicClock();
+        long t = 0;
+        for (int row = 0; row < 30; row++)
+        {
+            clock.OnRow(new RowInfo(row, 0, 0, 1, row + 1, t));
+            t += 180_000;
+        }
+
+        Check($"row time measured (got {clock.RowSeconds * 1000.0:F1} ms)",
+            Math.Abs(clock.RowSeconds - 0.180) < 0.005);
+        Check("intensity rises with note density", clock.Intensity01 > 0.2);
+
+        double before = clock.RowSeconds;
+        clock.OnRow(new RowInfo(0, 1, 0, 1, 31, t));
+        Check("wrap is ignored for timing",
+            Math.Abs(clock.RowSeconds - before) < 1e-9 && clock.RowSeconds is > 0.01 and < 1.0);
+    }
+
+    private void TestMetronome()
+    {
+        var metronome = new MetronomeNoteSource(120.0);
+        int notes = 0;
+        int rows = 0;
+        metronome.NoteOn += _ => notes++;
+        metronome.RowArrived += _ => rows++;
+
+        metronome.Tick(1.0, 0);
+        Check("metronome emits two beats per second", notes == 2 && rows == 2);
+
+        metronome.Tick(0.25, 1_000_000);
+        Check("metronome accumulates fractional time", notes == 2);
+        metronome.Tick(0.25, 1_250_000);
+        Check("metronome fires on the full interval", notes == 3);
+    }
+
+    // ----------------------------------------------------------------- physics
+
+    private void TestCapsuleContacts()
+    {
+        var ship = new ArcadeBody
+        {
+            Shape = BodyShape.Capsule,
+            Radius = 9f,
+            HalfSegment = 9f,
+            Position = Vector2.Zero,
+            Heading = 0f,
+        };
+
+        var nose = new ArcadeBody { Position = new Vector2(19f, 0f), Radius = 2f };
+        Check("nose contact registers", CapsuleHit.Overlap(ship, nose, out Vector2 noseNormal, out float noseDepth));
+        Check("nose contact normal points backward", noseNormal.X < -0.9f);
+        Check("nose penetration is sane", Math.Abs(noseDepth - 1f) < 0.01f);
+
+        var flank = new ArcadeBody { Position = new Vector2(0f, 10f), Radius = 2f };
+        Check("flank contact registers", CapsuleHit.Overlap(ship, flank, out Vector2 flankNormal, out _));
+        Check("flank contact normal points inward", flankNormal.Y < -0.9f);
+
+        // The AABB of a rotated capsule covers this corner, but the capsule does not.
+        var corner = new ArcadeBody { Position = new Vector2(12f, 12f), Radius = 2f };
+        Check("AABB corner gap is not a hit", !CapsuleHit.Overlap(ship, corner, out _, out _));
+
+        var rotated = new ArcadeBody
+        {
+            Shape = BodyShape.Capsule,
+            Radius = 9f,
+            HalfSegment = 9f,
+            Position = Vector2.Zero,
+            Heading = Mathf.Pi * 0.5f,
+        };
+        var sideways = new ArcadeBody { Position = new Vector2(19f, 0f), Radius = 2f };
+        Check("rotated capsule narrow side is not a hit",
+            !CapsuleHit.Overlap(rotated, sideways, out _, out _));
+    }
+
+    private void TestImpulseResponse()
+    {
+        var world = new CollisionWorld();
+        var a = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(-4.5f, 0f), Radius = 5f, Mass = 1f, Restitution = 0f,
+            Velocity = new Vector2(60f, 0f), Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
+        });
+        var b = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(4.5f, 0f), Radius = 5f, Mass = 3f, Restitution = 0f,
+            Velocity = new Vector2(-60f, 0f), Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
+        });
+
+        int impacts = 0;
+        world.OnImpact += _ => impacts++;
+        world.Step(1f / 60f);
+
+        Check("one impact per pair", impacts == 1);
+        Check("impulse pushes bodies apart", a.ExternalVelocity.X < 0f && b.ExternalVelocity.X > 0f);
+        Check("lighter body takes more impulse",
+            Math.Abs(a.ExternalVelocity.X) > Math.Abs(b.ExternalVelocity.X));
+        Check("no penetration left", a.Position.DistanceTo(b.Position) >= 9.99f);
+    }
+
+    private void TestBroadphase()
+    {
+        var world = new CollisionWorld();
+        world.Add(new ArcadeBody { Position = Vector2.Zero, Radius = 10f, Layer = CollisionLayer.Enemy });
+        world.Add(new ArcadeBody { Position = new Vector2(1000f, 0f), Radius = 10f, Layer = CollisionLayer.Enemy });
+        world.RebuildGrid();
+
+        var results = new List<ArcadeBody>();
+        world.QueryCircle(Vector2.Zero, 40f, results);
+        Check("grid query finds only the near body", results.Count == 1);
+
+        results.Clear();
+        world.QuerySegmentBodies(new Vector2(-500f, 0f), new Vector2(1500f, 0f), results);
+        Check("segment query spans both bodies", results.Count == 2);
+    }
+
+    // ----------------------------------------------------------------- weapons
+
+    private void TestMachineGun()
+    {
+        var world = new CollisionWorld();
+        var projectiles = new ProjectileSystem();
+        var ctx = MakeContext(world, projectiles);
+
+        var gun = (MachineGunWeapon)WeaponLibrary.Create(WeaponKind.MachineGun);
+
+        gun.Trigger(Note("hat", 1), ctx);
+        Check("gun fires immediately", gun.Fired == 1);
+        Check("gun spawns its round count", CountActiveBolts(projectiles) == 2);
+
+        gun.Trigger(Note("hat", 2), ctx);
+        gun.Trigger(Note("hat", 3), ctx);
+        gun.Trigger(Note("hat", 4), ctx);
+        Check("gun banks up to limit", gun.Banked == 2);
+        Check("gun drops overflow", gun.Dropped == 1);
+
+        ctx.Now = 0.06;
+        gun.Tick(0.01, ctx);
+        Check("gun releases one banked shot", gun.Fired == 2 && gun.Banked == 1);
+
+        ctx.Now = 0.12;
+        gun.Tick(0.01, ctx);
+        Check("gun releases the second banked shot", gun.Fired == 3 && gun.Banked == 0);
+    }
+
+    private void TestLaser()
+    {
+        var world = new CollisionWorld();
+        var projectiles = new ProjectileSystem();
+        var ctx = MakeContext(world, projectiles, audible: _ => false);
+
+        var target = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(200f, 0f), Radius = 10f,
+            Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
+        });
+        var offLine = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(200f, 120f), Radius = 10f,
+            Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
+        });
+        world.RebuildGrid();
+
+        var laser = (LaserWeapon)WeaponLibrary.Create(WeaponKind.Laser);
+        laser.Trigger(Note("lead", 1, instrument: 3), ctx);
+
+        ctx.Now = 0.05;
+        laser.Tick(0.1, ctx);
+
+        Check("laser is beaming", laser.Beaming);
+        Check("laser damages the body on the line", target.Hp < 100f);
+        Check("laser ignores bodies off the line", offLine.Hp == 100f);
+        Check("laser counts one hit", laser.LastHitCount == 1);
+        Check("laser emits a beam for rendering", projectiles.Beams.Count == 1);
+
+        ctx.Now = 1.0;
+        laser.Tick(0.1, ctx);
+        Check("laser releases when the instrument stops", !laser.Beaming);
+    }
+
+    private void TestTorpedoHoming()
+    {
+        var world = new CollisionWorld();
+        var projectiles = new ProjectileSystem();
+        var ctx = MakeContext(world, projectiles);
+
+        var target = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(0f, 320f), Radius = 16f, Mass = 1f,
+            Layer = CollisionLayer.Enemy, Hp = 200f, MaxHp = 200f,
+        });
+        world.RebuildGrid();
+
+        var launcher = (TorpedoWeapon)WeaponLibrary.Create(WeaponKind.Torpedo);
+        launcher.Trigger(Note("bass", 1, instrument: 1), ctx);
+
+        Check("torpedo launches a missile", projectiles.ActiveMissiles + CountMissiles(projectiles) >= 1);
+
+        for (int i = 0; i < 240; i++)
+        {
+            ctx.Now += 1.0 / 60.0;
+            world.Step(1f / 60f);
+            projectiles.Step(1.0 / 60.0, world);
+            if (target.Hp < 200f) break;
+        }
+
+        Check($"torpedo homes to the target (hp {target.Hp:F0})", target.Hp < 200f);
+    }
+
+    private void TestTorpedoAoe()
+    {
+        var world = new CollisionWorld();
+        var projectiles = new ProjectileSystem();
+        var ctx = MakeContext(world, projectiles);
+
+        var primary = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(220f, 0f), Radius = 16f, Mass = 1f,
+            Layer = CollisionLayer.Enemy, Hp = 500f, MaxHp = 500f,
+        });
+        var splash = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(255f, 0f), Radius = 16f, Mass = 1f,
+            Layer = CollisionLayer.Enemy, Hp = 500f, MaxHp = 500f,
+        });
+        world.RebuildGrid();
+
+        var launcher = (TorpedoWeapon)WeaponLibrary.Create(WeaponKind.Torpedo);
+        launcher.Trigger(Note("bass", 1, instrument: 1), ctx);
+
+        for (int i = 0; i < 180; i++)
+        {
+            ctx.Now += 1.0 / 60.0;
+            world.Step(1f / 60f);
+            projectiles.Step(1.0 / 60.0, world);
+            if (projectiles.ActiveMissiles == 0) break;
+        }
+
+        Check("torpedo direct hit lands", primary.Hp < 500f);
+        Check("torpedo blast splashes nearby bodies", splash.Hp < 500f);
+        Check("torpedo blast pushes nearby bodies",
+            splash.ExternalVelocity.LengthSquared() > 0.01f || splash.Position.X != 255f);
+    }
+
+    private void TestTorpedoInFlightCap()
+    {
+        var world = new CollisionWorld();
+        var projectiles = new ProjectileSystem();
+        var ctx = MakeContext(world, projectiles);
+
+        var launcher = (TorpedoWeapon)WeaponLibrary.Create(WeaponKind.Torpedo);
+
+        // No targets and no Step() calls: missiles stay alive, so the cap is visible.
+        for (int i = 0; i < 4; i++)
+        {
+            ctx.Now = i * 1.5;
+            launcher.Trigger(Note("bass", i + 1, instrument: 1), ctx);
+        }
+
+        Check("torpedo caps missiles in flight", CountMissiles(projectiles) == 3);
+        Check("torpedo banks the blocked shot", launcher.Banked == 1);
+    }
+
+    // ----------------------------------------------------------------- helpers
+
+    private static WeaponContext MakeContext(CollisionWorld world, ProjectileSystem projectiles,
+        Func<int, bool>? audible = null)
+    {
+        return new WeaponContext
+        {
+            World = world,
+            Projectiles = projectiles,
+            Muzzle = Vector2.Zero,
+            Aim = Vector2.Right,
+            Now = 0.0,
+            IsInstrumentAudible = audible,
+        };
+    }
+
+    private static int CountActiveBolts(ProjectileSystem projectiles)
+    {
+        int count = 0;
+        foreach (var bolt in projectiles.Bolts)
+            if (bolt.Active) count++;
+        return count;
+    }
+
+    private static int CountMissiles(ProjectileSystem projectiles)
+    {
+        int count = 0;
+        foreach (var missile in projectiles.Missiles)
+            if (missile.Active) count++;
+        return count;
+    }
+
+    private static NoteEvent Note(string name, int rowSeq, int instrument = 2, long arrival = 0)
+    {
+        return new NoteEvent(
+            InstrumentIndex: instrument,
+            InstrumentName: name,
+            Channel: 0,
+            NoteNumber: 60,
+            NoteName: "C-5",
+            Volume: 64,
+            Looping: false,
+            Duration: 0.1f,
+            Row: rowSeq % 64,
+            Order: 0,
+            Pattern: 0,
+            RowSeq: rowSeq,
+            ArrivalUsec: arrival);
+    }
+
+    private void Check(string label, bool condition)
+    {
+        if (condition)
+        {
+            _passed++;
+            GD.Print($"  PASS  {label}");
+        }
+        else
+        {
+            _failed++;
+            GD.PrintErr($"  FAIL  {label}");
+        }
+    }
+}
