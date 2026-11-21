@@ -50,6 +50,8 @@ public partial class Playground : Node2D
     private ShipController _ship = null!;
     private SpawnDirector _director = null!;
     private AsteroidField _field = null!;
+    private Starfield _starfield = null!;
+    private Camera2D _camera = null!;
     private BattleView _view = null!;
     private DebugOverlay _overlay = null!;
     private CalibrationOverlay _calibration = null!;
@@ -79,12 +81,16 @@ public partial class Playground : Node2D
     {
         GameSettings.Load();
 
-        AddChild(new Starfield { Name = "Starfield" });
-        AddChild(new Camera2D
+        _starfield = new Starfield { Name = "Starfield" };
+        AddChild(_starfield);
+
+        _camera = new Camera2D
         {
             Name = "Camera",
+            Position = Vector2.Zero,
             ProcessCallback = Camera2D.Camera2DProcessCallback.Physics,
-        });
+        };
+        AddChild(_camera);
 
         var song = GD.Load<SharpModSong>(RunConfig.TrackPath) ?? SharpModSong.FromFile(RunConfig.TrackPath);
         if (song is null)
@@ -174,6 +180,7 @@ public partial class Playground : Node2D
         UpdateAim();
         var (thrust, turn) = ReadControls();
         _ship.Update(delta, thrust, turn, _ship.AimDirection);
+        UpdateCamera(dt);
 
         _scheduler.LatencySeconds = _probe.Update(delta);
         _scheduler.Drain((long)Time.GetTicksUsec(), _drainAction);
@@ -337,6 +344,19 @@ public partial class Playground : Node2D
         _ctx.Projectiles = _projectiles;
     }
 
+    private void UpdateCamera(float dt)
+    {
+        Vector2 target = CameraFollow.Target(_ship.Body.Position, _ship.Body.TotalVelocity);
+        _camera.Position = CameraFollow.Step(_camera.Position, target, dt);
+        _starfield.Focus = _camera.Position;
+    }
+
+    private void SnapCamera()
+    {
+        _camera.Position = _ship.Body.Position;
+        _starfield.Focus = _camera.Position;
+    }
+
     private void UpdateAim()
     {
         if (Input.IsMouseButtonPressed(MouseButton.Right))
@@ -427,6 +447,7 @@ public partial class Playground : Node2D
         _ship.Respawn(Vector2.Zero);
         _ship.InvulnerableUntil = _now + 1.5;
         _view.DamageFlash = 1f;
+        SnapCamera();
     }
 
     private void RefreshInstruments()
@@ -549,6 +570,7 @@ public partial class Playground : Node2D
         foreach (var slot in _slots) slot.Weapon.Reset();
         _ship.Respawn(Vector2.Zero);
         _ship.InvulnerableUntil = _now + 1.0;
+        SnapCamera();
         _player.StopSong();
         _player.PlaySong();
         _probe.Reset();

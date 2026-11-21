@@ -6,6 +6,7 @@ using Rosinante.Core.Music;
 using Rosinante.Core.Notes;
 using Rosinante.Core.Physics;
 using Rosinante.Enemies;
+using Rosinante.Fx;
 using Rosinante.Hazards;
 using Rosinante.Player;
 using Rosinante.Weapons;
@@ -48,6 +49,7 @@ public partial class SmokeTests : Node
         TestArenaBoundary();
         TestContactRules();
         TestTrackLibraryAndConfig();
+        TestCameraFollow();
 
         GD.Print($"Smoke: {_passed} passed, {_failed} failed");
         GetTree().Quit(_failed == 0 ? 0 : 1);
@@ -619,6 +621,18 @@ public partial class SmokeTests : Node
 
         RunConfig.ClearLoadout();
         Check("run config clears the loadout", !RunConfig.HasCustomLoadout);
+    }
+
+    private void TestCameraFollow()
+    {
+        Vector2 lookahead = CameraFollow.Target(Vector2.Zero, new Vector2(2000f, 0f));
+        Check("camera lookahead is capped", lookahead.Length() <= CameraFollow.MaxLookahead + 0.01f);
+
+        Vector2 step = CameraFollow.Step(Vector2.Zero, new Vector2(100f, 0f), 1f / 60f);
+        Check("camera eases toward the ship", step.X > 0f && step.X < 100f);
+
+        Vector2 snap = CameraFollow.Step(Vector2.Zero, new Vector2(2000f, 0f), 1f / 60f);
+        Check("camera snaps after a teleport", snap.X == 2000f && snap.Y == 0f);
     }
 
     private static int CountHostileBolts(ProjectileSystem projectiles)
