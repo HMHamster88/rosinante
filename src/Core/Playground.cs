@@ -271,7 +271,6 @@ public partial class Playground : Node2D
         if (!_ready) return;
 
         _runtime += delta;
-        _hud.SetFps((int)Engine.GetFramesPerSecond());
         _muzzleFlash = Mathf.Max(0f, _muzzleFlash - (float)delta * 8f);
         _view.MuzzleFlash = _muzzleFlash;
         _view.ShipInvulnerable = _ship.IsInvulnerable(_now);
@@ -943,7 +942,8 @@ public partial class Playground : Node2D
                         $"hull {Mathf.RadToDeg(_ship.Body.Heading):F0}°  aim {Mathf.RadToDeg(_ship.AimDirection.Angle()):F0}°");
         text.AppendLine($"Scheduler: queue {_scheduler.Count}  lead {_scheduler.LastLeadMs:F0} ms  " +
                         $"late {_scheduler.LastLateMs:F1} ms  latency {_probe.SmoothedSeconds * 1000.0:F0} ms  " +
-                        $"offset {GameSettings.SyncOffsetMs:+0;-0;0} ms  underruns {_player.UnderrunCount}");
+                        $"offset {GameSettings.SyncOffsetMs:+0;-0;0} ms  underruns {_player.UnderrunCount}  " +
+                        $"fps {Engine.GetFramesPerSecond()}");
 
         if (_calibrationMode)
         {
