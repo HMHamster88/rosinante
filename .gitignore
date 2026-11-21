@@ -16,3 +16,6 @@ dist/
 # OS
 Thumbs.db
 .DS_Store
+
+# Standalone tracker solution artifacts (built from tracker/Rosinante.Tracker.sln)
+tracker/artifacts/

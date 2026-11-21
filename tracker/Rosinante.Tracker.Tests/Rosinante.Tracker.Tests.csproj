@@ -18,8 +18,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Tracker\Tracker.csproj" />
-    <ProjectReference Include="..\Tracker.Testing\Tracker.Testing.csproj" />
+    <ProjectReference Include="..\Rosinante.Tracker\Rosinante.Tracker.csproj" />
+    <ProjectReference Include="..\Rosinante.Tracker.Testing\Rosinante.Tracker.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

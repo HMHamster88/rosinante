@@ -49,13 +49,13 @@ addon from upstream, and re-test importing the whole music folder.
 
 ## OpenMPT (port reference and test fixtures)
 
-- `Tracker/` is a C# translation of OpenMPT's playback core, pinned to
+- `tracker/Rosinante.Tracker/` is a C# translation of OpenMPT's playback core, pinned to
   `libopenmpt-0.8.10` (OpenMPT 1.32.12, rev 25840). OpenMPT is BSD-3-Clause;
-  the full text is in `Tracker/LICENSE-OPENMPT` and every ported file cites
+  the full text is in `tracker/Rosinante.Tracker/LICENSE-OPENMPT` and every ported file cites
   its upstream source. The translation is not on the runtime path until M6.
 - `tests/corpus/test.{mod,s3m,xm}` are copied unmodified from the same tag's
   `test/` directory (BSD-3-Clause) and used as loader fixtures.
-- `tests/reference/` holds durations, loudness envelopes and short PCM
-  excerpts rendered once with `openmpt123` 0.8.10 by `tools/ReferenceGen`.
+- `tracker/reference/` holds durations, loudness envelopes and short PCM
+  excerpts rendered once with `openmpt123` 0.8.10 by `tracker/tools/ReferenceGen`.
   It is committed test data: no native binary is shipped, executed by the game,
   or required by CI.

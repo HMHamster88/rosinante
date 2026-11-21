@@ -7,10 +7,13 @@ internal static class RepoPaths
 {
     public static string Root { get; } = FindRoot();
 
+    /// <summary>The standalone tracker solution's folder.</summary>
+    public static string TrackerRoot => Path.Combine(Root, "tracker");
+
     public static string Music => Path.Combine(Root, "assets", "music");
     public static string TestMusic => Path.Combine(Root, "tests", "music");
-    public static string Reference => Path.Combine(Root, "tests", "reference");
-    public static string Corpus => Path.Combine(Root, "tests", "corpus");
+    public static string Reference => Path.Combine(TrackerRoot, "reference");
+    public static string Corpus => Path.Combine(TrackerRoot, "corpus");
 
     private static string FindRoot()
     {

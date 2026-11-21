@@ -1,0 +1,12 @@
+<Project>
+
+  <!-- Shared settings for the standalone tracker solution. The game consumes
+       only the built DLL from tracker/artifacts; it never builds these projects. -->
+  <PropertyGroup>
+    <TrackerArtifactsDir>$(MSBuildThisFileDirectory)artifacts</TrackerArtifactsDir>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

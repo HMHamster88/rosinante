@@ -12,4 +12,10 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <Target Name="CopyTrackerArtifact" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <MakeDir Directories="$(TrackerArtifactsDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(TrackerArtifactsDir)" />
+    <Copy SourceFiles="$(TargetDir)$(TargetName).pdb" DestinationFolder="$(TrackerArtifactsDir)" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
+  </Target>
+
 </Project>

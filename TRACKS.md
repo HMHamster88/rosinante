@@ -86,9 +86,9 @@ high nibble) and is the starting point for that diff:
 
 ## Reference pack for the managed port
 
-`tests/reference/` carries the same comparison as committed data: duration,
+`tracker/reference/` carries the same comparison as committed data: duration,
 metadata, a 25 ms loudness envelope for the whole song, and three 1-second PCM
 excerpts per module, produced from this same openmpt123 build by
-`tools/ReferenceGen`. The managed C# engine is verified against that pack;
-`TRACKER_PORT.md` documents the generator, the acceptance tiers and the port's
+`tracker/tools/ReferenceGen`. The managed C# engine is verified against that pack;
+`tracker/TRACKER_PORT.md` documents the generator, the acceptance tiers and the port's
 milestones. CI needs no native player.

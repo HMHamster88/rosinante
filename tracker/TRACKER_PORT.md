@@ -1,4 +1,4 @@
-# Managed OpenMPT port (`Tracker/`)
+# Managed OpenMPT port (`tracker/`)
 
 Goal: replace the vendored SharpMod engine with a **pure C#** translation of
 OpenMPT's playback core, so playback and song lengths match OpenMPT exactly
@@ -14,7 +14,7 @@ translated; they are never vendored or compiled here.
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | **M0** | Engine-neutral model, engine selection, MOD fixture builder, committed reference pack, `dotnet test` harness | **done** |
-| **M1** | MOD loader + sample headers, cell-exact against `tests/corpus/test.mod` and the three library MODs | **done** |
+| **M1** | MOD loader + sample headers, cell-exact against `tracker/corpus/test.mod` and the three library MODs | **done** |
 | **M2** | Player tick engine, MOD pitch, mixer v1, first audio reference comparison | **done** |
 | M3 | MOD effects (slides, vibrato, tremolo, arpeggio, retrig, cut/delay, offset) | next |
 | M4 | S3M | |
@@ -40,8 +40,8 @@ IT/MPTM and other formats are explicitly out of scope for v1.
   with the milestone that adds them.
 - Not ported yet: `FLT8` split patterns, Startrekker synthesized instruments,
   DTM byte-swapped files and OpenMPT's broken-order-list heuristics.
-- `TrackerSongInfo.DurationSeconds` is 0 until the playback length walk lands
-  in M2/M3; it is not consumed by the game yet.
+- `TrackerSongInfo.DurationSeconds` was 0 until the M2 length walk; the engine
+  now reports the musical length.
 - Robustness: truncated and randomly corrupted inputs may only throw
   `UnsupportedModuleException` or `BinaryFormatException` (tested).
 
@@ -74,17 +74,33 @@ IT/MPTM and other formats are explicitly out of scope for v1.
 
 | Path | Purpose | Ships |
 | --- | --- | --- |
-| `Tracker/` | The port: `ITrackerEngine`, cell model, `ByteReader`, engine selection | yes |
-| `Tracker.Testing/` | Synthetic module writer, fixture catalog, WAV/envelope helpers, reference schema | no |
-| `Tracker.Tests/` | xUnit suite (`dotnet test`) | no |
-| `tools/ReferenceGen/` | Dev-only driver that regenerates fixtures and the reference pack | no |
-| `Tracker.Tests/Fixtures/Modules/` | 17 committed synthetic MODs + manifests | no |
-| `tests/reference/` | Committed ground truth for the shipped library | no |
-| `tests/corpus/` | Upstream OpenMPT fixtures (`test.mod`, `test.s3m`, `test.xm`) | no |
+| `tracker/Rosinante.Tracker/` | The port: `ITrackerEngine`, cell model, loaders, player, mixer | as a DLL |
+| `tracker/Rosinante.Tracker.Testing/` | Synthetic module writer, fixture catalog, WAV/envelope helpers, reference schema | no |
+| `tracker/Rosinante.Tracker.Tests/` | xUnit suite (`dotnet test`) | no |
+| `tracker/tools/ReferenceGen/` | Dev-only driver that regenerates fixtures and the reference pack | no |
+| `tracker/Rosinante.Tracker.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests | no |
+| `tracker/reference/` | Committed ground truth for the shipped library | no |
+| `tracker/corpus/` | Upstream OpenMPT fixtures (`test.mod`, `test.s3m`, `test.xm`) | no |
+| `tracker/artifacts/` | Release build output consumed by the game (git-ignored) | DLL |
 
-The game references `Tracker/` and selects an engine with
-`--engine=sharpmod|port`. Until M2 the port cannot render, so requesting it
-warns and keeps SharpMod.
+## Building and consuming
+
+The tracker is a standalone solution; the game never builds its projects.
+
+```powershell
+dotnet build tracker/Rosinante.Tracker.sln -c Release    # writes tracker/artifacts/
+dotnet test  tracker/Rosinante.Tracker.Tests/Rosinante.Tracker.Tests.csproj -c Debug
+dotnet build Rosinante.sln -c Debug                      # consumes the DLL
+```
+
+`Rosinante.csproj` references `tracker/artifacts/Rosinante.Tracker.dll` with
+`Private=true`, so the assembly is copied to the game output and into the
+export. The artifact is git-ignored: a fresh clone builds the tracker solution
+once, and the game build fails with that instruction if the DLL is missing.
+CI builds the tracker in Release before the game.
+
+At runtime the engine is selected with `--engine=sharpmod|port`; the game still
+defaults to SharpMod until M6.
 
 ## How verification works without a native oracle
 
@@ -92,7 +108,7 @@ warns and keeps SharpMod.
    order/row ranges play, at what speed and tempo, including ProTracker's
    "tempo applies after the first tick" rule. Expected milliseconds are derived
    arithmetically from those structural claims.
-2. **Committed reference pack** (`tests/reference/<module>.json`): duration,
+2. **Committed reference pack** (`tracker/reference/<module>.json`): duration,
    order/pattern/channel counts, a 25 ms RMS/peak envelope for the whole song,
    and three 1-second stereo excerpts. It was produced once by the dev script
    below from `openmpt123`, the same reference used for `TRACKS.md`.
@@ -119,18 +135,20 @@ needed for the reference pack.
 
 ```powershell
 # Synthetic fixtures + manifests
-dotnet run --project tools/ReferenceGen -- fixtures --out Tracker.Tests/Fixtures/Modules
+dotnet run --project tracker/tools/ReferenceGen -- fixtures `
+  --out tracker/Rosinante.Tracker.Tests/Fixtures/Modules
 
 # Reference pack (render settings must stay fixed: 44.1 kHz stereo, 16-bit,
 # no dither, 8-tap interpolation, openmpt123 default ramping)
 $openmpt = "$env:TEMP/openmpt123/openmpt123/amd64/openmpt123.exe"
-dotnet run --project tools/ReferenceGen -- references `
+dotnet run --project tracker/tools/ReferenceGen -- references `
   --openmpt $openmpt `
-  --out tests/reference `
-  --music assets/music --music tests/music
+  --out tracker/reference `
+  --music assets/music --music tests/music `
+  --music tracker/Rosinante.Tracker.Tests/Fixtures/Modules
 ```
 
-`tests/reference` is about 6.5 MB. Do not add rendered WAVs next to the
+`tracker/reference` is about 7.6 MB. Do not add rendered WAVs next to the
 modules; `openmpt123 --render` writes beside its input, so the generator copies
 each module into a temp directory first (a test enforces this).
 
@@ -150,10 +168,10 @@ each module into a temp directory first (a test enforces this).
 
 OpenMPT is BSD-3-Clause. A translation is a derivative work, so:
 
-- `Tracker/LICENSE-OPENMPT` carries the upstream notice;
+- `tracker/Rosinante.Tracker/LICENSE-OPENMPT` carries the upstream notice;
 - every ported file starts with `Port of <path> (OpenMPT 1.32.12, rev 25840).
   BSD-3-Clause.`;
-- the upstream test modules in `tests/corpus/` keep their BSD terms.
+- the upstream test modules in `tracker/corpus/` keep their BSD terms.
 
 This is compatible with the project's existing MIT-licensed SharpMod vendoring;
 SharpMod is removed from the runtime path at M6.

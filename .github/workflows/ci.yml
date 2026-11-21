@@ -38,11 +38,14 @@ jobs:
             throw "tools/make_test_mod.ps1 output differs from the committed module"
           }
 
-      - name: Build
-        run: dotnet build Rosinante.sln -c Debug
+      - name: Build tracker
+        run: dotnet build tracker/Rosinante.Tracker.sln -c Release
 
       - name: Managed tracker tests
-        run: dotnet test Tracker.Tests/Tracker.Tests.csproj -c Debug
+        run: dotnet test tracker/Rosinante.Tracker.Tests/Rosinante.Tracker.Tests.csproj -c Debug
+
+      - name: Build game
+        run: dotnet build Rosinante.sln -c Debug
 
       - name: Install Godot
         shell: pwsh
