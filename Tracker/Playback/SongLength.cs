@@ -1,0 +1,188 @@
+using System;
+using Rosinante.Tracker.Modules;
+
+namespace Rosinante.Tracker.Playback;
+
+/// <summary>
+/// First-pass song length, in seconds. Walks the order list exactly like the
+/// player (speed, tempo, breaks, jumps, pattern loops, pattern delay) and stops
+/// at the first backward jump, matching OpenMPT's "song length" semantics.
+/// </summary>
+public static class SongLength
+{
+    private const int RowsPerPattern = 64;
+    private const int MaxTicks = 1_000_000;
+
+    public static double Seconds(TrackerModule module)
+    {
+        ArgumentNullException.ThrowIfNull(module);
+
+        int order = 0;
+        int row = 0;
+        int nextOrder = 1;
+        int speed = module.InitialSpeed;
+        int tempo = module.InitialTempo;
+
+        Span<int> loopStart = stackalloc int[32];
+        Span<int> loopCount = stackalloc int[32];
+        loopStart.Fill(-1);
+
+        int patternDelay = 0;
+        double seconds = 0;
+        int ticks = 0;
+
+        while (order >= 0 && order < module.OrderList.Count)
+        {
+            int pattern = module.OrderList[order];
+            if (pattern < 0 || pattern >= module.Patterns.Count)
+                break;
+
+            int jumpOrder = -1;
+            int jumpRow = 0;
+            bool hasJump = false;
+            int loopJumpRow = -1;
+
+            int oldTempo = tempo;
+
+            for (int channel = 0; channel < module.ChannelCount; channel++)
+            {
+                if (!module.Patterns[pattern].TryGetCell(row, channel, out TrackerCell cell))
+                    continue;
+
+                switch (cell.Effect)
+                {
+                    case TrackerEffect.SetSpeed:
+                        if (cell.EffectParam > 0)
+                            speed = cell.EffectParam;
+                        break;
+
+                    case TrackerEffect.SetTempo:
+                        if (cell.EffectParam >= 0x20)
+                            tempo = cell.EffectParam;
+                        break;
+
+                    case TrackerEffect.PatternBreak:
+                        hasJump = true;
+                        if (jumpOrder < 0)
+                            jumpOrder = nextOrder;
+                        jumpRow = cell.EffectParam & 0x3F;
+                        break;
+
+                    case TrackerEffect.PositionJump:
+                        hasJump = true;
+                        jumpOrder = cell.EffectParam & 0x7F;
+                        jumpRow = 0;
+                        break;
+
+                    case TrackerEffect.ModCommandExtended:
+                        ApplyModExtended(cell.EffectParam, row, channel,
+                            loopStart, loopCount, ref patternDelay, ref loopJumpRow);
+                        break;
+
+                    case TrackerEffect.S3MCommandExtended:
+                        ApplyS3MExtended(cell.EffectParam, row, channel,
+                            loopStart, loopCount, ref patternDelay, ref loopJumpRow);
+                        break;
+                }
+            }
+
+            int rowTicks = speed * (patternDelay + 1);
+            if (rowTicks <= 0)
+                rowTicks = 1;
+
+            // ProTracker applies a tempo change after the row's first tick.
+            seconds += 2.5 / oldTempo;
+            if (rowTicks > 1)
+                seconds += (rowTicks - 1) * 2.5 / tempo;
+
+            patternDelay = 0;
+            ticks += rowTicks;
+            if (ticks > MaxTicks)
+                break;
+
+            // Advance exactly as the player does.
+            if (loopJumpRow >= 0)
+            {
+                row = loopJumpRow;
+            }
+            else if (hasJump)
+            {
+                if (jumpOrder <= order)
+                    break; // first pass ends at the loop point
+                order = jumpOrder;
+                row = jumpRow;
+                nextOrder = order + 1;
+            }
+            else
+            {
+                row++;
+                if (row >= RowsPerPattern)
+                {
+                    order = nextOrder;
+                    row = 0;
+                    nextOrder = order + 1;
+                }
+            }
+        }
+
+        return seconds;
+    }
+
+    private static void ApplyModExtended(
+        byte param, int row, int channel,
+        Span<int> loopStart, Span<int> loopCount,
+        ref int patternDelay, ref int loopJumpRow)
+    {
+        switch (param >> 4)
+        {
+            case 0x6:
+                ApplyPatternLoop(param & 0x0F, row, channel, loopStart, loopCount, ref loopJumpRow);
+                break;
+            case 0xE:
+                patternDelay = Math.Max(patternDelay, param & 0x0F);
+                break;
+        }
+    }
+
+    private static void ApplyS3MExtended(
+        byte param, int row, int channel,
+        Span<int> loopStart, Span<int> loopCount,
+        ref int patternDelay, ref int loopJumpRow)
+    {
+        switch (param >> 4)
+        {
+            case 0xB:
+                ApplyPatternLoop(param & 0x0F, row, channel, loopStart, loopCount, ref loopJumpRow);
+                break;
+            case 0xE:
+                patternDelay = Math.Max(patternDelay, param & 0x0F);
+                break;
+        }
+    }
+
+    /// <summary>OpenMPT's PatternLoop(): first pass sets the count and jumps.</summary>
+    private static void ApplyPatternLoop(
+        int repeat, int row, int channel,
+        Span<int> loopStart, Span<int> loopCount, ref int loopJumpRow)
+    {
+        if (repeat == 0)
+        {
+            loopStart[channel] = row;
+            return;
+        }
+
+        if (loopCount[channel] != 0)
+        {
+            loopCount[channel]--;
+            if (loopCount[channel] == 0)
+                return; // loop finished on this row
+        }
+        else
+        {
+            loopCount[channel] = repeat;
+        }
+
+        if (loopStart[channel] >= 0)
+            loopJumpRow = loopStart[channel];
+    }
+}

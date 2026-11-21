@@ -66,10 +66,16 @@ public sealed class ReferencePackTests
     public void ExcerptsMatchTheirEnvelopeSlice(string fileName)
     {
         ReferenceTrack track = ReferenceJson.Read(Path.Combine(RepoPaths.Reference, fileName));
-        Assert.NotEmpty(track.Excerpts);
 
-        double fullPeak = track.Envelope.Peak.Max();
-        Assert.True(fullPeak > 0, $"{track.File}: silent reference render");
+        double fullPeak = track.Envelope.Peak.Length == 0 ? 0 : track.Envelope.Peak.Max();
+        if (fullPeak <= 0)
+        {
+            // Timing-only fixtures are silent by design; they carry no excerpts.
+            Assert.Empty(track.Excerpts);
+            return;
+        }
+
+        Assert.NotEmpty(track.Excerpts);
 
         foreach (ReferenceExcerpt excerpt in track.Excerpts)
         {

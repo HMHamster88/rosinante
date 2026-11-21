@@ -61,10 +61,57 @@ public static class ProTrackerTables
         return (byte)note;
     }
 
+    /// <summary>
+    /// Port of OpenMPT's <c>GetPeriodFromNote</c> (soundlib/Snd_fx.cpp) for
+    /// Amiga/ProTracker modules, followed by the sample-frequency conversion.
+    /// MOD pitch is the PAL Amiga clock, not the 8363 Hz C-5 tuning: period 428
+    /// plays at 3546895/428 = 8287.14 Hz.
+    /// </summary>
+    public static double ModFrequency(int note, int finetuneEighths)
+    {
+        int n = note - 1; // OpenMPT is 1-based, the tables are 0-based.
+        if (n < 0 || n > 119)
+            return 0;
+
+        int finetune = finetuneEighths & 0x0F;
+        uint period;
+        if (finetune != 0 || n < 24 || n >= 24 + 84)
+        {
+            period = ((uint)TunedPeriods[finetune * 12 + n % 12] << 5) >> (n / 12);
+        }
+        else
+        {
+            period = (uint)Periods[n - 24] << 2;
+        }
+
+        return period == 0 ? 0 : 3546895.0 * 4.0 / period;
+    }
+
     /// <summary>Converts a MOD finetune nibble (0..15) to eighths of a semitone (-8..7).</summary>
     public static int FinetuneFromNibble(int nibble)
     {
         int value = nibble & 0x0F;
         return value >= 8 ? value - 16 : value;
     }
+
+    /// <summary>OpenMPT's ProTrackerTunedPeriods: one octave per finetune value.</summary>
+    public static ReadOnlySpan<ushort> TunedPeriods => new ushort[]
+    {
+        1712, 1616, 1524, 1440, 1356, 1280, 1208, 1140, 1076, 1016, 960, 907,
+        1700, 1604, 1514, 1430, 1348, 1274, 1202, 1134, 1070, 1010, 954, 900,
+        1688, 1592, 1504, 1418, 1340, 1264, 1194, 1126, 1064, 1004, 948, 894,
+        1676, 1582, 1492, 1408, 1330, 1256, 1184, 1118, 1056, 996, 940, 888,
+        1664, 1570, 1482, 1398, 1320, 1246, 1176, 1110, 1048, 990, 934, 882,
+        1652, 1558, 1472, 1388, 1310, 1238, 1168, 1102, 1040, 982, 926, 874,
+        1640, 1548, 1460, 1378, 1302, 1228, 1160, 1094, 1032, 974, 920, 868,
+        1628, 1536, 1450, 1368, 1292, 1220, 1150, 1086, 1026, 968, 914, 862,
+        1814, 1712, 1616, 1524, 1440, 1356, 1280, 1208, 1140, 1076, 1016, 960,
+        1800, 1700, 1604, 1514, 1430, 1350, 1272, 1202, 1134, 1070, 1010, 954,
+        1788, 1688, 1592, 1504, 1418, 1340, 1264, 1194, 1126, 1064, 1004, 948,
+        1774, 1676, 1582, 1492, 1408, 1330, 1256, 1184, 1118, 1056, 996, 940,
+        1762, 1664, 1570, 1482, 1398, 1320, 1246, 1176, 1110, 1048, 988, 934,
+        1750, 1652, 1558, 1472, 1388, 1310, 1238, 1168, 1102, 1040, 982, 926,
+        1736, 1640, 1548, 1460, 1378, 1302, 1228, 1160, 1094, 1032, 974, 920,
+        1724, 1628, 1536, 1450, 1368, 1292, 1220, 1150, 1086, 1026, 968, 914,
+    };
 }

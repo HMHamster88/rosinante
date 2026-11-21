@@ -17,7 +17,8 @@ public sealed class TrackerModule
         IReadOnlyList<TrackerSample> samples,
         int initialSpeed,
         int initialTempo,
-        int restartOrder)
+        int restartOrder,
+        TrackerPitchMode pitchMode = TrackerPitchMode.C5Speed)
     {
         ArgumentNullException.ThrowIfNull(info);
         ArgumentNullException.ThrowIfNull(orderList);
@@ -34,6 +35,7 @@ public sealed class TrackerModule
         InitialSpeed = initialSpeed;
         InitialTempo = initialTempo;
         RestartOrder = restartOrder >= 0 && restartOrder < orderList.Count ? restartOrder : 0;
+        PitchMode = pitchMode;
     }
 
     public TrackerSongInfo Info { get; }
@@ -47,6 +49,7 @@ public sealed class TrackerModule
     public int InitialSpeed { get; }
     public int InitialTempo { get; }
     public int RestartOrder { get; }
+    public TrackerPitchMode PitchMode { get; }
 
     public TrackerSample? GetSample(byte instrument)
     {

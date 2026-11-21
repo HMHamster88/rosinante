@@ -1,0 +1,1 @@
+{"schema":1,"name":"audio-notes","file":"audio-notes.mod","description":"Four notes on a looped sine; the M2 mixer reference.","totalMilliseconds":7680,"loopOrder":null,"segments":[{"order":0,"firstRow":0,"lastRow":63,"ticksPerRow":6,"bpm":125,"repeats":1,"firstTickBpm":0}]}

@@ -95,7 +95,8 @@ public static class ModLoader
             samples,
             initialSpeed: 6,
             initialTempo: 125,
-            restartOrder: restart < orderCount ? restart : 0);
+            restartOrder: restart < orderCount ? restart : 0,
+            pitchMode: TrackerPitchMode.AmigaMod);
     }
 
     private static TrackerPattern ReadPattern(ref ByteReader reader, int channels)

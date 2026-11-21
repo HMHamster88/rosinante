@@ -233,6 +233,14 @@ internal static class Program
                 var slice = new short[sampleCount];
                 Array.Copy(wav.Samples, offset, slice, 0, sampleCount);
 
+                // Silent fixtures (timing-only modules) would otherwise add megabytes
+                // of zero PCM; their reference stays envelope-only.
+                int peak = 0;
+                foreach (short sample in slice)
+                    peak = Math.Max(peak, Math.Abs((int)sample));
+                if (peak == 0)
+                    continue;
+
                 string excerptFile = $"{name}.{label}.wav";
                 WavFile.Write(Path.Combine(outDir, excerptFile), wav.SampleRate, wav.Channels, slice);
                 reference.Excerpts.Add(new ReferenceExcerpt

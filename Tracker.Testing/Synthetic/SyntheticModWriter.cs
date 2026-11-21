@@ -41,13 +41,31 @@ public sealed class SyntheticSample
     public int LoopStart { get; set; }
     public int LoopLength { get; set; }
 
-    public static SyntheticSample Square(int samples = 64, int amplitude = 8000, bool loop = true)
+    public static SyntheticSample Square(int samples = 64, int amplitude = 100, bool loop = true)
     {
         var data = new byte[samples];
         for (int i = 0; i < samples; i++)
         {
             sbyte value = (sbyte)(i % 2 == 0 ? amplitude : -amplitude);
             data[i] = unchecked((byte)value);
+        }
+
+        return new SyntheticSample
+        {
+            Data = data,
+            LoopStart = 0,
+            LoopLength = loop ? samples : 0,
+        };
+    }
+
+    /// <summary>A single sine cycle, looped. Used where the reference resampler must preserve the waveform.</summary>
+    public static SyntheticSample Sine(int samples = 256, int amplitude = 100, bool loop = true)
+    {
+        var data = new byte[samples];
+        for (int i = 0; i < samples; i++)
+        {
+            double value = amplitude * Math.Sin(2.0 * Math.PI * i / samples);
+            data[i] = unchecked((byte)(sbyte)Math.Round(value));
         }
 
         return new SyntheticSample

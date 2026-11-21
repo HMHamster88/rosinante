@@ -15,8 +15,8 @@ translated; they are never vendored or compiled here.
 | --- | --- | --- |
 | **M0** | Engine-neutral model, engine selection, MOD fixture builder, committed reference pack, `dotnet test` harness | **done** |
 | **M1** | MOD loader + sample headers, cell-exact against `tests/corpus/test.mod` and the three library MODs | **done** |
-| M2 | Mixer v1 (channels, loops, interpolation, ramping, stereo) | next |
-| M3 | MOD playback, effects, loops, restart | |
+| **M2** | Player tick engine, MOD pitch, mixer v1, first audio reference comparison | **done** |
+| M3 | MOD effects (slides, vibrato, tremolo, arpeggio, retrig, cut/delay, offset) | next |
 | M4 | S3M | |
 | M5 | XM | |
 | M6 | Game integration, SharpMod removed from the runtime path | |
@@ -44,6 +44,31 @@ IT/MPTM and other formats are explicitly out of scope for v1.
   in M2/M3; it is not consumed by the game yet.
 - Robustness: truncated and randomly corrupted inputs may only throw
   `UnsupportedModuleException` or `BinaryFormatException` (tested).
+
+## M2 notes
+
+- `Player` ticks the row at `speed` ticks per row and derives tick length from
+  the tempo, with ProTracker's "tempo applies after the first tick" rule. It
+  implements note triggers, sample instrument changes, `Cxx` volume, speed,
+  tempo, position jump, pattern break, pattern loop (`E6x`) and pattern delay
+  (`EEx`). Effects that manipulate pitch/volume over time are M3.
+- **MOD pitch is the PAL Amiga clock**, not the 8363 Hz C-5 tuning: period 428
+  plays at `3546895/428 = 8287.14 Hz`. `ProTrackerTables.ModFrequency` ports
+  OpenMPT's `GetPeriodFromNote` plus `ProTrackerTunedPeriods`, including sample
+  finetune. Getting this wrong was an audible 0.9 % sharpness on every MOD.
+- The mixer is scalar float with Catmull-Rom cubic interpolation, forward loops,
+  pan law and 32-bit-equivalent accumulation. OpenMPT's default resampler is an
+  8-tap windowed sinc; swapping it in is an M7 fidelity task.
+- `SongLength` walks the same order/row/effect state and stops at the first
+  backward jump, so the engine's duration is the musical length; openmpt123's
+  render adds a standard five-tick (0.1 s) tail.
+- Audio fixture `audio-notes` (four notes, looped sine) is the M2 gate. Measured
+  against the committed openmpt123 render: envelope cosine **0.99999**,
+  waveform correlation **0.9999**, null residual **−38.3 dB**. Absolute output
+  gain is about 6 dB hotter than OpenMPT and will be calibrated in M7; all M2
+  comparisons are scale-invariant.
+- Mixer tests are reported at detailed verbosity; the gate is correlation
+  > 0.95 and residual < −20 dB to leave room for the resampler swap.
 
 ## Repository layout
 

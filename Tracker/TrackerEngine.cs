@@ -1,0 +1,46 @@
+using System;
+using Rosinante.Tracker.Modules;
+using Rosinante.Tracker.Playback;
+
+namespace Rosinante.Tracker;
+
+/// <summary>
+/// <see cref="ITrackerEngine"/> over the managed player. One instance owns one
+/// module and is not thread-safe (the audio thread drives Read; the main thread
+/// may seek between frames).
+/// </summary>
+public sealed class TrackerEngine : ITrackerEngine
+{
+    private readonly TrackerModule _module;
+    private readonly Player _player;
+
+    public TrackerEngine(TrackerModule module, int sampleRate = 44100)
+    {
+        ArgumentNullException.ThrowIfNull(module);
+        _module = module;
+        _player = new Player(module, sampleRate);
+        Info = module.Info with { DurationSeconds = _player.DurationSeconds };
+    }
+
+    public TrackerSongInfo Info { get; }
+    public int SampleRate => _player.SampleRate;
+    public bool Ended => _player.Ended;
+    public int OrderCount => _module.OrderList.Count;
+    public int CurrentOrder => _player.CurrentOrder;
+    public int CurrentPattern => _player.CurrentPattern;
+    public int CurrentRow => _player.CurrentRow;
+    public double DurationSeconds => _player.DurationSeconds;
+    public double PositionSeconds => _player.PositionSeconds;
+
+    public void SetRepeat(bool repeat) => _player.SetRepeat(repeat);
+    public void SeekToOrderRow(int order, int row) => _player.SeekToOrderRow(order, row);
+    public int Read(Span<float> interleavedStereo) => _player.Read(interleavedStereo);
+
+    public bool TryGetCell(int pattern, int row, int channel, out TrackerCell cell) =>
+        _module.TryGetCell(pattern, row, channel, out cell);
+
+    public void Dispose()
+    {
+        // No native or unmanaged resources.
+    }
+}

@@ -118,6 +118,16 @@ public static class ModFixtureCatalog
         Fixture("sample-note", "A note with an 8-bit square sample, looped: the M1/M2 audio path.",
             Single(p => p[0, 0] = ModCell.Note(1, 428), sample: SyntheticSample.Square()),
             new[] { Seg(0, 0, 63, 6, 125) }),
+
+        Fixture("audio-notes", "Four notes on a looped sine; the M2 mixer reference.",
+            Single(p =>
+            {
+                p[0, 0] = ModCell.Note(1, 428);   // C-5
+                p[8, 0] = ModCell.Note(1, 339);   // E-5
+                p[16, 0] = ModCell.Note(1, 285);  // G-5
+                p[24, 0] = ModCell.Note(1, 214);  // C-6
+            }, sample: SyntheticSample.Sine()),
+            new[] { Seg(0, 0, 63, 6, 125) }),
     };
 
     private static TimelineSegment Seg(int order, int firstRow, int lastRow, int ticks, int bpm,
