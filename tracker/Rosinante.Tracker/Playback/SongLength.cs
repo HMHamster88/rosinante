@@ -10,7 +10,6 @@ namespace Rosinante.Tracker.Playback;
 /// </summary>
 public static class SongLength
 {
-    private const int RowsPerPattern = 64;
     private const int MaxTicks = 1_000_000;
 
     public static double Seconds(TrackerModule module)
@@ -33,6 +32,9 @@ public static class SongLength
 
         while (ResolveOrder(module, ref order, out int pattern))
         {
+            int patternRows = module.Patterns[pattern].RowCount;
+            if (row >= patternRows)
+                row = patternRows - 1;
             nextOrder = order + 1;
 
             int jumpOrder = -1;
@@ -113,7 +115,7 @@ public static class SongLength
             else
             {
                 row++;
-                if (row >= RowsPerPattern)
+                if (row >= patternRows)
                 {
                     order = nextOrder;
                     row = 0;

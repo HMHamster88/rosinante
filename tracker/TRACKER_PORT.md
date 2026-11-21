@@ -18,9 +18,9 @@ translated; they are never vendored or compiled here.
 | **M2** | Player tick engine, MOD pitch, mixer v1, first audio reference comparison | **done** |
 | **M3** | Full ProTracker effect set, period-based channel state, library-track envelope gate | **done** |
 | **M4** | S3M loader, S3M pitch tables, order skipping, S3M effect rules | **done** |
-| M5 | XM | next |
-| M6 | Game integration, SharpMod removed from the runtime path | |
-| M7 | Hardening: corpus, generated edge cases, perf/memory | |
+| **M5** | XM loader, instruments/envelopes/keymap, delta samples, ping-pong, key-off/fadeout | **done** |
+| M6 | Game integration, SharpMod removed from the runtime path | next |
+| M7 | Hardening: corpus, edge cases, perf/memory, fidelity pass | |
 
 IT/MPTM and other formats are explicitly out of scope for v1.
 
@@ -121,6 +121,28 @@ IT/MPTM and other formats are explicitly out of scope for v1.
   `aryx.s3m` **0.8886**. Tests gate at the current known values; closing the
   last ~9 % on `aryx`/`2nd_pm` is an M7 fidelity item (volume-column/fine-slide
   details and ramping, not structure — durations and pattern data are exact).
+
+## M5 notes
+
+- `XmLoader` ports the XM header, packed patterns (including per-pattern row
+  counts), instruments with 96-entry keymaps and volume/panning envelopes,
+  delta-encoded 8/16-bit samples, forward and ping-pong loops.
+- The keymap is **0-based into the instrument's sample list**; an all-zero map is
+  valid and means "sample 1". Treating it as 1-based produced silent instruments.
+- Playback adds keymap sample resolution, volume/panning envelopes with sustain
+  and loop, key-off (`97` and effect `Kxx`) with per-tick fadeout, the XM volume
+  column (volume, slides, vibrato, panning, tone porta), and ping-pong loop
+  direction in the mixer.
+- Pitch reuses the S3M period model with the sample's transposed C-5 speed
+  (`8363 * 2^((relativeNote + finetune/128)/12)`), which gives correct static
+  pitch; FT2's linear-slide units and auto-vibrato are not yet emulated.
+- Verification: metadata (orders/patterns/channels/samples/instruments) matches
+  the openmpt123 reference for all four XM tracks; durations are within 0.5 s;
+  `test.xm` loads; 231 managed tests overall.
+- Library envelope scores: `DEADLOCK.XM` **0.9624**, `elw-sick.xm` **0.9681**,
+  `external.xm` **0.9454**, `Godown.xm` **0.8798**. Gates are set at the current
+  values. Remaining gaps are M7 fidelity items (linear frequency-slide units,
+  auto-vibrato, volume ramping and the same volume-column details as S3M).
 
 ## Repository layout
 

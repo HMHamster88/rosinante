@@ -38,6 +38,9 @@ public sealed class TrackerSample
 
     public bool Is16Bit { get; init; }
 
+    /// <summary>XM ping-pong loop (direction reverses at the loop edges).</summary>
+    public bool PingPong { get; init; }
+
     public bool IsStereo { get; init; }
 
     /// <summary>Raw PCM exactly as stored (MOD: signed 8-bit mono).</summary>

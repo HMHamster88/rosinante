@@ -36,12 +36,11 @@ public sealed class TrackerLoaderTests
     }
 
     [Fact]
-    public void XMReportsItsMilestone()
+    public void LoadsXmFiles()
     {
         byte[] bytes = File.ReadAllBytes(Path.Combine(RepoPaths.Corpus, "test.xm"));
-        UnsupportedModuleException error =
-            Assert.Throws<UnsupportedModuleException>(() => TrackerLoader.Load(bytes));
-        Assert.Contains("M5", error.Message);
+        TrackerModule module = TrackerLoader.Load(bytes);
+        Assert.Equal("XM", module.Info.Format);
     }
 
     [Fact]

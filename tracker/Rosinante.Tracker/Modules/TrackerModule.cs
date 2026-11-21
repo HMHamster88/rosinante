@@ -21,7 +21,9 @@ public sealed class TrackerModule
         TrackerPitchMode pitchMode = TrackerPitchMode.C5Speed,
         TrackerStyle style = TrackerStyle.ProTracker,
         IReadOnlyList<int>? channelPans = null,
-        int initialGlobalVolume = 64)
+        int initialGlobalVolume = 64,
+        IReadOnlyList<TrackerInstrument>? instruments = null,
+        bool linearFrequency = false)
     {
         ArgumentNullException.ThrowIfNull(info);
         ArgumentNullException.ThrowIfNull(orderList);
@@ -42,6 +44,8 @@ public sealed class TrackerModule
         Style = style;
         ChannelPans = channelPans ?? Array.Empty<int>();
         InitialGlobalVolume = Math.Clamp(initialGlobalVolume, 0, 64);
+        Instruments = instruments ?? Array.Empty<TrackerInstrument>();
+        LinearFrequency = linearFrequency;
     }
 
     public TrackerSongInfo Info { get; }
@@ -61,6 +65,8 @@ public sealed class TrackerModule
     /// <summary>Initial panning per channel (0..255); empty means centre.</summary>
     public IReadOnlyList<int> ChannelPans { get; }
     public int InitialGlobalVolume { get; }
+    public IReadOnlyList<TrackerInstrument> Instruments { get; }
+    public bool LinearFrequency { get; }
 
     public TrackerSample? GetSample(byte instrument)
     {

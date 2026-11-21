@@ -16,6 +16,12 @@ internal struct Voice
     public TrackerSample? Sample;
     public int Note;
     public int Instrument;
+    public bool KeyOff;
+    public int EnvelopeTick;
+    public int FadeOutVolume;
+    public int VolumeEnvelopeValue;
+    public int PanEnvelopeValue;
+    public bool LoopBackwards;
     public int Period;
     public int EffectivePeriod;   // after arpeggio/vibrato for the current tick
     public int TargetPeriod;

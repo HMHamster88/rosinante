@@ -34,6 +34,7 @@ public sealed class Player
     private int _row;
     private int _nextOrder;
     private int _pattern;
+    private int _patternRows = RowsPerPattern;
     private int _speed;
     private int _tempo;
     private int _tick;
@@ -210,7 +211,7 @@ public sealed class Player
         else
         {
             _row++;
-            if (_row >= RowsPerPattern)
+            if (_row >= _patternRows)
             {
                 _order = _nextOrder;
                 _row = 0;
@@ -220,6 +221,9 @@ public sealed class Player
         }
 
         _pattern = _module.OrderList[_order];
+        _patternRows = (_pattern >= 0 && _pattern < _module.Patterns.Count)
+            ? _module.Patterns[_pattern].RowCount
+            : RowsPerPattern;
         _nextOrder = _order + 1;
     }
 
@@ -272,7 +276,10 @@ public sealed class Player
         _patternDelay = 0;
 
         for (int channel = 0; channel < _voices.Length; channel++)
+        {
             UpdateIncrement(channel);
+            UpdateEnvelopes(ref _voices[channel], GetInstrument(_voices[channel].Instrument));
+        }
     }
 
     private void ApplyRowCell(int channel, in TrackerCell cell)
@@ -305,6 +312,10 @@ public sealed class Player
                 voice.Volume = 0;
                 voice.Active = false;
             }
+            else if (cell.Note == TrackerCell.NoteFade)
+            {
+                voice.KeyOff = true;
+            }
             else if (delayed)
             {
                 voice.NoteDelay = cell.EffectParam & 0x0F;
@@ -329,7 +340,7 @@ public sealed class Player
         }
         else if (cell.HasInstrument)
         {
-            SetInstrument(ref voice, cell.Instrument);
+            SetInstrument(ref voice, cell.Instrument, voice.Note != 0 ? voice.Note : 61);
             if (voice.Note != 0 && voice.Sample is not null)
             {
                 voice.Period = PeriodForNote(voice.Note, voice);
@@ -341,6 +352,8 @@ public sealed class Player
             voice.Volume = cell.Volume;
         if (cell.HasPan)
             voice.Pan = cell.Pan;
+        if (cell.HasVolumeColumn)
+            ApplyVolumeColumn(ref voice, cell.VolumeColumn);
 
         switch (cell.Effect)
         {
@@ -423,6 +436,10 @@ public sealed class Player
 
             case TrackerEffect.Retrigger:
                 voice.RetrigInterval = cell.EffectParam & 0x0F;
+                break;
+
+            case TrackerEffect.KeyOff:
+                voice.KeyOff = true;
                 break;
 
             case TrackerEffect.Panning8:
@@ -674,7 +691,10 @@ public sealed class Player
                 voice.Volume = 0;
 
             if (voice.RetrigInterval > 0 && _tick % voice.RetrigInterval == 0)
+            {
                 voice.Position = 0;
+                voice.LoopBackwards = false;
+            }
 
             if (voice.RowPortaUp)
                 voice.Period -= voice.PortaUpSpeed * 4;
@@ -707,6 +727,8 @@ public sealed class Player
             }
 
             UpdateIncrement(channel);
+            voice.EnvelopeTick++;
+            UpdateEnvelopes(ref voice, GetInstrument(voice.Instrument));
 
             if (voice.RowVibrato)
                 voice.VibratoPos += voice.VibratoSpeed;
@@ -771,7 +793,7 @@ public sealed class Player
     private void TriggerNote(ref Voice voice, int note, int instrument, int offsetFrames)
     {
         if (instrument != 0)
-            SetInstrument(ref voice, instrument);
+            SetInstrument(ref voice, instrument, note);
 
         if (note <= 0)
             return;
@@ -783,6 +805,13 @@ public sealed class Player
             voice.Active = false;
             return;
         }
+
+        voice.KeyOff = false;
+        voice.EnvelopeTick = 0;
+        voice.FadeOutVolume = 65536;
+        voice.VolumeEnvelopeValue = 64;
+        voice.PanEnvelopeValue = -1;
+        voice.LoopBackwards = false;
 
         voice.Period = PeriodForNote(note, voice);
         voice.TargetPeriod = voice.Period;
@@ -798,37 +827,160 @@ public sealed class Player
         voice.Position = position;
         voice.Active = offsetFrames < sample.Length;
         voice.Increment = IncrementForPeriod(voice.Period);
+        UpdateEnvelopes(ref voice, GetInstrument(voice.Instrument));
     }
 
-    private void SetInstrument(ref Voice voice, int instrument)
+    private void SetInstrument(ref Voice voice, int instrument, int note)
     {
-        TrackerSample? sample = _module.GetSample((byte)instrument);
         voice.Instrument = instrument;
+        TrackerSample? sample = ResolveSample(instrument, note);
         voice.Sample = sample;
         if (sample is not null)
         {
             voice.Volume = sample.Volume;
+            if (_module.Style == TrackerStyle.FastTracker2)
+                voice.Pan = sample.DefaultPan;
             voice.FineTune = sample.Finetune;
+        }
+    }
+
+    private TrackerSample? ResolveSample(int instrument, int note)
+    {
+        if (_module.Instruments.Count > 0
+            && instrument >= 1 && instrument <= _module.Instruments.Count)
+        {
+            TrackerInstrument ins = _module.Instruments[instrument - 1];
+            int index = Math.Clamp(note - 13, 0, ins.KeyMap.Length - 1);
+            int sample = ins.KeyMap[index];
+            return sample > 0 ? _module.GetSample((byte)sample) : null;
+        }
+
+        return _module.GetSample((byte)instrument);
+    }
+
+    private TrackerInstrument? GetInstrument(int instrument) =>
+        _module.Instruments.Count > 0 && instrument >= 1 && instrument <= _module.Instruments.Count
+            ? _module.Instruments[instrument - 1]
+            : null;
+
+    private static void UpdateEnvelopes(ref Voice voice, TrackerInstrument? instrument)
+    {
+        if (instrument is null)
+        {
+            voice.VolumeEnvelopeValue = 64;
+            voice.PanEnvelopeValue = -1;
+            return;
+        }
+
+        if (voice.KeyOff && instrument.FadeOut > 0)
+            voice.FadeOutVolume = Math.Max(0, voice.FadeOutVolume - instrument.FadeOut);
+
+        TrackerEnvelope? volume = instrument.VolumeEnvelope;
+        voice.VolumeEnvelopeValue = volume is { Enabled: true } && !volume.IsEmpty
+            ? EvaluateEnvelope(volume, voice)
+            : 64;
+
+        TrackerEnvelope? panning = instrument.PanningEnvelope;
+        voice.PanEnvelopeValue = panning is { Enabled: true } && !panning.IsEmpty
+            ? EvaluateEnvelope(panning, voice)
+            : -1;
+    }
+
+    private static int EvaluateEnvelope(TrackerEnvelope envelope, in Voice voice)
+    {
+        int tick = voice.EnvelopeTick;
+        if (!voice.KeyOff && envelope.Sustain)
+        {
+            int sustainTick = envelope.Ticks[envelope.SustainStart];
+            if (tick > sustainTick)
+                tick = sustainTick;
+        }
+
+        if (envelope.Loop && envelope.LoopEnd > envelope.LoopStart)
+        {
+            int loopStart = envelope.Ticks[envelope.LoopStart];
+            int loopEnd = envelope.Ticks[envelope.LoopEnd];
+            if (loopEnd > loopStart && tick >= loopEnd)
+                tick = loopStart + (tick - loopStart) % (loopEnd - loopStart);
+        }
+
+        return envelope.ValueAt(tick);
+    }
+
+    private void ApplyVolumeColumn(ref Voice voice, byte column)
+    {
+        if (column is >= 0x10 and <= 0x50)
+        {
+            voice.Volume = column - 0x10;
+            return;
+        }
+
+        int value = column & 0x0F;
+        switch (column >> 4)
+        {
+            case 0x6:
+                if (value != 0)
+                {
+                    voice.VolumeSlideParam = value;
+                    voice.RowVolumeSlide = true;
+                }
+                break;
+
+            case 0x7:
+                if (value != 0)
+                {
+                    voice.VolumeSlideParam = value << 4;
+                    voice.RowVolumeSlide = true;
+                }
+                break;
+
+            case 0x8:
+                voice.Volume = Math.Max(0, voice.Volume - value);
+                break;
+
+            case 0x9:
+                voice.Volume = Math.Min(64, voice.Volume + value);
+                break;
+
+            case 0xA:
+                if (value != 0) voice.VibratoSpeed = value;
+                break;
+
+            case 0xB:
+                if (value != 0) voice.VibratoDepth = value * 4;
+                voice.RowVibrato = voice.VibratoDepth != 0;
+                break;
+
+            case 0xC:
+                voice.Pan = value * 17;
+                break;
+
+            case 0xF:
+                if (value != 0) voice.TonePortaSpeed = value;
+                voice.RowTonePorta = voice.TonePortaSpeed != 0;
+                if (voice.TargetPeriod == 0) voice.TargetPeriod = voice.Period;
+                break;
         }
     }
 
     private int PeriodForNote(int note, in Voice voice) => _module.PitchMode switch
     {
         TrackerPitchMode.AmigaMod => ProTrackerTables.PeriodFromNote(note, voice.FineTune),
-        TrackerPitchMode.S3M => S3MTables.PeriodFromNote(note, voice.Sample?.C5Speed ?? 8363),
+        TrackerPitchMode.S3M or TrackerPitchMode.XM =>
+            S3MTables.PeriodFromNote(note, voice.Sample?.C5Speed ?? 8363),
         _ => 0,
     };
 
     private int ClampPeriod(int period, in Voice voice) => _module.PitchMode switch
     {
         TrackerPitchMode.AmigaMod => ProTrackerTables.ClampPeriod(period),
-        TrackerPitchMode.S3M => S3MTables.ClampPeriod(period),
+        TrackerPitchMode.S3M or TrackerPitchMode.XM => S3MTables.ClampPeriod(period),
         _ => period,
     };
 
     private long IncrementForPeriod(int period)
     {
-        double frequency = _module.PitchMode == TrackerPitchMode.S3M
+        double frequency = _module.PitchMode is TrackerPitchMode.S3M or TrackerPitchMode.XM
             ? S3MTables.FrequencyFromPeriod(period)
             : ProTrackerTables.FrequencyFromPeriod(period);
         double increment = frequency / _sampleRate * Voice.FixedOne;
@@ -856,8 +1008,12 @@ public sealed class Player
 
             float value = ReadVoice(ref voice);
             int volume = Math.Clamp(voice.Volume + voice.TremoloDelta, 0, 64);
-            float gain = volume / 64f * global;
-            float pan = voice.Pan / 256f;
+            float envelope = voice.VolumeEnvelopeValue / 64f;
+            float fade = voice.FadeOutVolume / 65536f;
+            float gain = volume / 64f * envelope * fade * global;
+            float pan = voice.PanEnvelopeValue >= 0
+                ? voice.PanEnvelopeValue * 4 / 256f
+                : voice.Pan / 256f;
 
             left += value * gain * (1f - pan);
             right += value * gain * pan;
@@ -884,7 +1040,7 @@ public sealed class Player
         }
 
         float value = Cubic(sample, index, voice.SampleFraction);
-        voice.Position += voice.Increment;
+        voice.Position += voice.LoopBackwards ? -voice.Increment : voice.Increment;
 
         if (sample.HasLoop)
         {
@@ -892,13 +1048,29 @@ public sealed class Player
             long loopStart = (long)sample.LoopStart << 32;
             long loopLength = (long)sample.LoopLength << 32;
 
-            if (voice.Position >= loopEnd)
+            if (sample.PingPong)
+            {
+                if (!voice.LoopBackwards && voice.Position >= loopEnd)
+                {
+                    voice.Position = loopEnd - (voice.Position - loopEnd);
+                    voice.LoopBackwards = true;
+                }
+                else if (voice.LoopBackwards && voice.Position <= loopStart)
+                {
+                    voice.Position = loopStart + (loopStart - voice.Position);
+                    voice.LoopBackwards = false;
+                }
+
+                if (voice.Position < loopStart) voice.Position = loopStart;
+                if (voice.Position >= loopEnd) voice.Position = loopEnd - 1;
+            }
+            else if (voice.Position >= loopEnd)
             {
                 long overrun = voice.Position - loopEnd;
                 voice.Position = loopStart + overrun % loopLength;
             }
         }
-        else if (voice.Position >= ((long)sample.Length << 32))
+        else if (voice.Position >= ((long)sample.Length << 32) || voice.Position < 0)
         {
             voice.Active = false;
         }
@@ -967,6 +1139,9 @@ public sealed class Player
         }
         _nextOrder = _order + 1;
         _pattern = _module.OrderList[_order];
+        _patternRows = (_pattern >= 0 && _pattern < _module.Patterns.Count)
+            ? _module.Patterns[_pattern].RowCount
+            : RowsPerPattern;
         _speed = _module.InitialSpeed;
         _tempo = _module.InitialTempo;
         _tick = 0;

@@ -14,22 +14,30 @@ public readonly struct TrackerCell
     public const byte NoInstrument = 0;
     public const byte NoVolume = 255;
     public const byte NoPan = 255;
+    public const byte NoVolumeColumn = 255;
 
     public static readonly TrackerCell Empty =
-        new(NoNote, NoInstrument, NoVolume, NoPan, TrackerEffect.None, 0);
+        new(NoNote, NoInstrument, NoVolume, NoPan, NoVolumeColumn, TrackerEffect.None, 0);
 
     public TrackerCell(byte note, byte instrument, byte volume, TrackerEffect effect, byte effectParam)
-        : this(note, instrument, volume, NoPan, effect, effectParam)
+        : this(note, instrument, volume, NoPan, NoVolumeColumn, effect, effectParam)
     {
     }
 
     public TrackerCell(byte note, byte instrument, byte volume, byte pan,
+        TrackerEffect effect, byte effectParam)
+        : this(note, instrument, volume, pan, NoVolumeColumn, effect, effectParam)
+    {
+    }
+
+    public TrackerCell(byte note, byte instrument, byte volume, byte pan, byte volumeColumn,
         TrackerEffect effect, byte effectParam)
     {
         Note = note;
         Instrument = instrument;
         Volume = volume;
         Pan = pan;
+        VolumeColumn = volumeColumn;
         Effect = effect;
         EffectParam = effectParam;
     }
@@ -38,6 +46,7 @@ public readonly struct TrackerCell
     public byte Instrument { get; }
     public byte Volume { get; }
     public byte Pan { get; }
+    public byte VolumeColumn { get; }
     public TrackerEffect Effect { get; }
     public byte EffectParam { get; }
 
@@ -45,6 +54,7 @@ public readonly struct TrackerCell
     public bool HasInstrument => Instrument != NoInstrument;
     public bool HasVolume => Volume != NoVolume;
     public bool HasPan => Pan != NoPan;
+    public bool HasVolumeColumn => VolumeColumn != NoVolumeColumn;
     public bool HasEffect => Effect != TrackerEffect.None;
 
     public override string ToString() =>

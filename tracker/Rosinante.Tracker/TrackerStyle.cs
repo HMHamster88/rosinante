@@ -8,4 +8,7 @@ public enum TrackerStyle
 
     /// <summary>Scream Tracker 3: Amiga periods with S3M effects and low-nibble slide priority.</summary>
     ScreamTracker = 1,
+
+    /// <summary>FastTracker 2: XM instruments, envelopes and volume column.</summary>
+    FastTracker2 = 2,
 }

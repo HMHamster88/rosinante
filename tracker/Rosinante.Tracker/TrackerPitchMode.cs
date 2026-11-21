@@ -11,4 +11,7 @@ public enum TrackerPitchMode
 
     /// <summary>Scream Tracker 3: 8363-tuned periods derived from the sample C-5 speed.</summary>
     S3M = 2,
+
+    /// <summary>FastTracker 2: note pitch from the sample C-5 speed (linear or Amiga slides).</summary>
+    XM = 3,
 }
