@@ -14,7 +14,6 @@
     "settings.language.ru": "Русский",
     "settings.music": "Music volume",
     "settings.sync": "Audio sync offset (ms)",
-    "settings.overlay": "Show debug overlay",
     "settings.back": "Back",
     "settings.note": "Sync offset is stored per machine and applied to the shot timing.",
 
@@ -104,7 +103,6 @@
     "settings.language.ru": "Русский",
     "settings.music": "Громкость музыки",
     "settings.sync": "Смещение синхронизации (мс)",
-    "settings.overlay": "Показывать отладочную панель",
     "settings.back": "Назад",
     "settings.note": "Смещение хранится на этом компьютере и влияет на момент выстрела.",
 

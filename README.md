@@ -34,8 +34,8 @@ the instrument list, whole-track play counts and the first note events.
 ## Flow
 
 Boot → **main menu** → **loadout** → run. **Esc** pauses a run; the loadout
-returns to the menu. Language, music volume, sync offset and the debug overlay
-live in Settings.
+returns to the menu. Language, music volume and sync offset live in Settings;
+**F1** toggles the debug overlay in-game.
 
 The run (`scenes/Playground.tscn`) is a full loop: four enemy types, a splitting
 asteroid field, music-driven spawning, XP orbs, level-up cards, mid-run hardpoint
@@ -76,7 +76,7 @@ Provenance and licensing notes are in [THIRD_PARTY.md](THIRD_PARTY.md).
 | **E / Space** | open a pending level-up (pauses the music) |
 | C | calibration mode (flash on each shot; ←/→ offset ±5 ms, saved) |
 | V | toggle hitbox debug drawing |
-| F3 | debug overlay |
+| F1 | debug overlay |
 | **R** | restart the run |
 | **Esc** | pause (resume / restart / change loadout / quit) |
 

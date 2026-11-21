@@ -191,7 +191,7 @@ All numbers are starting points for the M7 balance pass, stored in `.tres` resou
 - **Recoil (§7.5):** pushes the hull opposite the aim direction, never opposite the movement vector. Movement authority stays with the player: recoil is an *additional* velocity term with its own cap, so holding W still produces net forward motion while the MG screams.
 - **Pickup magnet:** 90 px base radius, grows with level; XP orbs accelerate toward the ship.
 - **Dodge:** none at v1 (movement is the only skill expression, and the loadout is the star). Revisit after playtest.
-- **Controls:** move (WASD/arrows/left stick), pause (Esc), manual aim (RMB/right stick), mute music (M), debug overlay (F3).
+- **Controls:** move (WASD/arrows/left stick), pause (Esc), manual aim (RMB/right stick), mute music (M), debug overlay (F1).
 
 ---
 
@@ -539,7 +539,7 @@ public sealed class LoadoutState {
 4. **Module smoke tests** — for each shipped module: load, play, enumerate instruments, assert ≥1 instrument and metadata; catches bad imports before a build.
 5. **Localization parity test** — EN/RU key sets equal, no empty values, no missing placeholders.
 6. **Loadout validation tests** — duplicate weapons, missing track instruments, binding reuse.
-7. **Debug overlay** — row/pattern/note, arrival vs. fire delta (ms), triggers/s per slot, dropped triggers, body/collision counts, grid stats, FPS, `UnderrunCount`; optional shape rendering for every body (circles, plus the ship capsule with its endpoints), hull heading and aim target. F3 toggle. This is how we tune latency and physics without dev builds.
+7. **Debug overlay** — row/pattern/note, arrival vs. fire delta (ms), triggers/s per slot, dropped triggers, body/collision counts, grid stats, FPS, `UnderrunCount`; optional shape rendering for every body (circles, plus the ship capsule with its endpoints), hull heading and aim target. F1 toggle. This is how we tune latency and physics without dev builds.
 8. **CI** — GitHub Actions (windows-latest): `dotnet build`, `godot --headless` smoke scenes, localization test. Mirror the addon's own CI.
 9. **Godot MCP loop (local dev)** — `get_godot_version` (confirmed 4.7.2 mono), `create_scene`/`add_node` for scaffolding, `run_project` for quick/headless runs with captured output, `get_debug_output` for errors, `get_project_info`/`update_project_uids` after asset moves. Limits: it does not write `project.godot`/`.csproj`, does not build C#, and complex wiring still belongs in `.tscn`/C# files.
 
@@ -597,7 +597,7 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 | Sparse track = weapon never fires | Feels broken, not "musical" | Loadout shows `×N` play counts; auto-suggest prefers ≥8 plays/min; warn under 4 |
 | **Recoil fights the player** | Feels like input lag / drifting | Separate accumulator, aim-direction only, hard cap `maxSpeed+120`, recoil upgrade path, playtest tuning |
 | **Elongated hull looks wrong when aiming** | Ship flies sideways or snaps between targets | Hull heading = aim with 5 s target stickiness and 10 rad/s turn cap; visual bank is sprite-only; fallback to movement heading with no target |
-| **Custom collision bugs** | Overlaps, stuck bodies, missed hits | Circle/capsule only, swept projectiles, property tests, F3 body visualisation, deterministic seed replays |
+| **Custom collision bugs** | Overlaps, stuck bodies, missed hits | Circle/capsule only, swept projectiles, property tests, F1 body visualisation, deterministic seed replays |
 | Tunneling at 1600 px/s | Shots pass through enemies | Segment-vs-circle sweep for every projectile (no substepping needed) |
 | SharpMod allocations (~6 MB/s) + our per-shot allocs | Hitches in dense runs | Pool everything, `struct` note events, no LINQ in hot paths, debug overlay counters |
 | Instrument names are meaningless (`smpl_03`) | Players can't build loadouts | Mandatory audition (seek-to-row + 2 s preview) in M4; channel + play count; auto-suggest |

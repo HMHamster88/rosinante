@@ -5,8 +5,8 @@ using Rosinante.Core;
 namespace Rosinante.UI;
 
 /// <summary>
-/// Settings panel (language, volume, sync offset, overlay). Settings are
-/// per-machine and saved immediately.
+/// Settings panel (language, volume, sync offset). Settings are per-machine and
+/// saved immediately.
 /// </summary>
 public partial class SettingsOverlay : CanvasLayer
 {
@@ -19,11 +19,9 @@ public partial class SettingsOverlay : CanvasLayer
     private Label _syncLabel = null!;
     private Label _syncValue = null!;
     private Label _note = null!;
-    private Label _overlayLabel = null!;
     private OptionButton _language = null!;
     private HSlider _music = null!;
     private HSlider _sync = null!;
-    private CheckButton _overlay = null!;
     private Button _back = null!;
 
     public bool IsShown => Visible;
@@ -128,17 +126,6 @@ public partial class SettingsOverlay : CanvasLayer
         syncRow.AddChild(_syncValue);
         grid.AddChild(syncRow);
 
-        _overlayLabel = MakeLabel();
-        grid.AddChild(_overlayLabel);
-
-        _overlay = new CheckButton { CustomMinimumSize = new Vector2(300f, 34f) };
-        _overlay.Toggled += pressed =>
-        {
-            GameSettings.ShowDebugOverlay = pressed;
-            GameSettings.Save();
-        };
-        grid.AddChild(_overlay);
-
         _note = new Label { AutowrapMode = TextServer.AutowrapMode.Word };
         _note.AddThemeFontSizeOverride("font_size", 12);
         _note.AddThemeColorOverride("font_color", new Color("6f89a8"));
@@ -173,7 +160,6 @@ public partial class SettingsOverlay : CanvasLayer
         _languageLabel.Text = Loc.T("settings.language");
         _musicLabel.Text = Loc.T("settings.music");
         _syncLabel.Text = Loc.T("settings.sync");
-        _overlayLabel.Text = Loc.T("settings.overlay");
         _back.Text = Loc.T("settings.back");
         _note.Text = Loc.T("settings.note");
 
@@ -194,7 +180,6 @@ public partial class SettingsOverlay : CanvasLayer
         _music.Value = GameSettings.MusicVolume * 100f;
         _sync.Value = GameSettings.SyncOffsetMs;
         _syncValue.Text = $"{GameSettings.SyncOffsetMs:+0;-0;0} ms";
-        _overlay.ButtonPressed = GameSettings.ShowDebugOverlay;
     }
 
     private void OnLanguageSelected(long index)

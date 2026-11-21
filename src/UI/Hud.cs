@@ -21,6 +21,7 @@ public partial class Hud : CanvasLayer
     private Label _hullText = null!;
     private Label _slots = null!;
     private Label _status = null!;
+    private Label _fps = null!;
     private Button _levelUp = null!;
 
     /// <summary>Raised when the player clicks the pending level-up prompt.</summary>
@@ -45,6 +46,10 @@ public partial class Hud : CanvasLayer
         _level = AddLabel(root, "LV 1", new Vector2(16f, 10f), 17, new Color("9ff5ff"));
         _timer = AddLabel(root, "00:00", new Vector2(600f, 8f), 18, new Color("dbe7f5"));
         _kills = AddLabel(root, "0 KILLS", new Vector2(1130f, 12f), 14, new Color("8fa3bf"));
+
+        _fps = AddLabel(root, "", new Vector2(1150f, 36f), 12, new Color("5f7796"));
+        _fps.Size = new Vector2(110f, 18f);
+        _fps.HorizontalAlignment = HorizontalAlignment.Right;
 
         _slots = AddLabel(root, "", new Vector2(20f, 552f), 13, new Color("9fb4cc"));
         _slots.Size = new Vector2(420f, 80f);
@@ -82,6 +87,8 @@ public partial class Hud : CanvasLayer
         _levelUp.Pressed += () => LevelUpPressed?.Invoke();
         root.AddChild(_levelUp);
     }
+
+    public void SetFps(int fps) => _fps.Text = $"FPS {fps}";
 
     public void SetLevelUpPrompt(bool visible, int pending)
     {

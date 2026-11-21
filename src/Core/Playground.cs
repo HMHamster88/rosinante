@@ -271,6 +271,7 @@ public partial class Playground : Node2D
         if (!_ready) return;
 
         _runtime += delta;
+        _hud.SetFps((int)Engine.GetFramesPerSecond());
         _muzzleFlash = Mathf.Max(0f, _muzzleFlash - (float)delta * 8f);
         _view.MuzzleFlash = _muzzleFlash;
         _view.ShipInvulnerable = _ship.IsInvulnerable(_now);
@@ -329,7 +330,7 @@ public partial class Playground : Node2D
             case Key.R:
                 GetTree().ReloadCurrentScene();
                 break;
-            case Key.F3:
+            case Key.F1:
                 GameSettings.ShowDebugOverlay = !GameSettings.ShowDebugOverlay;
                 GameSettings.Save();
                 break;
@@ -914,7 +915,7 @@ public partial class Playground : Node2D
         };
 
         var text = new StringBuilder(1200);
-        text.AppendLine("M5 · F3 overlay · C calibrate · V hitboxes · E level-up · 1-3 loadout/card · RMB aim · R restart · Esc pause");
+        text.AppendLine("M5 · F1 overlay · C calibrate · V hitboxes · E level-up · 1-3 loadout/card · RMB aim · R restart · Esc pause");
         text.AppendLine($"State {state}  run {FormatTime(_runTime)}  level {_progress.Level} " +
                         $"({_progress.Xp}/{_progress.XpToNext} xp)  pending {_pendingLevelUps}  magnet {_progress.MagnetRadius:F0}  " +
                         $"hardpoints {_slots.Count}/{_progress.SlotsUnlocked}");
