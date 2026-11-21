@@ -176,7 +176,8 @@ public partial class Playground : Node2D
         _runtime += delta;
 
         UpdateAim();
-        _ship.Update(delta, ReadMoveInput(), _ship.AimDirection);
+        var (thrust, turn) = ReadControls();
+        _ship.Update(delta, thrust, turn, _ship.AimDirection);
 
         _scheduler.LatencySeconds = _probe.Update(delta);
         _scheduler.Drain((long)Time.GetTicksUsec(), _drainAction);
@@ -539,15 +540,16 @@ public partial class Playground : Node2D
         _overlay.SetText(text.ToString());
     }
 
-    private static Vector2 ReadMoveInput()
+    private static (float Thrust, float Turn) ReadControls()
     {
-        Vector2 input = Vector2.Zero;
+        float thrust = 0f;
+        float turn = 0f;
 
-        if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up)) input.Y -= 1f;
-        if (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down)) input.Y += 1f;
-        if (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.Left)) input.X -= 1f;
-        if (Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.Right)) input.X += 1f;
+        if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up)) thrust += 1f;
+        if (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down)) thrust -= 1f;
+        if (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.Left)) turn -= 1f;
+        if (Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.Right)) turn += 1f;
 
-        return input.LengthSquared() > 1f ? input.Normalized() : input;
+        return (thrust, turn);
     }
 }

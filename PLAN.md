@@ -183,7 +183,8 @@ All numbers are starting points for the M7 balance pass, stored in `.tres` resou
 ## 6. Player ship — Rosinante
 
 - **Body:** a plain `Node2D` driven by `ArcadeBody` (§7) — *not* `CharacterBody2D`/`RigidBody2D`. Shape is an **oriented capsule**: radius 9, half-segment 9 → 36 × 18 px hitbox under a 48 × 24 px sprite (1:2 silhouette, deliberately forgiving hitbox), mass 1.0. The capsule rotates with the hull.
-- **Hull heading:** player-driven. The hull turns toward the steering direction at 10 rad/s and holds its drift heading when input is released. **Weapons aim independently as turrets**, so auto-aim never spins the ship. Movement is forward flight, not strafing. The capsule and hardpoints follow the hull; recoil is applied along the shot line, so off-axis turret fire visibly nudges you sideways.
+- **Movement:** Asteroids-style tank controls — **W/S thrust along the hull** (reverse at 55% acceleration, capped at 140 px/s), **A/D rotate the hull** at ~195°/s. Lateral grip 4/s makes velocity follow the nose (no strafing), drag 1.8/s leaves a short coast. Weapons aim independently, so the turret keeps firing while the hull turns.
+- **Hull heading:** player-driven by A/D. **Weapons aim independently as turrets**, so auto-aim never spins the ship. The capsule and hardpoints follow the hull; recoil is applied along the shot line, so off-axis turret fire visibly nudges you sideways.
 - **Movement:** WASD/arrows/left stick, 8-directional with acceleration 2200 px/s², max 300 px/s, drag 6/s. Visual bank is a non-uniform `Scale.X` shift (±6%) plus thrust-trail stretch on the sprite child only — it never touches the collider (2D has no roll to show).
 - **Hull:** 100 HP, 1.0 s i-frames after hit with blink, 0.15 s hit-stop, red vignette.
 - **Hardpoints:** 2 visible slots at start; slot 3 unlocks at level 5, slot 4 at level 12. Mounts sit along the long axis — two forward flank muzzles at `(±7, +14)`, two aft at `(±7, −6)` in local space — so a 4-slot ship visibly fires from four places and the recoil line matches the hull.
@@ -220,7 +221,7 @@ Budget: ~220 enemies, ~180 player projectiles, ~60 asteroids, ~80 pickups → ~5
 - Fixed **60 Hz** in `_PhysicsProcess`; `Engine.PhysicsTicksPerSecond = 60`, physics interpolation **on** for smooth rendering at 144 Hz+.
 - Determinism: fixed tick + seeded RNG + no frame-rate-dependent randomness in the sim. Spawns and drops are seeded so a run is reproducible from `--seed=`.
 - Tick order (must stay in this order):
-  1. poll input → desired acceleration **and hull heading** (aim controller)
+  1. poll input → thrust/turn, desired acceleration **and hull heading** (A/D)
   2. apply acceleration, drag, recoil decay, boundary force
   3. integrate position
   4. rebuild spatial grid
@@ -597,4 +598,4 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 5. **Damaged-by-music:** volume modifier on damage (mild, on) vs. purely trigger-based.
 6. **Unassigned instruments:** silent (assumed) vs. firing a weak default hull cannon.
 7. **Recoil strength:** feel-first starting numbers above, then a single global `RecoilScale` setting/slider (0 = off) for accessibility and fast tuning.
-8. **Hull heading (decided):** hull follows steering; weapons are independent turrets. Auto-aim must never rotate the ship.
+8. **Hull heading (decided):** tank controls — A/D rotate the hull, W/S thrust along it; weapons are independent turrets. Auto-aim must never rotate the ship.

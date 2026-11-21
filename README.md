@@ -37,8 +37,9 @@ weapon (MG / laser / torpedo) → kinematic collision world with a capsule ship.
 
 | Control | Action |
 | --- | --- |
-| WASD / arrows | fly |
-| RMB (hold) | manual weapon aim at cursor; the hull is steered by WASD |
+| W / S | thrust forward / reverse |
+| A / D | rotate the hull |
+| RMB (hold) | manual weapon aim at cursor (the turret tracks independently otherwise) |
 | 1 / 2 / 3 | loadout preset: Gunboat / Beam / All three |
 | C | calibration mode (flash on each shot; ←/→ offset ±5 ms, saved) |
 | V | toggle hitbox debug drawing |

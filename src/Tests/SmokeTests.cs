@@ -365,22 +365,31 @@ public partial class SmokeTests : Node
     private void TestShipSteering()
     {
         var ship = new ShipController();
-        Vector2 aim = Vector2.Right;
 
-        for (int i = 0; i < 90; i++)
-            ship.Update(1.0 / 60.0, new Vector2(0f, 1f), aim);
+        // Thrust along the hull while the turret aims elsewhere.
+        for (int i = 0; i < 60; i++)
+            ship.Update(1.0 / 60.0, 1f, 0f, Vector2.Right);
 
-        Check("weapons aim independently of hull", ship.AimDirection.Dot(Vector2.Right) > 0.99f);
-        Check("hull faces the steering direction",
-            Mathf.Abs(Mathf.Wrap(ship.Body.Heading - Mathf.Pi * 0.5f, -Mathf.Pi, Mathf.Pi)) < 0.05f);
+        Check("thrust accelerates along the hull", ship.Body.Velocity.X > 100f);
+        Check("hull holds heading without turn input", Mathf.Abs(ship.Body.Heading) < 0.01f);
+        Check("aim is independent of hull", ship.AimDirection.Dot(Vector2.Right) > 0.99f);
 
-        float heading = ship.Body.Heading;
+        // A/D rotate the hull; aim keeps tracking its own target.
         for (int i = 0; i < 30; i++)
-            ship.Update(1.0 / 60.0, Vector2.Zero, Vector2.Left);
+            ship.Update(1.0 / 60.0, 0f, 1f, Vector2.Left);
 
-        Check("coasting keeps the last heading",
-            Mathf.Abs(Mathf.Wrap(ship.Body.Heading - heading, -Mathf.Pi, Mathf.Pi)) < 0.2f);
-        Check("aim can still change while coasting", ship.AimDirection.Dot(Vector2.Left) > 0.99f);
+        Check("turn input rotates the hull", ship.Body.Heading > 0.5f);
+        Check("aim still tracks while the hull rotates", ship.AimDirection.Dot(Vector2.Left) > 0.99f);
+
+        // S thrusts backwards along the nose.
+        var reverse = new ShipController();
+        for (int i = 0; i < 60; i++)
+            reverse.Update(1.0 / 60.0, -1f, 0f, Vector2.Up);
+
+        Check("reverse thrust moves backward", reverse.Body.Velocity.X < -50f);
+        Check("reverse is capped below forward speed",
+            reverse.Body.Velocity.Length() <= reverse.MaxReverseSpeed + 1f &&
+            reverse.MaxReverseSpeed < reverse.MaxSpeed);
     }
 
     // ----------------------------------------------------------------- helpers
