@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Rosinante.Core;
 using Rosinante.Core.Music;
 using Rosinante.Core.Notes;
 using Rosinante.Core.Physics;
@@ -45,6 +46,7 @@ public partial class SmokeTests : Node
         TestSpawnDirector();
         TestArenaBoundary();
         TestContactRules();
+        TestTrackLibraryAndConfig();
 
         GD.Print($"Smoke: {_passed} passed, {_failed} failed");
         GetTree().Quit(_failed == 0 ? 0 : 1);
@@ -553,6 +555,31 @@ public partial class SmokeTests : Node
         var enemy = new ArcadeBody { Layer = CollisionLayer.Enemy };
         Check("enemy contact damage is constant",
             Math.Abs(ContactRules.ShipContactDamage(enemy, 500f) - ContactRules.ShipEnemyDamage) < 0.001f);
+    }
+
+    private void TestTrackLibraryAndConfig()
+    {
+        var tracks = TrackLibrary.Discover();
+        Check("track library discovers modules", tracks.Count >= 1);
+
+        bool found = false;
+        foreach (var track in tracks)
+            if (track.Path.EndsWith("rosinante_test.mod", StringComparison.OrdinalIgnoreCase)) found = true;
+        Check("library lists the test module", found);
+
+        if (tracks.Count == 0) return;
+
+        RunConfig.SetLoadout(tracks[0].Path, new[]
+        {
+            new LoadoutSlotConfig { Weapon = WeaponKind.Laser, InstrumentIndex = 3, InstrumentName = "lead" },
+        });
+
+        Check("run config stores a loadout",
+            RunConfig.HasCustomLoadout && RunConfig.Loadout.Count == 1);
+        Check("run config stores the track path", RunConfig.TrackPath == tracks[0].Path);
+
+        RunConfig.ClearLoadout();
+        Check("run config clears the loadout", !RunConfig.HasCustomLoadout);
     }
 
     private static int CountHostileBolts(ProjectileSystem projectiles)

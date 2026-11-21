@@ -53,5 +53,11 @@ jobs:
       - name: Smoke test suite
         run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/tests/SmokeTests.tscn
 
+      - name: Loadout screen smoke test
+        run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/Loadout.tscn -- --smoke
+
       - name: Playground headless run
-        run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . -- --autoquit=6
+        run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/Playground.tscn -- --autoquit=6
+
+      - name: End-to-end loadout to run
+        run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/Loadout.tscn -- --smoke-launch --autoquit=6

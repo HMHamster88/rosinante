@@ -1,0 +1,629 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Godot;
+using Rosinante.Core;
+using Rosinante.Core.Notes;
+using Rosinante.Weapons;
+using SharpModGodot;
+
+namespace Rosinante.UI;
+
+/// <summary>
+/// Loadout screen (PLAN §12): pick a module, preview its instruments, bind two
+/// weapons to instruments, then launch. The instrument list shows whole-track
+/// play counts and flashes when the selected instrument sounds.
+/// </summary>
+public partial class LoadoutScreen : Control
+{
+    private const int UnlockedSlots = 2;
+    private const int TotalSlots = 4;
+
+    private sealed class SlotCard
+    {
+        public required int Index;
+        public required OptionButton WeaponPicker;
+        public required OptionButton InstrumentPicker;
+        public readonly List<int> InstrumentIds = new();
+        public WeaponKind Weapon = WeaponKind.MachineGun;
+        public int Instrument;
+        public string InstrumentName = "";
+        public bool Unlocked;
+    }
+
+    private sealed class InstrumentInfo
+    {
+        public int Index;
+        public string Name = "";
+        public int Plays;
+    }
+
+    private readonly List<TrackEntry> _tracks = new();
+    private readonly List<InstrumentInfo> _instruments = new();
+    private readonly List<SlotCard> _cards = new();
+    private readonly List<(Button Button, int Instrument)> _instrumentRows = new();
+
+    private SharpModPlayer _player = null!;
+    private SharpModNoteSource _source = null!;
+    private OptionButton _trackPicker = null!;
+    private VBoxContainer _instrumentList = null!;
+    private Label _previewLabel = null!;
+    private Label _validation = null!;
+    private Button _launch = null!;
+
+    private int _trackIndex;
+    private int _auditionInstrument;
+    private float _flash;
+    private bool _smokeQuit;
+    private bool _smokeLaunch;
+
+    public override void _Ready()
+    {
+        GameSettings.Load();
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+
+        BuildLayout();
+        CreatePlayer();
+
+        _tracks.AddRange(TrackLibrary.Discover());
+        if (_tracks.Count == 0)
+        {
+            _validation.Text = "No modules found in res://assets/music.";
+            return;
+        }
+
+        foreach (var track in _tracks) _trackPicker.AddItem(track.Title);
+        _trackPicker.Selected = 0;
+        SelectTrack(0);
+
+        bool smoke = Array.IndexOf(OS.GetCmdlineUserArgs(), "--smoke") >= 0;
+        if (smoke)
+        {
+            GD.Print($"Loadout smoke: {_tracks.Count} track(s), {_instruments.Count} instruments, " +
+                     $"{_cards.Count} slot cards, validation='{_validation.Text}'");
+            _smokeQuit = true;
+        }
+
+        // End-to-end check: build a loadout and hand it to the run scene.
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--smoke-launch") >= 0)
+        {
+            GD.Print("Loadout smoke-launch: launching with the auto-suggested loadout.");
+            _smokeLaunch = true;
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_smokeLaunch)
+        {
+            _smokeLaunch = false;
+            Launch();
+            return;
+        }
+
+        if (_smokeQuit)
+        {
+            _smokeQuit = false;
+            GetTree().Quit();
+            return;
+        }
+
+        if (_flash > 0f)
+        {
+            _flash = Mathf.Max(0f, _flash - (float)delta * 2.5f);
+            RefreshRowTint();
+        }
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event is InputEventKey key && key.Pressed && !key.Echo && key.Keycode == Key.Escape)
+            GetTree().Quit();
+    }
+
+    public override void _ExitTree()
+    {
+        _source?.Detach();
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    private void BuildLayout()
+    {
+        var background = new ColorRect { Color = new Color("070a12") };
+        background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(background);
+
+        AddLabel("ROSINANTE — LOADOUT", new Vector2(24, 16), 26, new Color("9ff5ff"));
+
+        AddLabel("Track", new Vector2(24, 66), 15, new Color("8fa3bf"));
+
+        _trackPicker = new OptionButton
+        {
+            Position = new Vector2(90, 62),
+            Size = new Vector2(380, 34),
+        };
+        _trackPicker.ItemSelected += index => SelectTrack((int)index);
+        AddChild(_trackPicker);
+
+        var previewButton = MakeButton("Preview", new Vector2(486, 62), new Vector2(110, 34));
+        previewButton.Pressed += RestartPreview;
+        AddChild(previewButton);
+
+        AddLabel("Instruments — whole-track play counts", new Vector2(24, 116), 15, new Color("8fa3bf"));
+        _previewLabel = AddLabel("", new Vector2(24, 500), 13, new Color("5f7796"));
+
+        _instrumentList = new VBoxContainer
+        {
+            Position = new Vector2(24, 146),
+            Size = new Vector2(400, 340),
+        };
+        _instrumentList.AddThemeConstantOverride("separation", 6);
+        AddChild(_instrumentList);
+
+        AddLabel("WEAPON SLOTS", new Vector2(460, 116), 15, new Color("8fa3bf"));
+
+        for (int i = 0; i < TotalSlots; i++) BuildSlotCard(i);
+
+        var autoButton = MakeButton("Auto-suggest", new Vector2(460, 610), new Vector2(170, 40));
+        autoButton.Pressed += AutoSuggest;
+        AddChild(autoButton);
+
+        var quitButton = MakeButton("Quit", new Vector2(900, 610), new Vector2(120, 40));
+        quitButton.Pressed += () => GetTree().Quit();
+        AddChild(quitButton);
+
+        _launch = MakeButton("LAUNCH", new Vector2(1080, 610), new Vector2(170, 48));
+        _launch.AddThemeFontSizeOverride("font_size", 20);
+        _launch.Pressed += Launch;
+        AddChild(_launch);
+
+        _validation = AddLabel("", new Vector2(24, 596), 13, new Color("c9d6e8"));
+        _validation.Size = new Vector2(410, 100);
+        _validation.AutowrapMode = TextServer.AutowrapMode.Word;
+
+        AddLabel("Esc quits · click an instrument to listen for it · the track loops while you build",
+            new Vector2(460, 690), 12, new Color("5f7796"));
+    }
+
+    private void BuildSlotCard(int index)
+    {
+        var panel = new PanelContainer
+        {
+            Position = new Vector2(460, 146 + index * 112),
+            CustomMinimumSize = new Vector2(790, 100),
+            Size = new Vector2(790, 100),
+        };
+
+        bool unlocked = index < UnlockedSlots;
+        var style = new StyleBoxFlat
+        {
+            BgColor = unlocked ? new Color("121a2a") : new Color("0b0f18"),
+            BorderColor = unlocked ? new Color("1f3350") : new Color("141c2a"),
+            BorderWidthBottom = 1,
+            BorderWidthTop = 1,
+            BorderWidthLeft = 1,
+            BorderWidthRight = 1,
+            CornerRadiusTopLeft = 6,
+            CornerRadiusTopRight = 6,
+            CornerRadiusBottomLeft = 6,
+            CornerRadiusBottomRight = 6,
+        };
+        panel.AddThemeStyleboxOverride("panel", style);
+        AddChild(panel);
+
+        var content = new Control();
+        panel.AddChild(content);
+
+        AddLabelTo(content, $"SLOT {index + 1}", new Vector2(14, 10), 15, new Color("9ff5ff"));
+
+        if (!unlocked)
+        {
+            AddLabelTo(content, "Locked — unlocks at level 5 (M5)", new Vector2(14, 50), 14, new Color("5f7796"));
+            _cards.Add(new SlotCard
+            {
+                Index = index,
+                WeaponPicker = new OptionButton(),
+                InstrumentPicker = new OptionButton(),
+                Unlocked = false,
+            });
+            return;
+        }
+
+        AddLabelTo(content, "Weapon", new Vector2(14, 54), 13, new Color("8fa3bf"));
+        var weaponPicker = new OptionButton { Position = new Vector2(80, 46), Size = new Vector2(190, 34) };
+        weaponPicker.AddItem("Machine gun", (int)WeaponKind.MachineGun);
+        weaponPicker.AddItem("Laser", (int)WeaponKind.Laser);
+        weaponPicker.AddItem("Torpedo", (int)WeaponKind.Torpedo);
+        weaponPicker.Selected = 0;
+        content.AddChild(weaponPicker);
+
+        AddLabelTo(content, "Instrument", new Vector2(300, 54), 13, new Color("8fa3bf"));
+        var instrumentPicker = new OptionButton { Position = new Vector2(390, 46), Size = new Vector2(260, 34) };
+        instrumentPicker.AddItem("(none)", 0);
+        content.AddChild(instrumentPicker);
+
+        var card = new SlotCard
+        {
+            Index = index,
+            WeaponPicker = weaponPicker,
+            InstrumentPicker = instrumentPicker,
+            Unlocked = true,
+        };
+
+        weaponPicker.ItemSelected += selected =>
+        {
+            card.Weapon = (WeaponKind)selected;
+            UpdateValidation();
+        };
+
+        instrumentPicker.ItemSelected += selected =>
+        {
+            int position = (int)selected;
+            int engine = position >= 0 && position < card.InstrumentIds.Count ? card.InstrumentIds[position] : 0;
+            SetSlotInstrument(card, engine);
+        };
+
+        _cards.Add(card);
+    }
+
+    private void CreatePlayer()
+    {
+        _player = new SharpModPlayer
+        {
+            Name = "Preview",
+            Loop = true,
+            BufferLength = 0.08f,
+            VolumeDb = -10f,
+        };
+        AddChild(_player);
+
+        _source = new SharpModNoteSource(_player);
+        _source.NoteOn += OnPreviewNote;
+    }
+
+    private Label AddLabel(string text, Vector2 position, int fontSize, Color color)
+    {
+        var label = new Label { Text = text, Position = position };
+        label.AddThemeFontSizeOverride("font_size", fontSize);
+        label.AddThemeColorOverride("font_color", color);
+        AddChild(label);
+        return label;
+    }
+
+    private static void AddLabelTo(Control parent, string text, Vector2 position, int fontSize, Color color)
+    {
+        var label = new Label { Text = text, Position = position };
+        label.AddThemeFontSizeOverride("font_size", fontSize);
+        label.AddThemeColorOverride("font_color", color);
+        parent.AddChild(label);
+    }
+
+    private static Button MakeButton(string text, Vector2 position, Vector2 size)
+    {
+        return new Button
+        {
+            Text = text,
+            Position = position,
+            Size = size,
+            CustomMinimumSize = size,
+        };
+    }
+
+    // ---------------------------------------------------------------- tracks
+
+    private void SelectTrack(int index)
+    {
+        if (_tracks.Count == 0) return;
+
+        _trackIndex = Math.Clamp(index, 0, _tracks.Count - 1);
+        var track = _tracks[_trackIndex];
+
+        _player.Song = track.Song;
+        if (!_player.Load(track.Song))
+        {
+            GD.PushError($"Loadout: could not load '{track.Path}'.");
+            return;
+        }
+
+        _player.PlaySong();
+        _trackPicker.Selected = _trackIndex;
+
+        RefreshInstruments();
+
+        if (RunConfig.HasCustomLoadout && RunConfig.TrackPath == track.Path && TryRestoreLoadout())
+        {
+            // Returning from a run: keep the player's choices.
+        }
+        else
+        {
+            AutoSuggest();
+        }
+
+        UpdateValidation();
+    }
+
+    private bool TryRestoreLoadout()
+    {
+        var saved = RunConfig.Loadout;
+        if (saved.Count == 0) return false;
+
+        int restored = 0;
+        for (int i = 0; i < _cards.Count; i++)
+        {
+            if (i >= saved.Count) break;
+
+            var card = _cards[i];
+            if (!card.Unlocked) continue;
+
+            card.Weapon = saved[i].Weapon;
+            card.WeaponPicker.Selected = (int)card.Weapon;
+            RebuildInstrumentPicker(card);
+            SetSlotInstrument(card, saved[i].InstrumentIndex);
+            RebuildInstrumentPicker(card);
+            restored++;
+        }
+
+        return restored > 0;
+    }
+
+    private void RestartPreview()
+    {
+        _player.StopSong();
+        _player.PlaySong();
+        _flash = 0f;
+        RefreshRowTint();
+    }
+
+    private void RefreshInstruments()
+    {
+        _instruments.Clear();
+
+        foreach (var entry in _player.GetInstrumentPlayCounts())
+        {
+            _instruments.Add(new InstrumentInfo
+            {
+                Index = entry["index"].AsInt32(),
+                Name = entry["name"].AsString(),
+                Plays = entry["count"].AsInt32(),
+            });
+        }
+
+        foreach (Node child in _instrumentList.GetChildren()) child.QueueFree();
+        _instrumentRows.Clear();
+
+        _auditionInstrument = _instruments.Count > 0 ? _instruments[0].Index : 0;
+        _previewLabel.Text = _instruments.Count > 0
+            ? $"Listening for: {NameFor(_auditionInstrument)}"
+            : "";
+
+        foreach (var instrument in _instruments)
+        {
+            var button = new Button
+            {
+                Text = $"{instrument.Name}    ×{instrument.Plays}",
+                Alignment = HorizontalAlignment.Left,
+                CustomMinimumSize = new Vector2(396, 32),
+            };
+            button.AddThemeFontSizeOverride("font_size", 14);
+
+            int index = instrument.Index;
+            button.Pressed += () =>
+            {
+                _auditionInstrument = index;
+                _previewLabel.Text = $"Listening for: {NameFor(index)}";
+                RefreshRowTint();
+            };
+
+            _instrumentList.AddChild(button);
+            _instrumentRows.Add((button, index));
+        }
+
+        foreach (var card in _cards)
+        {
+            if (!card.Unlocked) continue;
+            RebuildInstrumentPicker(card);
+        }
+
+        RefreshRowTint();
+    }
+
+    private void RebuildInstrumentPicker(SlotCard card)
+    {
+        card.InstrumentPicker.Clear();
+        card.InstrumentPicker.AddItem("(none)", 0);
+        card.InstrumentIds.Clear();
+        card.InstrumentIds.Add(0);
+
+        foreach (var instrument in _instruments)
+        {
+            card.InstrumentPicker.AddItem($"{instrument.Name}  ×{instrument.Plays}", instrument.Index);
+            card.InstrumentIds.Add(instrument.Index);
+        }
+
+        int position = card.InstrumentIds.IndexOf(card.Instrument);
+        card.InstrumentPicker.Selected = position >= 0 ? position : 0;
+        if (position <= 0)
+        {
+            card.Instrument = 0;
+            card.InstrumentName = "";
+        }
+    }
+
+    private void OnPreviewNote(NoteEvent note)
+    {
+        if (note.InstrumentIndex != _auditionInstrument) return;
+        _flash = 1f;
+        RefreshRowTint();
+    }
+
+    private void RefreshRowTint()
+    {
+        foreach (var (button, instrument) in _instrumentRows)
+        {
+            button.Modulate = instrument == _auditionInstrument
+                ? Colors.White.Lerp(new Color("9ff5ff"), 0.25f + 0.75f * _flash)
+                : Colors.White;
+        }
+    }
+
+    // ---------------------------------------------------------------- loadout
+
+    private void SetSlotInstrument(SlotCard card, int engineIndex)
+    {
+        card.Instrument = engineIndex;
+        card.InstrumentName = NameFor(engineIndex);
+        UpdateValidation();
+    }
+
+    private string NameFor(int engineIndex)
+    {
+        foreach (var instrument in _instruments)
+            if (instrument.Index == engineIndex) return instrument.Name;
+        return "";
+    }
+
+    private int PlaysFor(int engineIndex)
+    {
+        foreach (var instrument in _instruments)
+            if (instrument.Index == engineIndex) return instrument.Plays;
+        return 0;
+    }
+
+    private void AutoSuggest()
+    {
+        if (_instruments.Count == 0) return;
+
+        int machineGun = MatchAny("hat", "perc", "hh", "snare", "clap", "drum", "shaker");
+        int torpedo = MatchAny("bass", "kick", "sub", "tom");
+
+        if (machineGun <= 0) machineGun = HighestPlays();
+        if (torpedo <= 0 || torpedo == machineGun) torpedo = LowestPlays(machineGun);
+        if (torpedo <= 0) torpedo = AnyOther(machineGun, 0);
+
+        foreach (var card in _cards)
+        {
+            if (!card.Unlocked) continue;
+
+            if (card.Index == 0)
+            {
+                card.Weapon = WeaponKind.MachineGun;
+                SetSlotInstrument(card, machineGun);
+            }
+            else
+            {
+                card.Weapon = WeaponKind.Torpedo;
+                SetSlotInstrument(card, torpedo);
+            }
+
+            card.WeaponPicker.Selected = (int)card.Weapon;
+            RebuildInstrumentPicker(card);
+        }
+
+        GD.Print($"Loadout auto-suggest: MG←{NameFor(machineGun)}, torpedo←{NameFor(torpedo)}");
+    }
+
+    private int MatchAny(params string[] tokens)
+    {
+        foreach (var instrument in _instruments)
+        {
+            string lower = instrument.Name.ToLowerInvariant();
+            foreach (string token in tokens)
+                if (lower.Contains(token, StringComparison.Ordinal))
+                    return instrument.Index;
+        }
+        return 0;
+    }
+
+    private int HighestPlays()
+    {
+        int best = 0;
+        int bestPlays = -1;
+        foreach (var instrument in _instruments)
+        {
+            if (instrument.Plays <= bestPlays) continue;
+            bestPlays = instrument.Plays;
+            best = instrument.Index;
+        }
+        return best;
+    }
+
+    private int LowestPlays(int exclude = 0)
+    {
+        int best = 0;
+        int bestPlays = int.MaxValue;
+        foreach (var instrument in _instruments)
+        {
+            if (instrument.Index == exclude) continue;
+            if (instrument.Plays >= bestPlays) continue;
+            bestPlays = instrument.Plays;
+            best = instrument.Index;
+        }
+        return best;
+    }
+
+    private int AnyOther(int a, int b)
+    {
+        foreach (var instrument in _instruments)
+            if (instrument.Index != a && instrument.Index != b) return instrument.Index;
+        return 0;
+    }
+
+    private void UpdateValidation()
+    {
+        var text = new StringBuilder();
+        bool blocking = false;
+        var seen = new Dictionary<int, int>();
+        int bound = 0;
+
+        foreach (var card in _cards)
+        {
+            if (!card.Unlocked) continue;
+
+            if (card.Instrument <= 0)
+            {
+                text.AppendLine($"Slot {card.Index + 1}: no instrument — this weapon will never fire.");
+                blocking = true;
+                continue;
+            }
+
+            bound++;
+            int plays = PlaysFor(card.Instrument);
+            if (plays < 4)
+                text.AppendLine($"Slot {card.Index + 1}: '{card.InstrumentName}' plays only {plays}× — expect a very slow weapon.");
+
+            if (seen.TryGetValue(card.Instrument, out int other))
+                text.AppendLine($"Slots {other + 1} and {card.Index + 1} share '{card.InstrumentName}' — both fire on every note.");
+            else
+                seen[card.Instrument] = card.Index;
+        }
+
+        if (bound == 0) blocking = true;
+
+        _validation.Text = text.Length == 0
+            ? "Ready. Launch when the loadout sounds right."
+            : text.ToString().TrimEnd();
+
+        _launch.Disabled = blocking;
+    }
+
+    private void Launch()
+    {
+        var slots = new List<LoadoutSlotConfig>();
+        foreach (var card in _cards)
+        {
+            if (!card.Unlocked || card.Instrument <= 0) continue;
+            slots.Add(new LoadoutSlotConfig
+            {
+                Weapon = card.Weapon,
+                InstrumentIndex = card.Instrument,
+                InstrumentName = card.InstrumentName,
+            });
+        }
+
+        if (slots.Count == 0) return;
+
+        RunConfig.SetLoadout(_tracks[_trackIndex].Path, slots);
+        GetTree().ChangeSceneToFile("res://scenes/Playground.tscn");
+    }
+}

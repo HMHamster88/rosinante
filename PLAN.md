@@ -2,7 +2,7 @@
 
 2D top-down space survivors-like where **tracker music is the trigger system**: every weapon fires when the instrument assigned to it plays.
 
-Status: draft v5 · M0 bootstrap **done** · M1 note pipeline **done** · M2 physics + 3 weapons **done** · M3 enemies + asteroids + spawn director **done** (74 headless checks; live: 22 kills in 25 s, 1.1 spawns/s, 0 underruns)
+Status: draft v6 · M0 **done** · M1 note pipeline **done** · M2 physics + weapons **done** · M3 enemies + asteroids **done** · M4 loadout screen **done** (79 headless checks; end-to-end loadout → run verified)
 
 ---
 
@@ -396,7 +396,7 @@ Lightweight AI: `Approach / Attack / Die`, no behaviour trees.
 ## 12. UI / UX
 
 - **HUD:** hull bar, XP bar + level, run timer, slot rack (slot icon + bound instrument name + cooldown sweep), combo/kill counter, intensity meter (small, optional).
-- **LoadoutScreen:** 3-pane — track list | instrument list with `×N` play counts + audition ▶ | slot cards with weapon picker. Audition seeks the track to a row where the instrument plays (`SeekToOrderRow`) and plays 2 s — the single best teaching tool for the concept.
+- **LoadoutScreen:** 3-pane — track picker + preview | instrument list with `×N` play counts, click-to-listen (the selected instrument's row pulses while the track loops; the addon exposes no pattern scanner, and per-row seeking restarts the stream) | four slot cards, two unlocked, the rest advertising their level gate. Auto-suggest resolves by name (`hat`→MG, `bass`→torpedo, `lead/pad`→laser) and falls back to highest/lowest play counts. Validation blocks launch only when a slot has no instrument; slow or shared instruments warn instead.
 - **Accessibility:** UI scale 0.8–1.5, reduce flashes toggle, colour-blind-safe palette, pause on focus loss.
 - **Input:** keyboard+mouse and gamepad; all UI navigation gamepad-friendly (`focus_neighbor` wired, no mouse-only steps).
 
@@ -553,7 +553,7 @@ public sealed class LoadoutState {
 | M1 ✅ | **Note pipeline** | `INoteSource` + scheduler + latency offset + **measured row-timing probe** + calibration screen + debug overlay + one placeholder cannon | Click track fires the cannon *visibly in time*; overlay shows delta ms; synthetic tests pass | 2 d |
 | M2 ✅ | **Physics + ship + 3 weapons** | `ArcadeBody`/`CollisionWorld`/grid, swept projectiles, movement, hull, hardpoints, recoil, MG/Laser/Torpedo, pooling | All 3 fire from notes; laser sustains; torpedo locks/homes; recoil capped and never steals movement; 150 fast projectiles with zero tunneling; nose/flank impacts push along the hull normal | 3.5 d |
 | M3 ✅ | Enemies & asteroids | 4 enemies, 3 asteroid sizes + field spawner, all collision pairs, damage/i-frames, XP orbs, magnet | 5-minute survivable run; asteroids split; asteroid-vs-enemy damage works; no bodies sink into rocks | 3.5 d |
-| M4 | Loadout screen | Track library, instrument list + audition, slot cards, auto-suggest, validation | A player can build a valid loadout in <60 s without instructions | 2.5 d |
+| M4 ✅ | Loadout screen | Track library, instrument list + audition, slot cards, auto-suggest, validation | A player can build a valid loadout in <60 s without instructions | 2.5 d |
 | M5 | Progression | XP curve, level-up cards, slot 3/4 unlock, HUD, pause, death → results | Full run loop start→death→retry | 2.5 d |
 | M6 | Menus, i18n, polish | Main menu, settings, EN/RU CSV + runtime switch, gamepad nav | Language toggles at runtime; all keys translated; pad-only navigation works | 2 d |
 | M7 | Balance, export, playtest | Numbers pass on 3 tracks, Windows export, 5 external playtesters | Export runs from a clean folder; sync complaints ≈ 0; 3 tracks feel distinct | 2 d |
@@ -569,6 +569,10 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 **M3 measured on this machine:** 74/74 headless checks (drone pursuit, spitter range-keeping + fire, rammer telegraph→dash, elite 3-shot spread, hostile-vs-friendly bolt filtering, asteroid splitting, director rate/radius, arena reflection, contact rules). Live 25 s run: 1.1 spawns/s at intensity 0.36, 22 kills, 7 rocks, ship took 8 damage, 0 underruns.
 
 **Known M3 shortcuts:** no XP orbs or level-ups yet (M5), no run-end screen, enemies do not avoid asteroids, elite timer is time-based rather than wave-based, and the test module's 4 instruments mean some presets reuse the same binding.
+
+**M4 measured on this machine:** 79/79 headless checks; loadout smoke builds 4 instrument rows + 4 slot cards and auto-suggests `MG←hat, torpedo←bass`; end-to-end smoke launches the run with the chosen loadout (`custom loadout — machine_gun<-hat, torpedo_launcher<-bass`) and returns to the screen with Esc.
+
+**Known M4 shortcuts:** `WeaponDef` is still a CLR type — `.tres` authoring is deferred until weapon content actually needs designers; the screen offers two unlocked slots only (matching gameplay); audition cannot isolate a single sample, so it highlights where the instrument plays in the looping track; returning from a run restores the previous bindings but not unsaved edits.
 
 **Critical order:** M1 before content, and M2's physics core before enemy count tuning. If latency is bolted on after weapons feel "wrong", or if recoil is added after the movement feel is locked, both get thrown away.
 

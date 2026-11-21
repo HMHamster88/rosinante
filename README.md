@@ -31,9 +31,14 @@ the instrument list, whole-track play counts and the first note events.
 
 ## M1 playground
 
-The main scene (`scenes/Playground.tscn`) is a full sandbox run: four enemy
-types, a splitting asteroid field, and music-driven spawning, layered on the
-note → scheduler → weapon pipeline with a kinematic collision world.
+## Flow
+
+The main scene is the **loadout screen**: pick a track, listen to its instruments,
+bind two weapons to instruments, launch. **Esc** during a run returns here.
+
+The run (`scenes/Playground.tscn`) is a sandbox: four enemy types, a splitting
+asteroid field, and music-driven spawning, layered on the note → scheduler →
+weapon pipeline with a kinematic collision world.
 
 **In the run**
 
@@ -54,8 +59,7 @@ note → scheduler → weapon pipeline with a kinematic collision world.
 | C | calibration mode (flash on each shot; ←/→ offset ±5 ms, saved) |
 | V | toggle hitbox debug drawing |
 | F3 | debug overlay |
-| R | restart track |
-| Esc | quit |
+| **R / Esc** | restart track / return to loadout |
 
 Presets bind instruments by name (`hat`, `bass`, `lead`, `pad`), so a different
 track skips slots it cannot fill rather than playing silently.
@@ -66,10 +70,22 @@ Headless test suite (no audio required):
 & $godot --headless --path . res://scenes/tests/SmokeTests.tscn
 ```
 
+Headless loadout smoke (builds the UI, prints the auto-suggested bindings):
+
+```powershell
+& $godot --headless --path . res://scenes/Loadout.tscn -- --smoke
+```
+
+End-to-end loadout → run hand-off:
+
+```powershell
+& $godot --headless --path . res://scenes/Loadout.tscn -- --smoke-launch --autoquit=6
+```
+
 Headless playground run with a wall-clock limit:
 
 ```powershell
-& $godot --headless --path . -- --autoquit=8
+& $godot --headless --path . res://scenes/Playground.tscn -- --autoquit=8
 ```
 
 Expected: the loadout report plus `[M2 ...]` stat lines (hits/kills included),
@@ -87,6 +103,7 @@ src/               game code (C#)
   Core/Notes/      note sources, filter, latency probe, firing scheduler
   Core/Music/      measured row timing + intensity
   Core/Physics/    arcade bodies, spatial grid, capsule narrowphase, collision world
+  Core/            note pipeline, music clock, run config, track library
   Player/          capsule ship controller (tank steering, recoil)
   Weapons/         weapon defs + runtimes, pooled bolts/missiles/beams
   Enemies/         enemy roster, AI, music-driven spawn director

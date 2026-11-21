@@ -21,8 +21,6 @@ namespace Rosinante.Core;
 /// </summary>
 public partial class Playground : Node2D
 {
-    private const string TrackPath = "res://assets/music/rosinante_test.mod";
-
     private sealed class Slot
     {
         public required WeaponRuntime Weapon;
@@ -75,6 +73,8 @@ public partial class Playground : Node2D
     private long _notesSeen;
     private float _muzzleFlash;
 
+    private string LoadoutName => _preset >= 0 ? Presets[_preset].Name : "custom";
+
     public override void _Ready()
     {
         GameSettings.Load();
@@ -86,10 +86,10 @@ public partial class Playground : Node2D
             ProcessCallback = Camera2D.Camera2DProcessCallback.Physics,
         });
 
-        var song = GD.Load<SharpModSong>(TrackPath) ?? SharpModSong.FromFile(TrackPath);
+        var song = GD.Load<SharpModSong>(RunConfig.TrackPath) ?? SharpModSong.FromFile(RunConfig.TrackPath);
         if (song is null)
         {
-            GD.PushError($"M3: could not load '{TrackPath}'. Run tools/make_test_mod.ps1.");
+            GD.PushError($"M4: could not load '{RunConfig.TrackPath}'. Run tools/make_test_mod.ps1.");
             GetTree().Quit(1);
             return;
         }
@@ -150,7 +150,7 @@ public partial class Playground : Node2D
         };
 
         RefreshInstruments();
-        ApplyPreset(0);
+        if (!ApplyCustomLoadout()) ApplyPreset(0);
 
         _player.PlaySong();
         _probe.Reset();
@@ -158,9 +158,9 @@ public partial class Playground : Node2D
 
         _ready = true;
         ParseArgs();
-        GD.Print($"M3: '{song.ModuleTitle}' [{song.Format}] {song.Channels}ch " +
+        GD.Print($"M4: '{song.ModuleTitle}' [{song.Format}] {song.Channels}ch " +
                  $"{song.LengthSeconds:F1}s, {_instruments.Count} instruments, " +
-                 $"preset '{Presets[_preset].Name}', latency {_probe.SmoothedSeconds * 1000.0:F0} ms");
+                 $"loadout '{LoadoutName}', latency {_probe.SmoothedSeconds * 1000.0:F0} ms");
     }
 
     public override void _PhysicsProcess(double delta)
@@ -257,7 +257,7 @@ public partial class Playground : Node2D
                 Restart();
                 break;
             case Key.Escape:
-                GetTree().Quit();
+                GetTree().ChangeSceneToFile("res://scenes/Loadout.tscn");
                 break;
             case Key.Key1:
                 ApplyPreset(0);
@@ -457,7 +457,7 @@ public partial class Playground : Node2D
             int instrument = FindInstrument(instrumentName);
             if (instrument <= 0)
             {
-                GD.PushWarning($"M3: preset '{preset.Name}' needs instrument '{instrumentName}', not in this track.");
+                GD.PushWarning($"M4: preset '{preset.Name}' needs instrument '{instrumentName}', not in this track.");
                 continue;
             }
 
@@ -470,8 +470,50 @@ public partial class Playground : Node2D
         }
 
         _filter.Reset();
-        GD.Print($"M3: preset {_preset + 1} '{preset.Name}' — " +
+        GD.Print($"M4: preset {_preset + 1} '{preset.Name}' — " +
                  string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
+    }
+
+    private bool ApplyCustomLoadout()
+    {
+        if (!RunConfig.HasCustomLoadout) return false;
+
+        _slots.Clear();
+        foreach (var entry in RunConfig.Loadout)
+        {
+            int instrument = ResolveInstrument(entry.InstrumentIndex, entry.InstrumentName);
+            if (instrument <= 0)
+            {
+                GD.PushWarning($"M4: instrument '{entry.InstrumentName}' is not in this track; slot skipped.");
+                continue;
+            }
+
+            _slots.Add(new Slot
+            {
+                Weapon = WeaponLibrary.Create(entry.Weapon),
+                Instrument = instrument,
+                InstrumentName = entry.InstrumentName,
+            });
+        }
+
+        if (_slots.Count == 0) return false;
+
+        _preset = -1;
+        _filter.Reset();
+        GD.Print("M4: custom loadout — " +
+                 string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
+        return true;
+    }
+
+    private int ResolveInstrument(int preferred, string name)
+    {
+        foreach (var instrument in _instruments)
+            if (instrument.Index == preferred) return preferred;
+
+        foreach (var instrument in _instruments)
+            if (instrument.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) return instrument.Index;
+
+        return 0;
     }
 
     private void ToggleCalibration()
@@ -542,7 +584,7 @@ public partial class Playground : Node2D
                         $"intensity {_clock.Intensity01:F2}");
         text.AppendLine($"Run {FormatTime(_runtime)}  enemies {_director.Enemies.Count}  rocks {_field.Asteroids.Count}  " +
                         $"kills {_director.Kills}  spawn {_director.SpawnRate:F1}/s  notes {_noteRate}/s  triggers {_fireRate}/s");
-        text.AppendLine($"Loadout {_preset + 1}: {Presets[_preset].Name}");
+        text.AppendLine($"Loadout {(_preset >= 0 ? (_preset + 1).ToString() : "custom")}: {LoadoutName}");
 
         for (int i = 0; i < _slots.Count; i++)
         {
