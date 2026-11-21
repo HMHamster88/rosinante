@@ -26,7 +26,7 @@ translated; they are never vendored or compiled here.
 | **M8.3** | Auto-vibrato, envelope carry, `S6x` frame delay, `S9x` surround, fidelity gates | **done** |
 | **M8.4** | Resonant filter, instrument cutoff/resonance, `Zxx`, filter envelopes | **done** |
 | **M8.5** | `S7x` control effects, XM auto-vibrato on Amiga periods | **done** |
-| M8.6 | Random swing, custom MIDI macros, real-world IT corpus | next |
+| **M8.6** | Deterministic IT swing, XM extra-fine portamento | **done** |
 
 M8 is scoped in [`IT_PLAN.md`](IT_PLAN.md). The three IT modules are now in
 `assets/music/` and `tracks.txt`; all thirteen library tracks play in the game.
@@ -339,8 +339,8 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 - Gates: `it-filter.it` envelope **0.99844** / waveform **0.9981**,
   `it-filter-zxx.it` **0.96552** / **0.9708**, `it-filter-env.it`
   **0.99999** / **0.9996**. 416 managed tests green.
-- Remaining for M8.6: random volume/pan swing (IT PRNG), custom MIDI macros and
-  a real-world IT corpus.
+- M8.6 then added deterministic swing and XM extra-fine porta; custom MIDI
+  macros and a real-world corpus remain known limitations.
 
 ## M8.5 notes
 
@@ -350,11 +350,23 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 - XM auto-vibrato applies the period-domain delta (`period += n/64`), so it
   works for Amiga-period XM modules as well as linear ones.
 - `it-s7x.it` (NNA change plus a past-note note-off) gates at envelope
-  **0.99960**, waveform **0.9972**. 423 managed tests green.
-- Remaining for M8.6: random volume/pan swing (OpenMPT's PRNG is seeded from
-  the global random device, so its renders are not reproducible for gates),
-  custom/embedded MIDI macros, exact XM linear-slide corners and a broader
-  real-world IT corpus.
+  **0.99960**, waveform **0.9972**. 426 managed tests green.
+- M8.6 then added deterministic swing and XM extra-fine porta; custom MIDI
+  macros and a real-world corpus remain known limitations.
+
+## M8.6 notes
+
+- IT volume/pan swing uses OpenMPT's amplitude formula (`nInsVol`, ±64 volume,
+  ±64 pan units). OpenMPT seeds its PRNG externally, so reference renders are
+  not reproducible; the port uses a fixed-seed xorshift32, making playback
+  random-sounding but deterministic across restarts and seeks. `it-swing.it`
+  checks determinism and that swing changes the output.
+- XM `X1x`/`X2x` extra-fine portamento is mapped and applied with the FT2
+  one-period-unit step and separate up/down memory.
+- 426 managed tests green.
+- Known limitations: custom/embedded MIDI macro configurations still use the
+  default IT `Zxx` mapping, no real-world instrument-mode IT has been added,
+  and swing cannot be gated against openmpt123 by design.
 
 ## Repository layout
 
@@ -364,7 +376,7 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 | `tracker/Rosinante.Tracker.Testing/` | Synthetic MOD/IT writers, fixture catalog, WAV/envelope helpers, reference schema | no |
 | `tracker/Rosinante.Tracker.Tests/` | xUnit suite (`dotnet test`) | no |
 | `tracker/tools/ReferenceGen/` | Dev-only driver that regenerates fixtures and the reference pack | no |
-| `tracker/Rosinante.Tracker.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests and 12 IT fixtures | no |
+| `tracker/Rosinante.Tracker.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests and 13 IT fixtures | no |
 | `tracker/reference/` | Committed ground truth for the shipped library | no |
 | `tracker/corpus/` | Upstream OpenMPT fixtures (`test.mod`, `test.s3m`, `test.xm`) | no |
 | `tracker/artifacts/` | Release build output consumed by the game (git-ignored) | DLL |
@@ -423,7 +435,7 @@ The generator is a dev tool; its output is committed. `openmpt123` is only
 needed for the reference pack.
 
 ```powershell
-# Synthetic fixtures + manifests (also writes the twelve IT fixtures)
+# Synthetic fixtures + manifests (also writes the thirteen IT fixtures)
 dotnet run --project tracker/tools/ReferenceGen -- fixtures `
   --out tracker/Rosinante.Tracker.Tests/Fixtures/Modules
 

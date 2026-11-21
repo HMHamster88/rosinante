@@ -419,6 +419,7 @@ public static class XmLoader
             0x15 => (TrackerEffect.SetEnvelopePosition, param),
             0x19 => (TrackerEffect.PanningSlide, param),
             0x1D => (TrackerEffect.Tremor, param),
+            0x21 => (TrackerEffect.ExtraFinePortamentoUpDown, param),
             _ => (TrackerEffect.None, param),
         };
     }

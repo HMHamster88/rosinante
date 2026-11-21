@@ -62,6 +62,7 @@ public sealed class Player
     private double _framesUntilTick;
     private double _nextTickSamples;
     private long _renderedFrames;
+    private uint _randomState = 0x9E3779B9;
 
     /// <summary>
     /// Raised once when a row's tick 0 has been processed, before its audio is
@@ -502,6 +503,10 @@ public sealed class Player
                 ApplyPortamentoRow(ref voice, cell.EffectParam, up: false);
                 break;
 
+            case TrackerEffect.ExtraFinePortamentoUpDown:
+                ApplyExtraFinePorta(ref voice, cell.EffectParam);
+                break;
+
             case TrackerEffect.TonePortamento:
                 ApplyTonePortamentoRow(ref voice, cell.EffectParam);
                 break;
@@ -620,6 +625,31 @@ public sealed class Player
             if (param != 0)
                 voice.PortaDownSpeed = param;
             voice.RowPortaDown = voice.PortaDownSpeed != 0;
+        }
+    }
+
+    private void ApplyExtraFinePorta(ref Voice voice, byte param)
+    {
+        int direction = (param >> 4) & 0x0F;
+        int value = param & 0x0F;
+
+        if (direction == 0x1)
+        {
+            if (value != 0)
+                voice.ExtraFinePortaUpMemory = value;
+            else
+                value = voice.ExtraFinePortaUpMemory;
+            if (value != 0 && voice.Period != 0)
+                voice.Period = ClampPeriod(voice.Period - value, voice);
+        }
+        else if (direction == 0x2)
+        {
+            if (value != 0)
+                voice.ExtraFinePortaDownMemory = value;
+            else
+                value = voice.ExtraFinePortaDownMemory;
+            if (value != 0 && voice.Period != 0)
+                voice.Period = ClampPeriod(voice.Period + value, voice);
         }
     }
 
@@ -1294,6 +1324,15 @@ public sealed class Player
             return;
         }
 
+        TrackerInstrument? swingInstrument = GetInstrument(voice.Instrument);
+        if (swingInstrument is not null)
+            RollSwing(ref voice, swingInstrument);
+        else
+        {
+            voice.VolumeSwing = 0;
+            voice.PanSwing = 0;
+        }
+
         voice.KeyOff = false;
         voice.NoteFade = false;
         TrackerInstrument? carried = GetInstrument(voice.Instrument);
@@ -1527,6 +1566,38 @@ public sealed class Player
         }
 
         return quietest;
+    }
+
+    private void RollSwing(ref Voice voice, TrackerInstrument instrument)
+    {
+        if (_module.Style != TrackerStyle.ImpulseTracker)
+        {
+            voice.VolumeSwing = 0;
+            voice.PanSwing = 0;
+            return;
+        }
+
+        int instrumentVolume = voice.Sample is null
+            ? 64
+            : voice.Sample.Volume * instrument.GlobalVolume / 64;
+        voice.VolumeSwing = instrument.VolumeSwing > 0
+            ? ((NextRandomSByte() * instrument.VolumeSwing / 64) + 1) * instrumentVolume / 199
+            : 0;
+        voice.PanSwing = instrument.PanSwing > 0
+            ? NextRandomSByte() * instrument.PanSwing * 4 / 128
+            : 0;
+    }
+
+    private int NextRandomSByte()
+    {
+        // Deterministic xorshift32: swing is random per note but reproducible
+        // across restarts and seeks (OpenMPT seeds its PRNG externally).
+        uint x = _randomState;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        _randomState = x;
+        return unchecked((sbyte)(x >> 24));
     }
 
     private void KeyOffVoice(ref Voice voice)
@@ -1875,13 +1946,13 @@ public sealed class Player
         float value = ReadVoice(ref voice);
         if (voice.FilterEnabled)
             value = FilterSample(ref voice, value);
-        int volume = Math.Clamp(voice.Volume + voice.TremoloDelta, 0, 64);
+        int volume = Math.Clamp(voice.Volume + voice.TremoloDelta + voice.VolumeSwing, 0, 64);
         float envelope = voice.VolumeEnvelopeValue / 64f;
         float fade = voice.FadeOutVolume / 65536f;
         float channelVolume = voice.ChannelVolume / 64f;
         float gain = volume / 64f * envelope * fade * channelVolume * global;
 
-        int pan = voice.Pan;
+        int pan = Math.Clamp(voice.Pan + voice.PanSwing, 0, 255);
         if (voice.PanEnvelopeValue >= 0)
         {
             int env = voice.PanEnvelopeValue - 32;
@@ -2049,6 +2120,7 @@ public sealed class Player
         _framesUntilTick = 0;
         _renderedFrames = 0;
         _globalVolume = _module.InitialGlobalVolume;
+        _randomState = 0x9E3779B9;
         Array.Fill(_loopStart, -1);
         Array.Clear(_loopCount);
         for (int i = 0; i < _voices.Length; i++)

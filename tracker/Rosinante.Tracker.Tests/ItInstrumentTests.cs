@@ -87,6 +87,36 @@ public sealed class ItInstrumentTests
     }
 
     [Fact]
+    public void SwingIsDeterministicAndChangesPlayback()
+    {
+        TrackerModule module = Load("it-swing.it");
+        Assert.Equal(100, module.Instruments[0].VolumeSwing);
+        Assert.Equal(64, module.Instruments[0].PanSwing);
+
+        short[] first = RenderModule(module);
+        short[] second = RenderModule(module);
+        Assert.Equal(first, second);
+
+        TrackerModule noSwing = WithFirstInstrument(module, new TrackerInstrument
+        {
+            Name = module.Instruments[0].Name,
+            KeyMap = module.Instruments[0].KeyMap,
+            NoteMap = module.Instruments[0].NoteMap,
+            NewNoteAction = NewNoteAction.NoteCut,
+        });
+        short[] plain = RenderModule(noSwing);
+        Assert.False(first.SequenceEqual(plain), "swing should change playback");
+    }
+
+    private static short[] RenderModule(TrackerModule module)
+    {
+        using var engine = new TrackerEngine(module, 44100);
+        engine.SetRepeat(false);
+        int frames = (int)Math.Round(engine.DurationSeconds * 44100);
+        return RenderShort(engine, frames);
+    }
+
+    [Fact]
     public void FilterFixturesLoadCutoffAndResonance()
     {
         TrackerInstrument instrument = Assert.Single(Load("it-filter.it").Instruments);

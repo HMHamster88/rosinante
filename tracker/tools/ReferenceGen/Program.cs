@@ -168,6 +168,10 @@ internal static class Program
         File.WriteAllBytes(Path.Combine(outDir, "it-s7x.it"), s7xFixture);
         Console.WriteLine($"fixture it-s7x  {s7xFixture.Length} bytes");
 
+        byte[] swingFixture = SyntheticItWriter.BuildSwingFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-swing.it"), swingFixture);
+        Console.WriteLine($"fixture it-swing  {swingFixture.Length} bytes");
+
         return 0;
     }
 

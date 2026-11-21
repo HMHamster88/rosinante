@@ -235,6 +235,26 @@ public static class SyntheticItWriter
             effects: effects);
     }
 
+    /// <summary>Volume/pan swing; deterministic here, random in OpenMPT.</summary>
+    public static byte[] BuildSwingFixture()
+    {
+        var instruments = new[]
+        {
+            new InstrumentSpec("swing", Nna: NewNoteAction.NoteCut, FadeOut: 0,
+                Envelope: null, VolumeSwing: 100, PanSwing: 64),
+        };
+
+        var cells = new List<(int Row, int Channel, int Note, int Instrument)>
+        {
+            (0, 0, 61, 1),
+            (2, 0, 65, 1),
+            (4, 0, 68, 1),
+            (6, 0, 61, 1),
+        };
+
+        return Build("Rosinante IT swing test", instruments, cells, channels: 1);
+    }
+
     private sealed record SampleVibrato(int Rate, int Depth, int Sweep, int Type);
 
     /// <summary>Panning envelope only.</summary>
@@ -289,7 +309,9 @@ public static class SyntheticItWriter
         int FilterCutoff = 127,
         int FilterResonance = 0,
         bool FilterCutoffEnabled = false,
-        bool FilterResonanceEnabled = false);
+        bool FilterResonanceEnabled = false,
+        int VolumeSwing = 0,
+        int PanSwing = 0);
 
     private sealed record EnvelopeSpec(bool Sustain, byte[] Values, ushort[] Ticks,
         bool Carry = false, bool Filter = false);
@@ -351,6 +373,8 @@ public static class SyntheticItWriter
             WriteU16(data, offset + 20, (ushort)instruments[i].FadeOut);
             data[offset + 24] = 128; // gbv: global volume 64
             data[offset + 25] = 0x80; // dfp: ignore panning
+            data[offset + 26] = (byte)instruments[i].VolumeSwing;
+            data[offset + 27] = (byte)instruments[i].PanSwing;
             WriteText(data, offset + 32, 26, instruments[i].Name);
             data[offset + 58] = instruments[i].FilterCutoffEnabled
                 ? (byte)((instruments[i].FilterCutoff & 0x7F) | 0x80)

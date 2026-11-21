@@ -32,6 +32,8 @@ internal struct Voice
     public int Instrument;
     public int SampleNumber;      // 1-based slot in TrackerModule.Samples
     public int ChannelVolume;     // 0..64, IT/S3M Mxx
+    public int VolumeSwing;       // IT per-note random volume offset
+    public int PanSwing;          // IT per-note random pan offset
     public int MasterChannel = -1; // >= 0 for an NNA (virtual) voice
     public NewNoteAction NnaAction;
     public bool VolumeEnvelopeOn;
@@ -60,6 +62,8 @@ internal struct Voice
     // Effect memory.
     public int PortaUpSpeed;
     public int PortaDownSpeed;
+    public int ExtraFinePortaUpMemory;
+    public int ExtraFinePortaDownMemory;
     public int TonePortaSpeed;
     public int VolumeSlideParam;
     public int ChannelVolumeSlideParam;

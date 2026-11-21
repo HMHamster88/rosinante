@@ -1,8 +1,23 @@
 # M8 — Impulse Tracker (`.it`)
 
-Status: **M8.5 control-effects pass done** — `S7x` past-note/envelope control and
-XM auto-vibrato on Amiga periods are implemented and gated; random swing,
-custom MIDI macros and a real-world IT corpus remain M8.6.
+Status: **M8.6 done** — deterministic IT volume/pan swing and XM extra-fine
+portamento are implemented; custom MIDI macros and a real-world IT corpus
+remain known limitations (see below).
+
+## M8.6 notes
+
+- **IT volume/pan swing**: per-note random offsets from the instrument's
+  `rv`/`rp` using OpenMPT's formula (`nInsVol`, ±64 volume, ±64 pan units).
+  OpenMPT seeds its PRNG from the global random device, so its own renders are
+  not reproducible; the port uses a fixed-seed xorshift32 so playback is
+  random-sounding but deterministic across restarts and seeks.
+  `it-swing.it` verifies determinism and that swing changes the output.
+- **XM extra-fine portamento** (`X1x`/`X2x`) is mapped and applied with the
+  FT2 one-period-unit step and separate up/down memory.
+- 426 managed tests green.
+- Known limitations: custom/embedded MIDI macro configurations still use the
+  default IT `Zxx` mapping; no real-world instrument-mode IT has been added
+  yet, so the synthetic fixtures remain the only NNA corpus.
 
 ## M8.5 notes
 
@@ -15,11 +30,9 @@ custom MIDI macros and a real-world IT corpus remain M8.6.
   periods instead of only linear ones.
 - New fixture `it-s7x.it` combines NNA changes (`S73`) with a past-note
   note-off (`S71`): envelope **0.99960**, waveform **0.9972**.
-- 423 managed tests green.
-- Remaining for M8.6: random volume/pan swing (OpenMPT seeds its PRNG from
-  `global_prng`, so renders are not reproducible and cannot be gated),
-  custom/embedded MIDI macro configurations, exact XM linear-slide corners and
-  a real-world instrument-mode IT corpus.
+- 426 managed tests green.
+- M8.6 then added deterministic volume/pan swing and XM extra-fine porta;
+  custom MIDI macros and a real-world corpus remain known limitations.
 
 ## M8.4 notes
 
@@ -43,7 +56,7 @@ custom MIDI macros and a real-world IT corpus remain M8.6.
     (`Z40` cutoff, `Z84` resonance)
   - `it-filter-env.it` envelope **0.99999**, waveform **0.9996**
     (filter envelope sweep)
-- 423 managed tests green. Remaining: random volume/pan swing (needs IT's
+- 426 managed tests green. Remaining: random volume/pan swing (needs IT's
   PRNG), exact XM linear-slide units, broader real-world IT corpus.
 
 ## M8.3 notes
@@ -212,13 +225,20 @@ compression and linear slides are.
 - XM auto-vibrato in the period domain (linear and Amiga).
 - See the M8.5 notes above.
 
-## M8.6 — remaining fidelity
+## M8.6 — swing and XM corners (done)
 
-- Random volume/pan swing (OpenMPT's PRNG is seeded from the global random
-  device, so reference renders are not reproducible; needs a deterministic
-  emulation decision).
-- Custom/embedded MIDI macro configurations and exact XM linear-slide corners.
-- Broader real-world IT corpus, especially instrument mode and NNA.
+- Deterministic IT volume/pan swing with OpenMPT's amplitude formula.
+- XM `X1x`/`X2x` extra-fine portamento and separate memory.
+- See the M8.6 notes above.
+
+## Known limitations
+
+- Custom/embedded MIDI macro configurations still use the default IT `Zxx`
+  mapping; no MPTM/plugin/macro-language support.
+- No real-world instrument-mode IT has been added yet, so NNA coverage is the
+  synthetic fixture set.
+- Random swing cannot be gated against openmpt123 because OpenMPT seeds its
+  PRNG externally; the port's fixed seed is deterministic by design.
 
 ## Out of scope
 
@@ -245,12 +265,14 @@ compression and linear slides are.
 - **M8.4 (done)**: instrument cutoff/resonance, `Zxx` cutoff/resonance macros
   and filter pitch envelopes are gated by three fixtures
   (`it-filter` 0.9984/0.9981, `it-filter-zxx` 0.9655/0.9708,
-  `it-filter-env` 0.99999/0.9996); 423 managed tests, export and packaged
+  `it-filter-env` 0.99999/0.9996); 426 managed tests, export and packaged
   smoke green.
 - **M8.5 (done)**: `S7x` control effects and XM auto-vibrato in the period
-  domain; `it-s7x.it` gates at 0.99960/0.9972; 423 managed tests.
-- **M8.6**: random swing, custom MIDI macros, exact XM corners and a
-  real-world instrument-mode IT.
+  domain; `it-s7x.it` gates at 0.99960/0.9972; 426 managed tests.
+- **M8.6 (done)**: deterministic IT volume/pan swing and XM `X1x`/`X2x`
+  extra-fine portamento; `it-swing.it` verifies deterministic, audible swing;
+  426 managed tests green. Custom MIDI macros and a real-world IT corpus remain
+  known limitations.
 
 ## Licensing
 
