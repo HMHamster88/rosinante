@@ -1,0 +1,29 @@
+; Engine configuration file.
+; Keep this minimal and let the editor add defaults it needs.
+
+config_version=5
+
+[application]
+
+config/name="Rosinante"
+run/main_scene="res://scenes/Boot.tscn"
+config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[dotnet]
+
+project/assembly_name="Rosinante"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/sharpmod/plugin.cfg")
+
+[physics]
+
+common/physics_ticks_per_second=60
+common/physics_interpolation=true

@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Regenerate test module
+        shell: pwsh
+        run: ./tools/make_test_mod.ps1
+
+      - name: Test module is reproducible
+        shell: pwsh
+        run: |
+          if (git diff --exit-code -- assets/music/rosinante_test.mod) {
+            Write-Host "test module matches the generator"
+          } else {
+            throw "tools/make_test_mod.ps1 output differs from the committed module"
+          }
+
+      - name: Build
+        run: dotnet build Rosinante.sln -c Debug
+
+      # The Godot headless smoke run lands here once the M1 harness exists
+      # (needs Godot 4.7.2 mono downloaded in CI).

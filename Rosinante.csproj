@@ -1,0 +1,19 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Rosinante</RootNamespace>
+    <AssemblyName>Rosinante</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Vendored SharpMod engine (see Engine/README.md). Its sources are
+         compiled by SharpMod.Engine, never by the game assembly. -->
+    <ProjectReference Include="Engine\SharpMod.Engine.csproj" />
+    <Compile Remove="Engine\**\*.cs" />
+  </ItemGroup>
+
+</Project>
