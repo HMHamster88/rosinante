@@ -2,7 +2,7 @@
 
 2D top-down space survivors-like where **tracker music is the trigger system**: every weapon fires when the instrument assigned to it plays.
 
-Status: draft v10 · M0–M6 **done** · ten-track loadout library · 168 headless checks
+Status: draft v11 · M0–M6 **done** · M7 halfway: Windows export verified and packaged smoke-green; balance report in `BALANCE.md`; external playtest pending
 
 ---
 
@@ -557,7 +557,7 @@ public sealed class LoadoutState {
 | M4 ✅ | Loadout screen | Track library, instrument list + audition, slot cards, auto-suggest, validation | A player can build a valid loadout in <60 s without instructions | 2.5 d |
 | M5 ✅ | Progression | XP curve, level-up cards, slot 3/4 unlock, HUD, pause, death → results | Full run loop start→death→retry | 2.5 d |
 | M6 ✅ | Menus, i18n, polish | Main menu, settings, EN/RU CSV + runtime switch, gamepad nav | Language toggles at runtime; all keys translated; pad-only navigation works | 2 d |
-| M7 | Balance, export, playtest | Numbers pass on 3 tracks, Windows export, 5 external playtesters | Export runs from a clean folder; sync complaints ≈ 0; 3 tracks feel distinct | 2 d |
+| M7 ◐ | Balance, export, playtest | Numbers pass on the library, Windows export, external playtesters | Export runs from a clean folder; sync complaints ≈ 0; tracks feel distinct | 2 d |
 
 Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in parallel.
 
@@ -594,6 +594,8 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 **S3M skip orders (fixed):** S3M uses `0xFE` in the order list as "skip this order". The vendored engine treated any out-of-range pattern index as end-of-song, so `2nd_pm.s3m` stopped after 3 orders (15 s) and looped. Playback, length simulation and the timeline scan now skip `0xFE`; the same file is 390 s / 5376 rows, and its loadout coverage warning disappeared because the scan sees the full order list.
 
 **Critical order:** M1 before content, and M2's physics core before enemy count tuning. If latency is bolted on after weapons feel "wrong", or if recoil is added after the movement feel is locked, both get thrown away.
+
+**M7 export + balance:** Windows release exported with the `Windows Desktop` preset (109 MB exe + 5.4 MB pck + managed data folder) and verified from the packaged build: `--list-tracks` reports the ten-track library, `--smoke-launch` boots the menu → run with the fallback loadout, exit 0. Track discovery in exports uses the generated manifest (`assets/music/tracks.txt`, explicit export include) because `DirAccess` cannot list imported modules inside a PCK. Balance findings and measured autopilot runs are in `BALANCE.md`; the main change was orb reachability (magnet 90→150, homing after 6 s), which moved a 2-minute probe from level 2/18 orbs to level 6/165 orbs and level 10 by 4:00. External playtesting remains open, as does a boss/run timer.
 
 ---
 

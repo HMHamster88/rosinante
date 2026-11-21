@@ -91,6 +91,35 @@ not the loadout. Provenance and licensing: [THIRD_PARTY.md](THIRD_PARTY.md).
 | **R** | restart the run |
 | **Esc** | pause (resume / restart / change loadout / quit) |
 
+## Export (Windows)
+
+Requires Godot **4.7.2 .NET** export templates. The preset exports to
+`build/windows/` (git-ignored); ship the whole folder (`Rosinante.exe`,
+`Rosinante.pck`, `data_Rosinante_windows_x86_64/`).
+
+```powershell
+$godot = "C:\Program Files\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
+dotnet build
+& $godot --headless --path . --export-release "Windows Desktop" "$PWD\build\windows\Rosinante.exe"
+```
+
+Packaged smoke checks:
+
+```powershell
+& .\build\windows\Rosinante.exe --headless -- --list-tracks
+& .\build\windows\Rosinante.exe --headless -- --smoke-launch --autoquit=5
+```
+
+The second command boots the menu, picks the first library track, hands off to
+the run and exits after 5 s. Track discovery in exports goes through
+`assets/music/tracks.txt`; regenerate it with
+`tools/update_track_manifest.ps1` after adding or removing modules (CI checks it).
+
+## Dev flags
+
+`--stress=N`, `--novsync`, `--autoquit=SECONDS`, `--autopick`, `--autopilot`,
+`--startlevel=N`, `--xpmult=N`, `--play`, `--list-tracks`.
+
 ## Performance
 
 Measured at 1280×720 on an RTX 3070 (F1 overlay shows the same live numbers):
@@ -107,10 +136,9 @@ off-screen bodies and removing per-frame allocations fixed it. Godot physics was
 measured and rejected — at 0.3 ms of simulation time it cannot help, and switching
 would cost the capsule/kinematic control the game is built around.
 
-Dev flags: `--stress=N`, `--novsync`, `--autoquit=SECONDS`, `--autopick`,
-`--startlevel=N`, `--xpmult=N`.
+## Localization
 
-English and Russian ship in `localization/strings.json` (78 keys each). Settings
+English and Russian ship in `localization/strings.json`. Settings
 → Language offers System / English / Русский; the switch is immediate for new
 screens. `Loc.T(key, args)` is the lookup, and the headless suite fails if the two
 language tables diverge or contain empty strings.

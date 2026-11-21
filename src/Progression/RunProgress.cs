@@ -12,7 +12,7 @@ public sealed class RunProgress
     public int Xp { get; private set; }
     public int XpToNext { get; private set; } = NextCost(1);
 
-    public float MagnetRadius { get; set; } = 90f;
+    public float MagnetRadius { get; set; } = 150f;
 
     /// <summary>Hardpoints available this run (2 at start, 3 at level 5, 4 at level 12).</summary>
     public int SlotsUnlocked { get; private set; } = 2;

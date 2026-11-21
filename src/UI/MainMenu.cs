@@ -15,6 +15,7 @@ public partial class MainMenu : Control
     private Button _quit = null!;
     private SettingsOverlay _settings = null!;
     private bool _smokeQuit;
+    private bool _launchRun;
 
     public override void _Ready()
     {
@@ -92,10 +93,35 @@ public partial class MainMenu : Control
                      $"{Loc.Keys("en").Count} en keys, {Loc.Keys("ru").Count} ru keys");
             _smokeQuit = true;
         }
+
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--list-tracks") >= 0)
+        {
+            var tracks = TrackLibrary.Discover();
+            GD.Print($"Tracks: {tracks.Count}");
+            foreach (var track in tracks) GD.Print($"  {track.Path}");
+            _smokeQuit = true;
+        }
+
+        // Exported binaries cannot run a scene path from the command line, so the
+        // menu can hand off to the run directly (packaged smoke tests).
+        if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--play") >= 0 ||
+            Array.IndexOf(OS.GetCmdlineUserArgs(), "--smoke-launch") >= 0)
+        {
+            var tracks = TrackLibrary.Discover();
+            if (tracks.Count > 0) RunConfig.UseTrack(tracks[0].Path);
+            _launchRun = true;
+        }
     }
 
     public override void _Process(double delta)
     {
+        if (_launchRun)
+        {
+            _launchRun = false;
+            GetTree().ChangeSceneToFile("res://scenes/Playground.tscn");
+            return;
+        }
+
         if (!_smokeQuit) return;
 
         _smokeQuit = false;

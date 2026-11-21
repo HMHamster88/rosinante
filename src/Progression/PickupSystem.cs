@@ -14,6 +14,9 @@ public sealed class PickupSystem
     public const float MagnetAcceleration = 1400f;
     public const float MagnetMaxSpeed = 700f;
 
+    /// <summary>After this long, an orb homes in regardless of magnet radius.</summary>
+    public const float HomingDelaySeconds = 6f;
+
     public struct Orb
     {
         public Vector2 Position;
@@ -64,8 +67,9 @@ public sealed class PickupSystem
 
             Vector2 toShip = shipPosition - orb.Position;
             float distance = toShip.Length();
+            bool homing = orb.Age >= HomingDelaySeconds;
 
-            if (distance < magnetRadius && distance > 0.01f)
+            if ((distance < magnetRadius || homing) && distance > 0.01f)
             {
                 orb.Velocity += toShip / distance * (MagnetAcceleration * dt);
                 if (orb.Velocity.Length() > MagnetMaxSpeed)

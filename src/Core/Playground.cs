@@ -96,6 +96,7 @@ public partial class Playground : Node2D
     private int _xpMultiplier = 1;
     private int _stress;
     private double _stressBoltTimer;
+    private bool _autopilot;
     private long _simUsec;
     private long _simFrames;
     private int _notesThisSecond;
@@ -231,7 +232,7 @@ public partial class Playground : Node2D
         _runTime += delta;
 
         UpdateAim();
-        var (thrust, turn) = ReadControls();
+        var (thrust, turn) = _autopilot ? AutopilotControls() : ReadControls();
         _ship.Update(delta, thrust, turn, _ship.AimDirection);
         UpdateCamera(dt);
 
@@ -747,6 +748,7 @@ public partial class Playground : Node2D
             for (int i = 0; i < _slots.Count; i++)
                 if (_slots[i].Instrument == instrument.Index) used = true;
             if (used) continue;
+            if (InstrumentNaming.IsCreditName(instrument.Name)) continue;
 
             if (instrument.Plays <= bestPlays) continue;
             bestPlays = instrument.Plays;
@@ -970,6 +972,12 @@ public partial class Playground : Node2D
                 continue;
             }
 
+            if (arg == "--autopilot")
+            {
+                _autopilot = true;
+                continue;
+            }
+
             if (arg.StartsWith("--startlevel=", StringComparison.Ordinal) &&
                 int.TryParse(arg.AsSpan("--startlevel=".Length), out int level))
             {
@@ -1112,8 +1120,75 @@ public partial class Playground : Node2D
         return $"{total / 60:00}:{total % 60:00}";
     }
 
-    private static (float Thrust, float Turn) ReadControls()
+    /// <summary>
+    /// Crude avoidance pilot for balance sweeps: flee nearby enemies and rocks,
+    /// stay off the barrier. It does not aim (turrets handle that).
+    /// </summary>
+    private (float Thrust, float Turn) AutopilotControls()
     {
+        Vector2 position = _ship.Body.Position;
+        Vector2 flee = Vector2.Zero;
+        float nearestThreat = float.MaxValue;
+
+        foreach (var enemy in _director.Enemies)
+        {
+            if (!enemy.Body.Alive) continue;
+
+            Vector2 away = position - enemy.Body.Position;
+            float distance = away.Length();
+            if (distance < nearestThreat) nearestThreat = distance;
+            if (distance > 440f || distance < 0.01f) continue;
+
+            flee += away / distance * (1f - distance / 440f);
+        }
+
+        foreach (var rock in _field.Asteroids)
+        {
+            if (!rock.Body.Alive) continue;
+
+            Vector2 away = position - rock.Body.Position;
+            float distance = away.Length();
+            float range = 320f + rock.Body.Radius;
+            if (distance < nearestThreat * 1.2f) nearestThreat = distance;
+            if (distance > range || distance < 0.01f) continue;
+
+            flee += away / distance * (1.5f * (1f - distance / range));
+        }
+
+        float edge = position.Length();
+        if (edge > 2400f) flee -= position.Normalized() * ((edge - 2400f) / 300f);
+
+        Vector2 desired = flee;
+
+        // Safe enough to detour for XP; makes the probe representative of a player.
+        if (nearestThreat > 380f)
+        {
+            PickupSystem.Orb? target = null;
+            float best = 900f;
+
+            foreach (var orb in _pickups.Orbs)
+            {
+                if (!orb.Active) continue;
+
+                float distance = position.DistanceTo(orb.Position);
+                if (distance >= best) continue;
+
+                best = distance;
+                target = orb;
+            }
+
+            if (target.HasValue) desired = target.Value.Position - position;
+        }
+
+        if (desired.LengthSquared() < 0.0001f) return (0f, 0f);
+
+        float delta = Mathf.Wrap(desired.Angle() - _ship.Body.Heading, -Mathf.Pi, Mathf.Pi);
+        float turn = Mathf.Clamp(delta * 3f, -1f, 1f);
+        float thrust = Mathf.Abs(delta) < 1.1f ? 1f : 0.25f;
+        return (thrust, turn);
+    }
+
+    private static (float Thrust, float Turn) ReadControls()    {
         float thrust = 0f;
         float turn = 0f;
 

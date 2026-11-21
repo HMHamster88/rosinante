@@ -21,6 +21,14 @@ jobs:
         shell: pwsh
         run: ./tools/make_test_mod.ps1
 
+      - name: Track manifest is up to date
+        shell: pwsh
+        run: |
+          ./tools/update_track_manifest.ps1
+          if (-not (git diff --exit-code -- assets/music/tracks.txt)) {
+            throw "assets/music/tracks.txt is stale; run tools/update_track_manifest.ps1"
+          }
+
       - name: Test module is reproducible
         shell: pwsh
         run: |

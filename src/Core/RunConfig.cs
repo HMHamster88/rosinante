@@ -32,6 +32,14 @@ public static class RunConfig
         HasCustomLoadout = Slots.Count > 0;
     }
 
+    /// <summary>Use a track without a custom loadout (debug/export smoke runs).</summary>
+    public static void UseTrack(string trackPath)
+    {
+        TrackPath = string.IsNullOrEmpty(trackPath) ? DefaultTrack : trackPath;
+        Slots.Clear();
+        HasCustomLoadout = false;
+    }
+
     public static void ClearLoadout()
     {
         Slots.Clear();

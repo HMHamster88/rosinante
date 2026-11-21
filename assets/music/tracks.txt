@@ -1,0 +1,10 @@
+res://assets/music/2nd_pm.s3m
+res://assets/music/aryx.s3m
+res://assets/music/CRONOLOG.S3M
+res://assets/music/DEADLOCK.XM
+res://assets/music/elw-sick.xm
+res://assets/music/ELYSIUM.MOD
+res://assets/music/external.xm
+res://assets/music/Godown.xm
+res://assets/music/space_debris.mod
+res://assets/music/stardstm.mod
