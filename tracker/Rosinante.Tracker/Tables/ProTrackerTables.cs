@@ -63,29 +63,36 @@ public static class ProTrackerTables
 
     /// <summary>
     /// Port of OpenMPT's <c>GetPeriodFromNote</c> (soundlib/Snd_fx.cpp) for
-    /// Amiga/ProTracker modules, followed by the sample-frequency conversion.
-    /// MOD pitch is the PAL Amiga clock, not the 8363 Hz C-5 tuning: period 428
-    /// plays at 3546895/428 = 8287.14 Hz.
+    /// Amiga/ProTracker modules, in OpenMPT's internal period units (4x the
+    /// period stored in a MOD file).
     /// </summary>
-    public static double ModFrequency(int note, int finetuneEighths)
+    public static int PeriodFromNote(int note, int finetuneEighths)
     {
         int n = note - 1; // OpenMPT is 1-based, the tables are 0-based.
         if (n < 0 || n > 119)
             return 0;
 
         int finetune = finetuneEighths & 0x0F;
-        uint period;
         if (finetune != 0 || n < 24 || n >= 24 + 84)
-        {
-            period = ((uint)TunedPeriods[finetune * 12 + n % 12] << 5) >> (n / 12);
-        }
-        else
-        {
-            period = (uint)Periods[n - 24] << 2;
-        }
+            return ((int)TunedPeriods[finetune * 12 + n % 12] << 5) >> (n / 12);
 
-        return period == 0 ? 0 : 3546895.0 * 4.0 / period;
+        return Periods[n - 24] << 2;
     }
+
+    /// <summary>PAL Amiga clock divided by the internal period (14187580 / period).</summary>
+    public static double FrequencyFromPeriod(int internalPeriod) =>
+        internalPeriod <= 0 ? 0 : 14187580.0 / internalPeriod;
+
+    /// <summary>OpenMPT's <c>GetPeriodFromNote</c> followed by the frequency conversion.</summary>
+    public static double ModFrequency(int note, int finetuneEighths) =>
+        FrequencyFromPeriod(PeriodFromNote(note, finetuneEighths));
+
+    /// <summary>ProTracker's playable period range, in internal units (113..1712 file periods).</summary>
+    public const int MinPeriod = 113 * 4;
+    public const int MaxPeriod = 1712 * 4;
+
+    public static int ClampPeriod(int period) =>
+        period < MinPeriod ? MinPeriod : period > MaxPeriod ? MaxPeriod : period;
 
     /// <summary>Converts a MOD finetune nibble (0..15) to eighths of a semitone (-8..7).</summary>
     public static int FinetuneFromNibble(int nibble)

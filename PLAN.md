@@ -2,7 +2,7 @@
 
 2D top-down space survivors-like where **tracker music is the trigger system**: every weapon fires when the instrument assigned to it plays.
 
-Status: draft v11 · M0–M6 **done** · M7: tracker playback audited against libopenmpt 0.8.10 (9/10 tracks within 1.5%, one open S3M timing delta in TRACKS.md), Windows export re-verified; balance report in `BALANCE.md`; external playtest pending; managed OpenMPT port M2 complete (`tracker/TRACKER_PORT.md`)
+Status: draft v11 · M0–M6 **done** · M7: tracker playback audited against libopenmpt 0.8.10 (9/10 tracks within 1.5%, one open S3M timing delta in TRACKS.md), Windows export re-verified; balance report in `BALANCE.md`; external playtest pending; managed OpenMPT port M3 complete (`tracker/TRACKER_PORT.md`)
 
 ---
 

@@ -16,8 +16,8 @@ translated; they are never vendored or compiled here.
 | **M0** | Engine-neutral model, engine selection, MOD fixture builder, committed reference pack, `dotnet test` harness | **done** |
 | **M1** | MOD loader + sample headers, cell-exact against `tracker/corpus/test.mod` and the three library MODs | **done** |
 | **M2** | Player tick engine, MOD pitch, mixer v1, first audio reference comparison | **done** |
-| M3 | MOD effects (slides, vibrato, tremolo, arpeggio, retrig, cut/delay, offset) | next |
-| M4 | S3M | |
+| **M3** | Full ProTracker effect set, period-based channel state, library-track envelope gate | **done** |
+| M4 | S3M | next |
 | M5 | XM | |
 | M6 | Game integration, SharpMod removed from the runtime path | |
 | M7 | Hardening: corpus, generated edge cases, perf/memory | |
@@ -69,6 +69,32 @@ IT/MPTM and other formats are explicitly out of scope for v1.
   comparisons are scale-invariant.
 - Mixer tests are reported at detailed verbosity; the gate is correlation
   > 0.95 and residual < −20 dB to leave room for the resampler swap.
+
+## M3 notes
+
+- The channel model is period-based again, in OpenMPT's internal units (4x the
+  MOD file period), so slides and vibrato use the same arithmetic as the C++.
+- Implemented: arpeggio, portamento up/down, tone portamento, vibrato, tremolo,
+  volume slides (MOD nibble priority + memory), sample offset, retrigger, note
+  cut/delay, fine portamento/volume, panning, pattern loop/delay.
+- Tick split matches OpenMPT: row effects on tick 0; slides, vibrato, tremolo and
+  arpeggio on ticks 1..speed-1. Vibrato/tremolo apply the current table value and
+  then advance their position (`ProcessVibrato` / `ProcessTremolo`).
+  Vibrato delta is `(-sin[pos&63] * depth) / 64` with `depth = low * 4`;
+  tremolo delta is `(sin * depth) / 128` in 0..64 volume units.
+- **Sample offset semantics matter more than they look.** `9xx` applies only on a
+  row that has both a note and the command; `900` recalls the channel's offset
+  memory, and a note without `9xx` must start at zero. Applying the memory to
+  every note took `space_debris.mod` down to 0.942; fixing it raised the same
+  track to **0.99977**.
+- Periods are clamped to ProTracker's 113..1712 range.
+- `TrackerEngine.TryGetChannelState` exposes note/instrument/period/volume/pan/
+  position for deterministic effect tests without leaking internals into
+  `ITrackerEngine`.
+- Library gate (full-song 25 ms envelope vs openmpt123): `ELYSIUM.MOD` **0.9975**,
+  `space_debris.mod` **0.9998**, `stardstm.mod` **0.9877**. The test gates at
+  0.98; `stardstm`'s uniform ~1.2 % gap is left for M7 (volume ramping and the
+  Amiga-limit heuristics), not a structural error.
 
 ## Repository layout
 
