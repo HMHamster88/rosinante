@@ -12,9 +12,12 @@ namespace SharpMod {
                 if(nSpeedCount == 0) {
                     nRow = (nRow + 1) & 0x3F;
                     if(nRow == 0) {
-                        nCurrentPattern = nNextPattern;
-                        nNextPattern++;
-                        nPattern = order[nCurrentPattern];
+                        do {
+                            nCurrentPattern = nNextPattern;
+                            nNextPattern++;
+                            if(nCurrentPattern >= order.Length) goto EndMod;
+                            nPattern = order[nCurrentPattern];
+                        } while(Type == Types.S3M && nPattern == 0xFE);
                     }
                     if(nPattern >= patterns.Length) goto EndMod;
 
@@ -273,9 +276,12 @@ namespace SharpMod {
             if(SpeedCount == 0) {
                 Row = (Row + 1) & 0x3F;
                 if(Row == 0) {
-                    CurrentPattern = NextPattern;
-                    NextPattern++;
-                    Pattern = order[CurrentPattern];
+                    do {
+                        CurrentPattern = NextPattern;
+                        NextPattern++;
+                        if(CurrentPattern >= order.Length) { Pattern = 0xFF; break; }
+                        Pattern = order[CurrentPattern];
+                    } while(Type == Types.S3M && Pattern == 0xFE);
                 }
                 if(Pattern >= patterns.Length) {
                     if(Type == Types.MOD) {
@@ -294,6 +300,13 @@ namespace SharpMod {
                     CurrentPattern = restart;
                     NextPattern = restart + 1;
                     Pattern = order[CurrentPattern];
+
+                    // S3M "++" skip markers must not end or stall a looped song.
+                    while(Type == Types.S3M && Pattern == 0xFE && NextPattern < order.Length) {
+                        CurrentPattern = NextPattern;
+                        NextPattern++;
+                        Pattern = order[CurrentPattern];
+                    }
                 }
 
                 int inc = Type == Types.MOD ? 4 : 6;

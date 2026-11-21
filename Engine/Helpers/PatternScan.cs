@@ -1,17 +1,27 @@
 using System;
+using System.Collections.Generic;
 
 namespace SharpMod {
     public partial class SoundFile {
         /// <summary>Number of parsed patterns.</summary>
         public int PatternCount => patterns?.Length ?? 0;
 
-        /// <summary>Number of usable entries at the start of the order list.</summary>
-        public int PlayableOrderCount {
-            get {
-                int count = 0;
-                while((count < order.Length) && (order[count] < patterns.Length)) count++;
-                return count;
+        /// <summary>
+        /// Pattern indices in playback order. S3M uses 0xFE as a "skip this order"
+        /// marker and 0xFF as end-of-song; other formats only know end-of-song.
+        /// </summary>
+        public int[] GetPlayablePatterns() {
+            var list = new List<int>();
+
+            for(int i = 0; i < order.Length; i++) {
+                byte entry = order[i];
+                if(entry == 0xFF) break;
+                if(Type == Types.S3M && entry == 0xFE) continue;
+                if(entry >= patterns.Length) break;
+                list.Add(entry);
             }
+
+            return list.ToArray();
         }
 
         /// <summary>

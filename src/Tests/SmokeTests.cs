@@ -687,6 +687,12 @@ public partial class SmokeTests : Node
             GD.Print($"    timeline: {track.Song.TimelineTotalRows} rows, " +
                      $"{track.Song.TimelineRowSeconds:F3}s/row, first {earliest:F1}s");
 
+            if (track.Path.EndsWith("2nd_pm.s3m", StringComparison.OrdinalIgnoreCase))
+            {
+                Check("2nd_pm plays past S3M skip markers", track.Song.LengthSeconds > 60.0);
+                Check("2nd_pm timeline spans the full order list", track.Song.TimelineTotalRows > 1000);
+            }
+
             var ranked = new List<(string Name, int Plays)>();
             foreach (var entry in player.GetInstrumentPlayCounts())
                 ranked.Add((entry["name"].AsString(), entry["count"].AsInt32()));

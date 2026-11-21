@@ -17,8 +17,9 @@ public static class SharpModTimeline
 
     public static void Fill(SharpModSong song, SoundFile file)
     {
+        int[] orderPatterns = file.GetPlayablePatterns();
         int patterns = file.PatternCount;
-        int orders = file.PlayableOrderCount;
+        int orders = orderPatterns.Length;
         if(orders <= 0) orders = 1;
 
         int totalRows = orders * 64;
@@ -41,8 +42,8 @@ public static class SharpModTimeline
 
         int globalRow = 0;
         for(int orderIndex = 0; orderIndex < orders; orderIndex++) {
-            int pattern = file.Order[orderIndex];
-            if(pattern >= patterns) break;
+            int pattern = orderIndex < orderPatterns.Length ? orderPatterns[orderIndex] : -1;
+            if(pattern < 0 || pattern >= patterns) break;
 
             for(int row = 0; row < 64; row++) {
                 for(int channel = 0; channel < channels; channel++) {

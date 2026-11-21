@@ -35,3 +35,14 @@
 `ResourceSaver` (0xC0000005) while importing the real XM/S3M modules above;
 main-thread import is stable for all six. Reapply this patch after updating the
 addon from upstream, and re-test importing the whole music folder.
+
+## Local patches to the vendored engine
+
+- `Engine/Mod95/Mod95Internals.cs`: S3M order entries `0xFE` are the format's
+  "skip this order" marker. Upstream treated any out-of-range pattern index as
+  end-of-song, so modules with skip markers stopped after the first one
+  (`2nd_pm.s3m` reported 15 s instead of 390 s). The playback advance, the
+  length simulation and the loop restart now skip `0xFE` entries.
+- `Engine/Helpers/PatternScan.cs`: read-only `TryReadCell` and
+  `GetPlayablePatterns` used by `SharpModTimeline` (importer format v4).
+  Reapply both patches after updating the engine copy.

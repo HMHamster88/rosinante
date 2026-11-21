@@ -25,7 +25,7 @@ public partial class SharpModSongImporter : EditorImportPlugin {
 	public override string _GetResourceType() => nameof(Resource);
 	public override float _GetPriority() => 1.0f;
 	public override int _GetImportOrder() => 0;
-	public override int _GetFormatVersion() => 3;
+	public override int _GetFormatVersion() => 4;
 
 	// Parsing a module touches no mutable static state, so imports can run on
 	// Godot's import worker threads.
