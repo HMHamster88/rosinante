@@ -9,6 +9,7 @@ using Rosinante.Enemies;
 using Rosinante.Hazards;
 using Rosinante.Player;
 using Rosinante.Weapons;
+using SharpModGodot;
 
 namespace Rosinante.Tests;
 
@@ -566,6 +567,44 @@ public partial class SmokeTests : Node
         foreach (var track in tracks)
             if (track.Path.EndsWith("rosinante_test.mod", StringComparison.OrdinalIgnoreCase)) found = true;
         Check("library lists the test module", found);
+
+        int withInstruments = 0;
+        foreach (var track in tracks)
+        {
+            GD.Print($"  track '{track.Title}' [{track.Song.Format}] {track.Song.Channels}ch, " +
+                     $"{track.Song.InstrumentNames.Length} instruments, {track.Song.LengthSeconds:F0}s");
+            if (track.Song.InstrumentNames.Length > 0) withInstruments++;
+        }
+        Check("every discovered track has instruments", withInstruments == tracks.Count);
+
+        // Load each module through the player and enumerate its samples: catches
+        // an importer that produced a resource the runtime cannot use.
+        var player = new SharpModPlayer { Name = "TrackProbe", BufferLength = 0.05f };
+        AddChild(player);
+
+        foreach (var track in tracks)
+        {
+            bool loaded = player.Load(track.Song);
+            int instruments = player.GetInstruments().Count;
+            int counts = player.GetInstrumentPlayCounts().Count;
+            Check($"track '{track.Title}' loads with instruments",
+                loaded && instruments > 0 && counts == instruments);
+
+            var ranked = new List<(string Name, int Plays)>();
+            foreach (var entry in player.GetInstrumentPlayCounts())
+                ranked.Add((entry["name"].AsString(), entry["count"].AsInt32()));
+            ranked.Sort(static (a, b) => b.Plays.CompareTo(a.Plays));
+
+            var top = new List<string>();
+            for (int i = 0; i < ranked.Count && i < 6; i++)
+            {
+                string name = string.IsNullOrWhiteSpace(ranked[i].Name) ? "?" : ranked[i].Name.Trim();
+                top.Add($"{name}({ranked[i].Plays})");
+            }
+            GD.Print($"    top plays: {string.Join(", ", top)}");
+        }
+
+        player.QueueFree();
 
         if (tracks.Count == 0) return;
 

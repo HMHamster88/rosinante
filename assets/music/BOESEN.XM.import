@@ -1,0 +1,15 @@
+[remap]
+
+importer="sharpmod.song"
+importer_version=2
+type="Resource"
+uid="uid://cf57qi7lhsoy"
+path="res://.godot/imported/BOESEN.XM-541c37f9df0c08ef1531219df7f69f80.res"
+
+[deps]
+
+source_file="res://assets/music/BOESEN.XM"
+dest_files=["res://.godot/imported/BOESEN.XM-541c37f9df0c08ef1531219df7f69f80.res"]
+
+[params]
+

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sharpmod.song"
+importer_version=2
+type="Resource"
+uid="uid://bmcd44y1f7tfu"
+path="res://.godot/imported/CRONOLOG.S3M-ae8bda320b861058782b8a0e4410d897.res"
+
+[deps]
+
+source_file="res://assets/music/CRONOLOG.S3M"
+dest_files=["res://.godot/imported/CRONOLOG.S3M-ae8bda320b861058782b8a0e4410d897.res"]
+
+[params]
+

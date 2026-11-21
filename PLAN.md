@@ -2,7 +2,7 @@
 
 2D top-down space survivors-like where **tracker music is the trigger system**: every weapon fires when the instrument assigned to it plays.
 
-Status: draft v6 · M0 **done** · M1 note pipeline **done** · M2 physics + weapons **done** · M3 enemies + asteroids **done** · M4 loadout screen **done** (79 headless checks; end-to-end loadout → run verified)
+Status: draft v7 · M0 **done** · M1 note pipeline **done** · M2 physics + weapons **done** · M3 enemies + asteroids **done** · M4 loadout screen **done** · six-track library imported (five real demo modules + generated test track)
 
 ---
 
@@ -570,7 +570,9 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 
 **Known M3 shortcuts:** no XP orbs or level-ups yet (M5), no run-end screen, enemies do not avoid asteroids, elite timer is time-based rather than wave-based, and the test module's 4 instruments mean some presets reuse the same binding.
 
-**M4 measured on this machine:** 79/79 headless checks; loadout smoke builds 4 instrument rows + 4 slot cards and auto-suggests `MG←hat, torpedo←bass`; end-to-end smoke launches the run with the chosen loadout (`custom loadout — machine_gun<-hat, torpedo_launcher<-bass`) and returns to the screen with Esc.
+**M4 measured on this machine:** 86/86 headless checks; six modules discovered, parsed and loaded through the player (205–395 s, 4–50 instruments each); loadout auto-suggest produces a valid, distinct pair on every track (name-matched where names are musical, play-count ranked where they are blank or credits); end-to-end smoke launches the run with the chosen loadout and returns to the screen with Esc.
+
+**Real-module findings:** XM/S3M sample names are mostly blank or credit text, so name heuristics alone fail — the screen now ranks by whole-track play count, prefers blank-named samples over credit-looking ones, and displays `sample N` for unnamed slots. Threaded import crashed inside `ResourceSaver.Save` (0xC0000005); the vendored importer is patched to import on the main thread (see `THIRD_PARTY.md`).
 
 **Known M4 shortcuts:** `WeaponDef` is still a CLR type — `.tres` authoring is deferred until weapon content actually needs designers; the screen offers two unlocked slots only (matching gameplay); audition cannot isolate a single sample, so it highlights where the instrument plays in the looping track; returning from a run restores the previous bindings but not unsaved edits.
 
@@ -592,7 +594,7 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 | SharpMod allocations (~6 MB/s) + our per-shot allocs | Hitches in dense runs | Pool everything, `struct` note events, no LINQ in hot paths, debug overlay counters |
 | Instrument names are meaningless (`smpl_03`) | Players can't build loadouts | Mandatory audition (seek-to-row + 2 s preview) in M4; channel + play count; auto-suggest |
 | Addon limits (no Web, mono-only, embedded modules) | Platform ceiling | Desktop-only for slice; `INoteSource` abstraction leaves a Wasm path open |
-| Track licensing | Can't ship | Only CC/public-domain/original modules, `CREDITS.md`, verified before M7 |
+| Track licensing | Can't ship | Generated test track is CC0; the five demo modules are development-only until rights are confirmed per track; license or replace before M7 |
 | Export templates / version drift | M7 export fails late | Pin 4.7.2 mono to match addon SDK; install templates before M7; CI on same version |
 
 ---

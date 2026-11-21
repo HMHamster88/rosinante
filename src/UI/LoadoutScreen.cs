@@ -36,6 +36,10 @@ public partial class LoadoutScreen : Control
         public int Index;
         public string Name = "";
         public int Plays;
+
+        public string Display => string.IsNullOrWhiteSpace(Name) ? $"sample {Index}" : Name.Trim();
+
+        public string ShortDisplay => Display.Length > 26 ? Display[..26] : Display;
     }
 
     private readonly List<TrackEntry> _tracks = new();
@@ -73,8 +77,20 @@ public partial class LoadoutScreen : Control
         }
 
         foreach (var track in _tracks) _trackPicker.AddItem(track.Title);
-        _trackPicker.Selected = 0;
-        SelectTrack(0);
+
+        int requestedTrack = 0;
+        foreach (string arg in OS.GetCmdlineUserArgs())
+        {
+            const string prefix = "--track=";
+            if (!arg.StartsWith(prefix, StringComparison.Ordinal)) continue;
+            if (int.TryParse(arg.AsSpan(prefix.Length), out int requested) &&
+                requested > 0 && requested < _tracks.Count)
+            {
+                requestedTrack = requested;
+            }
+        }
+
+        SelectTrack(requestedTrack);
 
         bool smoke = Array.IndexOf(OS.GetCmdlineUserArgs(), "--smoke") >= 0;
         if (smoke)
@@ -153,13 +169,21 @@ public partial class LoadoutScreen : Control
         AddLabel("Instruments — whole-track play counts", new Vector2(24, 116), 15, new Color("8fa3bf"));
         _previewLabel = AddLabel("", new Vector2(24, 500), 13, new Color("5f7796"));
 
-        _instrumentList = new VBoxContainer
+        var scroll = new ScrollContainer
         {
             Position = new Vector2(24, 146),
             Size = new Vector2(400, 340),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        AddChild(scroll);
+
+        _instrumentList = new VBoxContainer
+        {
+            CustomMinimumSize = new Vector2(378, 0),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
         };
         _instrumentList.AddThemeConstantOverride("separation", 6);
-        AddChild(_instrumentList);
+        scroll.AddChild(_instrumentList);
 
         AddLabel("WEAPON SLOTS", new Vector2(460, 116), 15, new Color("8fa3bf"));
 
@@ -401,9 +425,9 @@ public partial class LoadoutScreen : Control
         {
             var button = new Button
             {
-                Text = $"{instrument.Name}    ×{instrument.Plays}",
+                Text = $"{instrument.ShortDisplay}    ×{instrument.Plays}",
                 Alignment = HorizontalAlignment.Left,
-                CustomMinimumSize = new Vector2(396, 32),
+                CustomMinimumSize = new Vector2(376, 32),
             };
             button.AddThemeFontSizeOverride("font_size", 14);
 
@@ -437,7 +461,7 @@ public partial class LoadoutScreen : Control
 
         foreach (var instrument in _instruments)
         {
-            card.InstrumentPicker.AddItem($"{instrument.Name}  ×{instrument.Plays}", instrument.Index);
+            card.InstrumentPicker.AddItem($"{instrument.ShortDisplay}  ×{instrument.Plays}", instrument.Index);
             card.InstrumentIds.Add(instrument.Index);
         }
 
@@ -479,7 +503,7 @@ public partial class LoadoutScreen : Control
     private string NameFor(int engineIndex)
     {
         foreach (var instrument in _instruments)
-            if (instrument.Index == engineIndex) return instrument.Name;
+            if (instrument.Index == engineIndex) return instrument.Display;
         return "";
     }
 
@@ -494,79 +518,99 @@ public partial class LoadoutScreen : Control
     {
         if (_instruments.Count == 0) return;
 
-        int machineGun = MatchAny("hat", "perc", "hh", "snare", "clap", "drum", "shaker");
-        int torpedo = MatchAny("bass", "kick", "sub", "tom");
+        var ranked = new List<InstrumentInfo>(_instruments);
+        ranked.Sort(static (a, b) => b.Plays.CompareTo(a.Plays));
 
-        if (machineGun <= 0) machineGun = HighestPlays();
-        if (torpedo <= 0 || torpedo == machineGun) torpedo = LowestPlays(machineGun);
-        if (torpedo <= 0) torpedo = AnyOther(machineGun, 0);
+        // Name matching only on samples that actually play; many real modules use
+        // blank names or credit text for their samples.
+        int threshold = Math.Max(2, ranked[0].Plays / 50);
+
+        int machineGun = MatchAny(ranked, threshold, "hat", "hh", "perc", "snare", "sd", "clap", "shaker", "drum");
+        int torpedo = MatchAny(ranked, threshold, "kick", "bd", "bass", "sub", "tom");
+
+        if (machineGun <= 0) machineGun = FirstBlank(ranked, 0);
+        if (machineGun <= 0) machineGun = FirstMusical(ranked, 0);
+        if (machineGun <= 0) machineGun = ranked[0].Index;
+
+        if (torpedo <= 0 || torpedo == machineGun) torpedo = FirstBlank(ranked, machineGun);
+        if (torpedo <= 0 || torpedo == machineGun) torpedo = FirstMusical(ranked, machineGun);
+        if (torpedo <= 0) torpedo = NextDistinct(ranked, machineGun);
 
         foreach (var card in _cards)
         {
             if (!card.Unlocked) continue;
 
-            if (card.Index == 0)
-            {
-                card.Weapon = WeaponKind.MachineGun;
-                SetSlotInstrument(card, machineGun);
-            }
-            else
-            {
-                card.Weapon = WeaponKind.Torpedo;
-                SetSlotInstrument(card, torpedo);
-            }
-
+            card.Weapon = card.Index == 0 ? WeaponKind.MachineGun : WeaponKind.Torpedo;
+            SetSlotInstrument(card, card.Index == 0 ? machineGun : torpedo);
             card.WeaponPicker.Selected = (int)card.Weapon;
             RebuildInstrumentPicker(card);
         }
 
-        GD.Print($"Loadout auto-suggest: MG←{NameFor(machineGun)}, torpedo←{NameFor(torpedo)}");
+        GD.Print($"Loadout auto-suggest: MG←{NameFor(machineGun)} ({PlaysFor(machineGun)}×), " +
+                 $"torpedo←{NameFor(torpedo)} ({PlaysFor(torpedo)}×)");
     }
 
-    private int MatchAny(params string[] tokens)
+    private static int MatchAny(List<InstrumentInfo> ranked, int minPlays, params string[] tokens)
     {
-        foreach (var instrument in _instruments)
+        foreach (var instrument in ranked)
         {
+            if (instrument.Plays < minPlays) continue;
+            if (IsCreditName(instrument.Name)) continue;
+
             string lower = instrument.Name.ToLowerInvariant();
             foreach (string token in tokens)
                 if (lower.Contains(token, StringComparison.Ordinal))
                     return instrument.Index;
         }
+
         return 0;
     }
 
-    private int HighestPlays()
+    /// <summary>Blank sample names are usually real instruments, not credits.</summary>
+    private static int FirstBlank(List<InstrumentInfo> ranked, int exclude)
     {
-        int best = 0;
-        int bestPlays = -1;
-        foreach (var instrument in _instruments)
-        {
-            if (instrument.Plays <= bestPlays) continue;
-            bestPlays = instrument.Plays;
-            best = instrument.Index;
-        }
-        return best;
-    }
+        foreach (var instrument in ranked)
+            if (instrument.Index != exclude && instrument.Plays > 0 && string.IsNullOrWhiteSpace(instrument.Name))
+                return instrument.Index;
 
-    private int LowestPlays(int exclude = 0)
-    {
-        int best = 0;
-        int bestPlays = int.MaxValue;
-        foreach (var instrument in _instruments)
-        {
-            if (instrument.Index == exclude) continue;
-            if (instrument.Plays >= bestPlays) continue;
-            bestPlays = instrument.Plays;
-            best = instrument.Index;
-        }
-        return best;
-    }
-
-    private int AnyOther(int a, int b)
-    {
-        foreach (var instrument in _instruments)
-            if (instrument.Index != a && instrument.Index != b) return instrument.Index;
         return 0;
+    }
+
+    private static int FirstMusical(List<InstrumentInfo> ranked, int exclude)
+    {
+        foreach (var instrument in ranked)
+            if (instrument.Index != exclude && instrument.Plays > 0 && !IsCreditName(instrument.Name))
+                return instrument.Index;
+
+        return 0;
+    }
+
+    private static int NextDistinct(List<InstrumentInfo> ranked, int exclude)
+    {
+        foreach (var instrument in ranked)
+            if (instrument.Index != exclude && instrument.Plays > 0)
+                return instrument.Index;
+
+        return ranked.Count > 0 ? ranked[0].Index : 0;
+    }
+
+    /// <summary>Tracker sample names are frequently credits or blank.</summary>
+    private static bool IsCreditName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false; // unlabelled sample, still usable
+
+        string lower = name.Trim().ToLowerInvariant();
+        string[] markers =
+        {
+            "composed", "records", "musicdisk", "http", "www.", "copyright",
+            "(c)", "present", "greets", "greetings", "sample by", "distributed",
+        };
+
+        foreach (string marker in markers)
+            if (lower.Contains(marker, StringComparison.Ordinal)) return true;
+
+        return lower.StartsWith("by ", StringComparison.Ordinal) ||
+               lower.StartsWith("by_", StringComparison.Ordinal);
     }
 
     private void UpdateValidation()

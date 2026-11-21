@@ -29,7 +29,9 @@ public partial class SharpModSongImporter : EditorImportPlugin {
 
 	// Parsing a module touches no mutable static state, so imports can run on
 	// Godot's import worker threads.
-	public override bool _CanImportThreaded() => true;
+	// Rosinante: threaded import crashed ResourceSaver (0xC0000005) on real XM/S3M
+	// files, so imports run on the main thread instead.
+	public override bool _CanImportThreaded() => false;
 
 	public override Godot.Collections.Array<Godot.Collections.Dictionary> _GetImportOptions(string path, int presetIndex) {
 		return [];

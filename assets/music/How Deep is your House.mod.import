@@ -1,0 +1,15 @@
+[remap]
+
+importer="sharpmod.song"
+importer_version=2
+type="Resource"
+uid="uid://bsax26gmb30u3"
+path="res://.godot/imported/How Deep is your House.mod-ce014bf529a43d3e3d3e20c9515ccd1d.res"
+
+[deps]
+
+source_file="res://assets/music/How Deep is your House.mod"
+dest_files=["res://.godot/imported/How Deep is your House.mod-ce014bf529a43d3e3d3e20c9515ccd1d.res"]
+
+[params]
+

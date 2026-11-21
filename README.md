@@ -40,6 +40,12 @@ The run (`scenes/Playground.tscn`) is a sandbox: four enemy types, a splitting
 asteroid field, and music-driven spawning, layered on the note → scheduler →
 weapon pipeline with a kinematic collision world.
 
+## Music
+
+Six modules ship for development: the generated test track plus five modules
+from the [SharpMod.Godot demo set](https://github.com/HMHamster88/SharpMod.Godot/tree/main/demo/mods).
+Provenance and licensing notes are in [THIRD_PARTY.md](THIRD_PARTY.md).
+
 **In the run**
 
 - **Drone** — chases; **Spitter** — keeps a firing ring; **Rammer** — telegraphs

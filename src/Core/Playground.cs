@@ -448,20 +448,16 @@ public partial class Playground : Node2D
     {
         if (_instruments.Count == 0) return;
 
-        _preset = Math.Clamp(index, 0, Presets.Length - 1);
-        var preset = Presets[_preset];
+        int presetIndex = Math.Clamp(index, 0, Presets.Length - 1);
+        var preset = Presets[presetIndex];
+        var built = new List<Slot>();
 
-        _slots.Clear();
         foreach (var (kind, instrumentName) in preset.Slots)
         {
             int instrument = FindInstrument(instrumentName);
-            if (instrument <= 0)
-            {
-                GD.PushWarning($"M4: preset '{preset.Name}' needs instrument '{instrumentName}', not in this track.");
-                continue;
-            }
+            if (instrument <= 0) continue;
 
-            _slots.Add(new Slot
+            built.Add(new Slot
             {
                 Weapon = WeaponLibrary.Create(kind),
                 Instrument = instrument,
@@ -469,6 +465,15 @@ public partial class Playground : Node2D
             });
         }
 
+        if (built.Count == 0)
+        {
+            GD.PushWarning($"M4: preset '{preset.Name}' cannot bind on this track; keeping the current loadout.");
+            return;
+        }
+
+        _slots.Clear();
+        _slots.AddRange(built);
+        _preset = presetIndex;
         _filter.Reset();
         GD.Print($"M4: preset {_preset + 1} '{preset.Name}' — " +
                  string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
