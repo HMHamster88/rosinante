@@ -13,7 +13,8 @@ public readonly struct TrackerCell
     public const byte NoInstrument = 0;
     public const byte NoVolume = 255;
 
-    public static readonly TrackerCell Empty = default;
+    public static readonly TrackerCell Empty =
+        new(NoNote, NoInstrument, NoVolume, TrackerEffect.None, 0);
 
     public TrackerCell(byte note, byte instrument, byte volume, TrackerEffect effect, byte effectParam)
     {

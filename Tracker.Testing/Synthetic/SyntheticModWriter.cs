@@ -61,7 +61,7 @@ public sealed class SyntheticSample
 
 public sealed class SyntheticModSpec
 {
-    public string Title { get; set; } = "Rosinante tracker fixture";
+    public string Title { get; set; } = "Rosinante fixture";
     public int InstrumentCount { get; set; } = 31;
     public string? Signature { get; set; } = "M.K.";
     public List<byte> Orders { get; } = new();

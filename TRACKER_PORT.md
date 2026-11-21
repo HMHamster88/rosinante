@@ -14,8 +14,8 @@ translated; they are never vendored or compiled here.
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | **M0** | Engine-neutral model, engine selection, MOD fixture builder, committed reference pack, `dotnet test` harness | **done** |
-| M1 | MOD loader + sample decode, cell-exact against `tests/corpus/test.mod` | next |
-| M2 | Mixer v1 (channels, loops, interpolation, ramping, stereo) | |
+| **M1** | MOD loader + sample headers, cell-exact against `tests/corpus/test.mod` and the three library MODs | **done** |
+| M2 | Mixer v1 (channels, loops, interpolation, ramping, stereo) | next |
 | M3 | MOD playback, effects, loops, restart | |
 | M4 | S3M | |
 | M5 | XM | |
@@ -23,6 +23,27 @@ translated; they are never vendored or compiled here.
 | M7 | Hardening: corpus, generated edge cases, perf/memory | |
 
 IT/MPTM and other formats are explicitly out of scope for v1.
+
+## M1 notes
+
+- Ported from `soundlib/Load_mod.cpp` and `soundlib/MODTools.cpp`: header layouts,
+  the 15- and 31-instrument variants, `M.K.`/`M!K!`/`M&K!`/`N.T.`/`PATT`,
+  `FLT4`, `CD81`, `OCTA`/`OKTA`, `xCHN` and `xxCH` channel counts.
+- Period→note uses OpenMPT's `ReadMODPatternEntry` algorithm verbatim, including
+  its nearest-entry tie-breaking; 428 maps to C-5 (note 61), 1712 to C-3 (37).
+- Effects follow `ConvertModCommand`: `Fxx` is speed below 0x20 and tempo at or
+  above it, and `Dxx` break rows are BCD-decoded at load time.
+- Sample headers follow `MODSampleHeader::ConvertToMPT` plus the
+  `ModSample::Sanitize` clamp: word lengths, the Soundtracker loop-start fix,
+  the 4-channel tiny-loop fix, and loops that overrun the sample.
+- `TrackerLoader` dispatches by container; S3M/XM are recognised and rejected
+  with the milestone that adds them.
+- Not ported yet: `FLT8` split patterns, Startrekker synthesized instruments,
+  DTM byte-swapped files and OpenMPT's broken-order-list heuristics.
+- `TrackerSongInfo.DurationSeconds` is 0 until the playback length walk lands
+  in M2/M3; it is not consumed by the game yet.
+- Robustness: truncated and randomly corrupted inputs may only throw
+  `UnsupportedModuleException` or `BinaryFormatException` (tested).
 
 ## Repository layout
 

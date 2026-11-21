@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+
+namespace Rosinante.Tracker.Modules;
+
+/// <summary>
+/// An immutable parsed module. Format loaders produce this; playback and the
+/// timeline read it. Nothing here is format-specific: game code only sees
+/// <see cref="ITrackerEngine"/>.
+/// </summary>
+public sealed class TrackerModule
+{
+    public TrackerModule(
+        TrackerSongInfo info,
+        IReadOnlyList<int> orderList,
+        IReadOnlyList<TrackerPattern> patterns,
+        IReadOnlyList<TrackerSample> samples,
+        int initialSpeed,
+        int initialTempo,
+        int restartOrder)
+    {
+        ArgumentNullException.ThrowIfNull(info);
+        ArgumentNullException.ThrowIfNull(orderList);
+        ArgumentNullException.ThrowIfNull(patterns);
+        ArgumentNullException.ThrowIfNull(samples);
+
+        if (initialSpeed <= 0) throw new ArgumentOutOfRangeException(nameof(initialSpeed));
+        if (initialTempo <= 0) throw new ArgumentOutOfRangeException(nameof(initialTempo));
+
+        Info = info;
+        OrderList = orderList;
+        Patterns = patterns;
+        Samples = samples;
+        InitialSpeed = initialSpeed;
+        InitialTempo = initialTempo;
+        RestartOrder = restartOrder >= 0 && restartOrder < orderList.Count ? restartOrder : 0;
+    }
+
+    public TrackerSongInfo Info { get; }
+    public IReadOnlyList<int> OrderList { get; }
+    public IReadOnlyList<TrackerPattern> Patterns { get; }
+
+    /// <summary>Sample slots, index 0 = instrument 1 (cell instruments are 1-based).</summary>
+    public IReadOnlyList<TrackerSample> Samples { get; }
+
+    public int ChannelCount => Info.Channels;
+    public int InitialSpeed { get; }
+    public int InitialTempo { get; }
+    public int RestartOrder { get; }
+
+    public TrackerSample? GetSample(byte instrument)
+    {
+        int index = instrument - 1;
+        return (uint)index < (uint)Samples.Count ? Samples[index] : null;
+    }
+
+    public bool TryGetCell(int pattern, int row, int channel, out TrackerCell cell)
+    {
+        if ((uint)pattern >= (uint)Patterns.Count)
+        {
+            cell = TrackerCell.Empty;
+            return false;
+        }
+
+        return Patterns[pattern].TryGetCell(row, channel, out cell);
+    }
+}
