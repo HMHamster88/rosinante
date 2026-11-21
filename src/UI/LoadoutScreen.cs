@@ -47,10 +47,16 @@ public partial class LoadoutScreen : Control
         public int Index;
         public string Name = "";
         public int Plays;
+        public float FirstSeconds = -1f;
+        public float MaxGapSeconds;
 
         public string Display => string.IsNullOrWhiteSpace(Name) ? $"sample {Index}" : Name.Trim();
 
         public string ShortDisplay => Display.Length > 26 ? Display[..26] : Display;
+
+        public string RowDisplay => Display.Length > 20 ? Display[..20] : Display;
+
+        public string FirstClock => TrackTimeline.Clock(FirstSeconds);
     }
 
     /// <summary>One browser row; keeps its own flash so every sample can light up as it plays.</summary>
@@ -67,11 +73,11 @@ public partial class LoadoutScreen : Control
     private readonly List<InstrumentInfo> _instruments = new();
     private readonly List<SlotCard> _cards = new();
     private readonly List<InstrumentRow> _instrumentRows = new();
-
     private SharpModPlayer _player = null!;
     private SharpModNoteSource _source = null!;
     private OptionButton _trackPicker = null!;
     private VBoxContainer _instrumentList = null!;
+    private TimelineBar _timeline = null!;
     private Label _previewLabel = null!;
     private Label _validation = null!;
     private Button _launch = null!;
@@ -199,7 +205,7 @@ public partial class LoadoutScreen : Control
         AddChild(previewButton);
 
         AddLabel(Loc.T("loadout.instruments"), new Vector2(24, 116), 15, new Color("8fa3bf"));
-        _previewLabel = AddLabel("", new Vector2(24, 500), 13, new Color("5f7796"));
+        _previewLabel = AddLabel("", new Vector2(24, 506), 13, new Color("5f7796"));
 
         var scroll = new ScrollContainer
         {
@@ -216,6 +222,14 @@ public partial class LoadoutScreen : Control
         };
         _instrumentList.AddThemeConstantOverride("separation", 6);
         scroll.AddChild(_instrumentList);
+
+        _timeline = new TimelineBar
+        {
+            Position = new Vector2(24, 490),
+            Size = new Vector2(400, 10),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        AddChild(_timeline);
 
         AddLabel(Loc.T("loadout.slots"), new Vector2(460, 116), 15, new Color("8fa3bf"));
 
@@ -465,14 +479,26 @@ public partial class LoadoutScreen : Control
     {
         _instruments.Clear();
 
+        var song = _tracks.Count > 0 && _trackIndex >= 0 && _trackIndex < _tracks.Count
+            ? _tracks[_trackIndex].Song
+            : null;
+
         foreach (var entry in _player.GetInstrumentPlayCounts())
         {
-            _instruments.Add(new InstrumentInfo
+            var info = new InstrumentInfo
             {
                 Index = entry["index"].AsInt32(),
                 Name = entry["name"].AsString(),
                 Plays = entry["count"].AsInt32(),
-            });
+            };
+
+            if (song is not null)
+            {
+                info.FirstSeconds = TrackTimeline.FirstPlay(song, info.Index);
+                info.MaxGapSeconds = TrackTimeline.MaxGap(song, info.Index);
+            }
+
+            _instruments.Add(info);
         }
 
         // Busiest samples first: the list is a loadout tool, not a sample dump.
@@ -549,6 +575,7 @@ public partial class LoadoutScreen : Control
         }
 
         RefreshInstrumentRows();
+        RefreshTimeline();
     }
 
     private void ApplyRowVisual(InstrumentRow row)
@@ -603,7 +630,7 @@ public partial class LoadoutScreen : Control
             }
 
             row.Accent = color;
-            row.Button.Text = $"{marker} {info.ShortDisplay}    ×{info.Plays}";
+            row.Button.Text = $"{marker} {info.RowDisplay}  ×{info.Plays}  {info.FirstClock}";
             ApplyRowVisual(row);
         }
     }
@@ -613,6 +640,18 @@ public partial class LoadoutScreen : Control
         foreach (var instrument in _instruments)
             if (instrument.Index == engineIndex) return instrument;
         return null;
+    }
+
+    private void RefreshTimeline()
+    {
+        var bound = new List<(int Index, Color Accent)>();
+        foreach (var card in _cards)
+        {
+            if (!card.Unlocked || card.Instrument <= 0) continue;
+            bound.Add((card.Instrument, card.Index == 1 ? SlotBColor : SlotAColor));
+        }
+
+        _timeline.Configure(CurrentSong(), bound);
     }
 
     private void RebuildInstrumentPicker(SlotCard card)
@@ -678,6 +717,7 @@ public partial class LoadoutScreen : Control
         card.Instrument = engineIndex;
         card.InstrumentName = NameFor(engineIndex);
         RefreshInstrumentRows();
+        RefreshTimeline();
         UpdateValidation();
     }
 
@@ -695,6 +735,20 @@ public partial class LoadoutScreen : Control
         return 0;
     }
 
+    private float FirstFor(int engineIndex)
+    {
+        foreach (var instrument in _instruments)
+            if (instrument.Index == engineIndex) return instrument.FirstSeconds;
+        return -1f;
+    }
+
+    private SharpModSong? CurrentSong()
+    {
+        return _tracks.Count > 0 && _trackIndex >= 0 && _trackIndex < _tracks.Count
+            ? _tracks[_trackIndex].Song
+            : null;
+    }
+
     private void AutoSuggest()
     {
         if (_instruments.Count == 0) return;
@@ -702,19 +756,26 @@ public partial class LoadoutScreen : Control
         var ranked = new List<InstrumentInfo>(_instruments);
         ranked.Sort(static (a, b) => b.Plays.CompareTo(a.Plays));
 
-        // Name matching only on samples that actually play; many real modules use
-        // blank names or credit text for their samples.
+        // Availability beats popularity: an instrument that starts late leaves
+        // the intro unarmed. Prefer samples that are already playing early.
+        var early = new List<InstrumentInfo>();
+        foreach (var instrument in ranked)
+            if (instrument.FirstSeconds >= 0f && instrument.FirstSeconds <= 8f)
+                early.Add(instrument);
+        if (early.Count == 0) early = ranked;
+
         int threshold = Math.Max(2, ranked[0].Plays / 50);
 
-        int machineGun = MatchAny(ranked, threshold, "hat", "hh", "perc", "snare", "sd", "clap", "shaker", "drum");
-        int torpedo = MatchAny(ranked, threshold, "kick", "bd", "bass", "sub", "tom");
+        int machineGun = MatchAny(early, threshold, "hat", "hh", "perc", "snare", "sd", "clap", "shaker", "drum");
+        int torpedo = MatchAny(early, threshold, "kick", "bd", "bass", "sub", "tom");
 
-        if (machineGun <= 0) machineGun = FirstBlank(ranked, 0);
-        if (machineGun <= 0) machineGun = FirstMusical(ranked, 0);
+        if (machineGun <= 0) machineGun = FirstBlank(early, 0);
+        if (machineGun <= 0) machineGun = FirstMusical(early, 0);
         if (machineGun <= 0) machineGun = ranked[0].Index;
 
+        if (torpedo <= 0 || torpedo == machineGun) torpedo = FirstBlank(early, machineGun);
+        if (torpedo <= 0 || torpedo == machineGun) torpedo = FirstMusical(early, machineGun);
         if (torpedo <= 0 || torpedo == machineGun) torpedo = FirstBlank(ranked, machineGun);
-        if (torpedo <= 0 || torpedo == machineGun) torpedo = FirstMusical(ranked, machineGun);
         if (torpedo <= 0) torpedo = NextDistinct(ranked, machineGun);
 
         foreach (var card in _cards)
@@ -799,6 +860,7 @@ public partial class LoadoutScreen : Control
         var text = new StringBuilder();
         bool blocking = false;
         var seen = new Dictionary<int, int>();
+        var boundIndices = new List<int>();
         int bound = 0;
 
         foreach (var card in _cards)
@@ -813,9 +875,14 @@ public partial class LoadoutScreen : Control
             }
 
             bound++;
+            boundIndices.Add(card.Instrument);
             int plays = PlaysFor(card.Instrument);
             if (plays < 4)
                 text.AppendLine(Loc.T("loadout.rare", card.Index + 1, card.InstrumentName, plays));
+
+            float first = FirstFor(card.Instrument);
+            if (first > 10f)
+                text.AppendLine(Loc.T("loadout.lateFirst", card.Index + 1, TrackTimeline.Clock(first)));
 
             if (seen.TryGetValue(card.Instrument, out int other))
                 text.AppendLine(Loc.T("loadout.shared", other + 1, card.Index + 1, card.InstrumentName));
@@ -824,6 +891,14 @@ public partial class LoadoutScreen : Control
         }
 
         if (bound == 0) blocking = true;
+
+        var song = CurrentSong();
+        if (song is not null && boundIndices.Count > 0)
+        {
+            float coverage = TrackTimeline.Coverage(song, boundIndices);
+            if (coverage < 0.7f)
+                text.AppendLine(Loc.T("loadout.coverage", Mathf.RoundToInt((1f - coverage) * 100f)));
+        }
 
         _validation.Text = text.Length == 0
             ? Loc.T("loadout.ready")

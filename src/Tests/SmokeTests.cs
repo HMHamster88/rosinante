@@ -55,6 +55,7 @@ public partial class SmokeTests : Node
         TestPickups();
         TestUpgradePool();
         TestLocalization();
+        TestTrackTimelineCoverage();
 
         GD.Print($"Smoke: {_passed} passed, {_failed} failed");
         GetTree().Quit(_failed == 0 ? 0 : 1);
@@ -597,6 +598,30 @@ public partial class SmokeTests : Node
             Check($"track '{track.Title}' loads with instruments",
                 loaded && instruments > 0 && counts == instruments);
 
+            Check($"track '{track.Title}' has a timeline",
+                track.Song.TimelineBuckets > 0 &&
+                track.Song.TimelineTotalRows > 0 &&
+                track.Song.TimelineRowSeconds > 0f &&
+                track.Song.FirstPlaySeconds.Length > 1 &&
+                track.Song.InstrumentBuckets.Length ==
+                track.Song.FirstPlaySeconds.Length * track.Song.TimelineBuckets);
+
+            float earliest = float.MaxValue;
+            int earliestIndex = -1;
+            for (int i = 1; i < track.Song.FirstPlaySeconds.Length; i++)
+            {
+                float first = track.Song.FirstPlaySeconds[i];
+                if (first < 0f || first >= earliest) continue;
+                earliest = first;
+                earliestIndex = i;
+            }
+
+            Check($"track '{track.Title}' has an audible first note", earliestIndex > 0);
+            Check($"track '{track.Title}' first note is inside the song",
+                earliest <= (float)track.Song.LengthSeconds + 0.01f);
+            GD.Print($"    timeline: {track.Song.TimelineTotalRows} rows, " +
+                     $"{track.Song.TimelineRowSeconds:F3}s/row, first {earliest:F1}s");
+
             var ranked = new List<(string Name, int Plays)>();
             foreach (var entry in player.GetInstrumentPlayCounts())
                 ranked.Add((entry["name"].AsString(), entry["count"].AsInt32()));
@@ -626,6 +651,23 @@ public partial class SmokeTests : Node
 
         RunConfig.ClearLoadout();
         Check("run config clears the loadout", !RunConfig.HasCustomLoadout);
+    }
+
+    private void TestTrackTimelineCoverage()
+    {
+        var song = new SharpModSong { TimelineBuckets = 4 };
+        song.InstrumentBuckets = new int[3 * 4];
+        song.InstrumentBuckets[1 * 4 + 0] = 2;
+        song.InstrumentBuckets[2 * 4 + 1] = 1;
+
+        Check("coverage combines instruments",
+            Math.Abs(TrackTimeline.Coverage(song, new[] { 1, 2 }) - 0.5f) < 0.001f);
+        Check("coverage of a single instrument",
+            Math.Abs(TrackTimeline.Coverage(song, new[] { 1 }) - 0.25f) < 0.001f);
+        Check("coverage with nothing bound",
+            Math.Abs(TrackTimeline.Coverage(song, Array.Empty<int>())) < 0.001f);
+        Check("timeline clock formats minutes", TrackTimeline.Clock(65f) == "1:05");
+        Check("timeline clock handles never-played", TrackTimeline.Clock(-1f) == "—");
     }
 
     private void TestLocalization()

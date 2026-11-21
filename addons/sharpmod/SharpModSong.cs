@@ -27,6 +27,16 @@ public partial class SharpModSong : Resource {
 	[Export] public double LengthSeconds { get; set; }
 	[Export] public string[] InstrumentNames { get; set; } = [];
 
+	// ---- Pattern timeline (see SharpModTimeline / PLAN §12) -----------------
+	// Indexed by engine instrument index (0 = unused). FirstPlaySeconds is -1 for
+	// samples that never play. InstrumentBuckets is [instrument * Buckets + bucket].
+	[Export] public int TimelineBuckets { get; set; }
+	[Export] public int TimelineTotalRows { get; set; }
+	[Export] public float TimelineRowSeconds { get; set; }
+	[Export] public float[] FirstPlaySeconds { get; set; } = [];
+	[Export] public float[] MaxGapSeconds { get; set; } = [];
+	[Export] public int[] InstrumentBuckets { get; set; } = [];
+
 	/// <summary>
 	/// Parses a module and fills the metadata fields. Returns <c>null</c> when the
 	/// data is not a supported / valid module.
@@ -53,7 +63,7 @@ public partial class SharpModSong : Resource {
 		}
 		names = list.ToArray();
 
-		return new SharpModSong {
+		SharpModSong song = new SharpModSong {
 			Data = data,
 			ModuleTitle = sf.Title ?? "",
 			Tracker = sf.TrackerName ?? "",
@@ -63,6 +73,12 @@ public partial class SharpModSong : Resource {
 			LengthSeconds = sf.Length,
 			InstrumentNames = names,
 		};
+
+		// Pattern scan for the loadout timeline (first play, gaps, density).
+		// Runs at import/load time; runtime playback stays untouched.
+		SharpModTimeline.Fill(song, sf);
+
+		return song;
 	}
 
 	/// <summary>

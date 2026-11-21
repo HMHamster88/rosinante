@@ -36,6 +36,8 @@
     "loadout.noInstrument": "Slot {0}: no instrument — this weapon will never fire.",
     "loadout.rare": "Slot {0}: '{1}' plays only {2}× — expect a very slow weapon.",
     "loadout.shared": "Slots {0} and {1} share '{2}' — both fire on every note.",
+    "loadout.lateFirst": "Slot {0}: first note at {1} — the intro will be unarmed.",
+    "loadout.coverage": "Bound instruments are silent for {0}% of the track.",
     "loadout.noModules": "No modules found in res://assets/music.",
     "loadout.menu": "Menu",
 
@@ -125,6 +127,8 @@
     "loadout.noInstrument": "Слот {0}: нет инструмента — оружие не будет стрелять.",
     "loadout.rare": "Слот {0}: «{1}» играет всего {2}× — оружие будет очень редким.",
     "loadout.shared": "Слоты {0} и {1} используют «{2}» — оба стреляют на каждую ноту.",
+    "loadout.lateFirst": "Слот {0}: первая нота в {1} — вступление будет без оружия.",
+    "loadout.coverage": "Привязанные инструменты молчат {0}% трека.",
     "loadout.noModules": "В res://assets/music нет модулей.",
     "loadout.menu": "Меню",
 

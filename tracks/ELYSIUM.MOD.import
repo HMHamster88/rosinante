@@ -1,0 +1,15 @@
+[remap]
+
+importer="sharpmod.song"
+importer_version=3
+type="Resource"
+uid="uid://cal5t5gbsbov8"
+path="res://.godot/imported/ELYSIUM.MOD-2d8043e8600bc55cc6362c88e24b9605.res"
+
+[deps]
+
+source_file="res://tracks/ELYSIUM.MOD"
+dest_files=["res://.godot/imported/ELYSIUM.MOD-2d8043e8600bc55cc6362c88e24b9605.res"]
+
+[params]
+

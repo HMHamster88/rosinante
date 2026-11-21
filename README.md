@@ -44,8 +44,10 @@ unlocks, pause and a death screen.
 In the loadout, instruments are sorted by whole-track play count and colour-coded
 by the slot they feed (`[1]` cyan, `[2]` amber, `[1+2]` when shared). Each row
 flashes its **background** whenever that sample sounds in the preview — text stays
-neutral — and the matching slot card pulses in the same accent, so the browser and
-the hardpoints read as one map.
+neutral — and shows when that instrument first plays (`0:34`). The ribbon under
+the list is the track's note density, with the bound slots' coverage highlighted
+and a tick at each first play. The matching slot card pulses in the same accent,
+so the browser and the hardpoints read as one map.
 
 ## Music
 
