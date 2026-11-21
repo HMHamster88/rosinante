@@ -67,4 +67,10 @@ public sealed class TrackerSample
     public bool HasSustainLoop => SustainLength > 0 && SustainStart + SustainLength <= Length;
 
     public int SustainEnd => HasSustainLoop ? SustainStart + SustainLength : 0;
+
+    // IT/XM sample auto-vibrato; zero depth = off.
+    public int VibratoType { get; init; }
+    public int VibratoSweep { get; init; }
+    public int VibratoDepth { get; init; }
+    public int VibratoRate { get; init; }
 }

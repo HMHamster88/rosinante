@@ -31,6 +31,13 @@ public sealed class LoaderRobustnessTests
         {
             yield return new object[] { Path.Combine(RepoPaths.Music, name) };
         }
+
+        string fixtureDir = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Modules");
+        yield return new object[] { Path.Combine(fixtureDir, "it-instrument.it") };
+        yield return new object[] { Path.Combine(fixtureDir, "it-duplicate.it") };
+        yield return new object[] { Path.Combine(fixtureDir, "it-envelopes.it") };
+        yield return new object[] { Path.Combine(fixtureDir, "it-pan.it") };
+        yield return new object[] { Path.Combine(fixtureDir, "it-pitch.it") };
     }
 
     [Theory]

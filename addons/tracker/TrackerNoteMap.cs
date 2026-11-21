@@ -8,8 +8,8 @@ namespace Rosinante.TrackerGodot;
 /// <summary>
 /// Sample resolution shared by the timeline, the play counts and the note
 /// event builder. Format rules live here once so the three stay consistent:
-/// MOD/S3M instrument == sample slot, XM instrument == keymap over its samples,
-/// IT sample mode == sample slot (instrument mode is M8.2).
+/// MOD/S3M instrument == sample slot, XM/IT instrument == keymap over its samples,
+/// IT sample mode == sample slot.
 /// </summary>
 internal static class TrackerNoteMap
 {
@@ -25,7 +25,7 @@ internal static class TrackerNoteMap
             int[] map = module.Instruments[instrument - 1].KeyMap;
             if (map.Length == 0) return 0;
 
-            int index = Math.Clamp(note - 13, 0, map.Length - 1);
+            int index = Math.Clamp(note - 1, 0, map.Length - 1);
             int sample = map[index];
             return sample > 0 && sample <= module.Samples.Count ? sample : 0;
         }

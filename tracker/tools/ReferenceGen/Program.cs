@@ -63,6 +63,7 @@ internal static class Program
             usage:
               ReferenceGen fixtures --out <dir>
               ReferenceGen references --openmpt <openmpt123.exe> --out <dir> --music <dir> [--music <dir> ...]
+              ReferenceGen references --openmpt <openmpt123.exe> --out <dir> --file <module> [--file <module> ...]
             """);
     }
 
@@ -119,6 +120,26 @@ internal static class Program
             Console.WriteLine($"fixture {fixture.Name}  {bytes.Length} bytes  {fixture.TotalMilliseconds:F1} ms");
         }
 
+        byte[] instrumentFixture = SyntheticItWriter.BuildInstrumentFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-instrument.it"), instrumentFixture);
+        Console.WriteLine($"fixture it-instrument  {instrumentFixture.Length} bytes");
+
+        byte[] duplicateFixture = SyntheticItWriter.BuildDuplicateFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-duplicate.it"), duplicateFixture);
+        Console.WriteLine($"fixture it-duplicate  {duplicateFixture.Length} bytes");
+
+        byte[] envelopeFixture = SyntheticItWriter.BuildEnvelopeFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-envelopes.it"), envelopeFixture);
+        Console.WriteLine($"fixture it-envelopes  {envelopeFixture.Length} bytes");
+
+        byte[] panFixture = SyntheticItWriter.BuildPanEnvelopeFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-pan.it"), panFixture);
+        Console.WriteLine($"fixture it-pan  {panFixture.Length} bytes");
+
+        byte[] pitchFixture = SyntheticItWriter.BuildPitchEnvelopeFixture();
+        File.WriteAllBytes(Path.Combine(outDir, "it-pitch.it"), pitchFixture);
+        Console.WriteLine($"fixture it-pitch  {pitchFixture.Length} bytes");
+
         return 0;
     }
 
@@ -126,7 +147,9 @@ internal static class Program
     {
         string openmpt = Path.GetFullPath(RequireSingle(options, "openmpt"));
         string outDir = Path.GetFullPath(RequireSingle(options, "out"));
-        List<string> musicDirs = RequireMany(options, "music").Select(Path.GetFullPath).ToList();
+        List<string> musicDirs = options.TryGetValue("music", out List<string>? dirs)
+            ? dirs.Select(Path.GetFullPath).ToList()
+            : new List<string>();
 
         if (!File.Exists(openmpt))
             throw new FileNotFoundException("openmpt123 executable not found", openmpt);
@@ -134,11 +157,16 @@ internal static class Program
         Directory.CreateDirectory(outDir);
 
         string[] extensions = { ".mod", ".s3m", ".xm", ".it" };
-        var modules = musicDirs
-            .SelectMany(dir => Directory.EnumerateFiles(dir, "*", SearchOption.TopDirectoryOnly))
-            .Where(path => extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
-            .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var modules = new List<string>();
+        if (options.TryGetValue("file", out List<string>? explicitFiles))
+            modules.AddRange(explicitFiles.Select(Path.GetFullPath));
+        else
+        {
+            modules.AddRange(musicDirs
+                .SelectMany(dir => Directory.EnumerateFiles(dir, "*", SearchOption.TopDirectoryOnly))
+                .Where(path => extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase))
+                .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase));
+        }
 
         Console.WriteLine($"rendering {modules.Count} modules with {openmpt}");
 

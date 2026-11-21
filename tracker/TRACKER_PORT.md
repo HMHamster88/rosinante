@@ -22,8 +22,8 @@ translated; they are never vendored or compiled here.
 | **M6** | Game integration: managed player, exact row timeline, SharpMod removed | **done** |
 | **M7** | Hardening + fidelity pass: tick clock, pre-amp, panning, loader contract, perf | **done** |
 | **M8.1** | IT loader, compression, sample mode, linear slides, IT effects, game integration | **done** |
-| M8.2 | IT instrument mode, envelopes, NNA/DCT/DNA, virtual voices | next |
-| M8.3 | Filters, surround, auto-vibrato, broader IT fidelity | |
+| **M8.2** | IT instrument mode, envelopes, NNA/DCT/DNA, virtual voices, synthetic reference fixtures | **done** |
+| M8.3 | Filters, surround, auto-vibrato, envelope carry, broader IT fidelity | next |
 
 M8 is scoped in [`IT_PLAN.md`](IT_PLAN.md). The three IT modules are now in
 `assets/music/` and `tracks.txt`; all thirteen library tracks play in the game.
@@ -251,8 +251,7 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 
 - `ItLoader` ports the IT 2.14/2.15 header, orders, packed patterns with the
   channel-mask memory bits, sample headers, sample mode, the IT effect set and
-  the IT volume column. Instrument-mode files are rejected with an explicit
-  M8.2 message.
+  the IT volume column (instrument mode arrived in M8.2).
 - IT sample **compression** is ported from `ITCompression.cpp`. Mode B uses the
   `lowerB`/`upperB` constants (-4/+3 for 8-bit, -8/+7 for 16-bit), not the
   compressor's squish tables; the wrong tables silently corrupted every
@@ -272,15 +271,43 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
   include `it`; 328 managed tests, 188 Godot checks, export and packaged
   `--smoke-launch` green.
 
+## M8.2 notes
+
+- `ItLoader` reads the 554-byte IT 2.00+ instrument header: 120-note keymap and
+  note map, NNA/DCT/DNA, fadeout, global volume, default panning, pitch/pan
+  separation and the volume/panning/pitch envelopes. Instrument mode now
+  loads; IT 1.x old-format instruments report `UnsupportedModuleException`.
+- The player owns a virtual-voice pool (`4 × channels`, capped at 192). The
+  outgoing note is moved there (continue), released (note off), faded without
+  releasing the envelope (note fade) or silenced (note cut). Duplicate checks
+  compare note/sample/instrument and apply cut/off/fade before the move.
+  `S7x` overrides the channel NNA until the next instrument change.
+- Keymaps are indexed by OpenMPT note 1..120 for XM and IT (XM slots 13..108).
+  The note map transposes the played note; an empty IT keymap slot ignores the
+  note.
+- IT envelope evaluation uses sustain ranges/loops, centre-relative panning and
+  the linear-slide pitch range (±16 semitones at full scale). The IT envelope
+  clock advances on every tick including tick 0, removing a two-tick lag.
+- Instrument global volume, IT panning priority (sample → instrument →
+  channel) and pitch/pan separation are applied in the mixer.
+- Synthetic instrument fixtures and openmpt123 references:
+  `it-instrument.it` envelope **0.99945** / waveform **0.9968** (NNA),
+  `it-duplicate.it` **0.99570** / **0.9555** (DCT/DNA), `it-pan.it`
+  **0.99834** / **0.9966**, `it-envelopes.it` and `it-pitch.it` **0.99760**
+  (pitch envelope). 369 managed tests green.
+- Deferred to M8.3: sample auto-vibrato application (fields are loaded),
+  envelope carry, filter pitch-envelope mode, random volume/pan swing, `S6x`,
+  resonant filtering and surround.
+
 ## Repository layout
 
 | Path | Purpose | Ships |
 | --- | --- | --- |
 | `tracker/Rosinante.Tracker/` | The port: `ITrackerEngine`, cell model, loaders, player, mixer | as a DLL |
-| `tracker/Rosinante.Tracker.Testing/` | Synthetic module writer, fixture catalog, WAV/envelope helpers, reference schema | no |
+| `tracker/Rosinante.Tracker.Testing/` | Synthetic MOD/IT writers, fixture catalog, WAV/envelope helpers, reference schema | no |
 | `tracker/Rosinante.Tracker.Tests/` | xUnit suite (`dotnet test`) | no |
 | `tracker/tools/ReferenceGen/` | Dev-only driver that regenerates fixtures and the reference pack | no |
-| `tracker/Rosinante.Tracker.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests | no |
+| `tracker/Rosinante.Tracker.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests and 5 IT instrument fixtures | no |
 | `tracker/reference/` | Committed ground truth for the shipped library | no |
 | `tracker/corpus/` | Upstream OpenMPT fixtures (`test.mod`, `test.s3m`, `test.xm`) | no |
 | `tracker/artifacts/` | Release build output consumed by the game (git-ignored) | DLL |
@@ -339,7 +366,7 @@ The generator is a dev tool; its output is committed. `openmpt123` is only
 needed for the reference pack.
 
 ```powershell
-# Synthetic fixtures + manifests
+# Synthetic fixtures + manifests (also writes the five IT instrument fixtures)
 dotnet run --project tracker/tools/ReferenceGen -- fixtures `
   --out tracker/Rosinante.Tracker.Tests/Fixtures/Modules
 
@@ -351,9 +378,14 @@ dotnet run --project tracker/tools/ReferenceGen -- references `
   --out tracker/reference `
   --music assets/music --music tests/music `
   --music tracker/Rosinante.Tracker.Tests/Fixtures/Modules
+
+# One module only (replaces the scan for that run)
+dotnet run --project tracker/tools/ReferenceGen -- references `
+  --openmpt $openmpt --out tracker/reference `
+  --file tracker/Rosinante.Tracker.Tests/Fixtures/Modules/it-instrument.it
 ```
 
-`tracker/reference` is about 7.6 MB. Do not add rendered WAVs next to the
+`tracker/reference` is about 11.5 MB. Do not add rendered WAVs next to the
 modules; `openmpt123 --render` writes beside its input, so the generator copies
 each module into a temp directory first (a test enforces this).
 

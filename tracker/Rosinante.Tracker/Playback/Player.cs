@@ -31,6 +31,7 @@ public sealed class Player
     private readonly TrackerModule _module;
     private readonly int _sampleRate;
     private readonly Voice[] _voices;
+    private readonly Voice[] _virtualVoices;
     private readonly bool[] _channelMuted;
 
     private int _order;
@@ -78,6 +79,10 @@ public sealed class Player
         _module = module;
         _sampleRate = sampleRate;
         _voices = new Voice[Math.Max(1, module.ChannelCount)];
+        // IT NNA voices: software channels beyond the pattern channels.
+        _virtualVoices = new Voice[Math.Max(16, Math.Min(192, _voices.Length * 4))];
+        for (int i = 0; i < _virtualVoices.Length; i++)
+            _virtualVoices[i].Clear();
         _channelMuted = new bool[_voices.Length];
         for (int i = 0; i < _channelMuted.Length && i < module.ChannelMuted.Count; i++)
             _channelMuted[i] = module.ChannelMuted[i];
@@ -316,10 +321,35 @@ public sealed class Player
         _rowTicks = Math.Max(1, _speed * (_patternDelay + 1));
         _patternDelay = 0;
 
+        if (_module.Style == TrackerStyle.ImpulseTracker)
+        {
+            // IT envelope positions advance on every tick, including tick 0.
+            // New notes already evaluated their first point in TriggerNote.
+            for (int channel = 0; channel < _voices.Length; channel++)
+            {
+                ref Voice voice = ref _voices[channel];
+                if (voice.Active)
+                    voice.EnvelopeTick++;
+            }
+            for (int i = 0; i < _virtualVoices.Length; i++)
+            {
+                ref Voice voice = ref _virtualVoices[i];
+                if (voice.Active)
+                    voice.EnvelopeTick++;
+            }
+        }
+
         for (int channel = 0; channel < _voices.Length; channel++)
         {
-            UpdateIncrement(channel);
+            UpdateIncrement(ref _voices[channel]);
             UpdateEnvelopes(ref _voices[channel], GetInstrument(_voices[channel].Instrument));
+        }
+        for (int i = 0; i < _virtualVoices.Length; i++)
+        {
+            ref Voice voice = ref _virtualVoices[i];
+            if (!voice.Active)
+                continue;
+            UpdateEnvelopes(ref voice, GetInstrument(voice.Instrument));
         }
 
         RowStarted?.Invoke(_order, _pattern, _row);
@@ -373,7 +403,7 @@ public sealed class Player
             }
             else if (cell.Note == TrackerCell.NoteFade)
             {
-                voice.KeyOff = true;
+                KeyOffVoice(ref voice);
             }
             else if (delayed)
             {
@@ -384,17 +414,21 @@ public sealed class Player
             }
             else if (tonePorta)
             {
-                voice.Note = cell.Note;
-                voice.TargetPeriod = PeriodForNote(cell.Note, voice);
+                TrackerInstrument? targetInstrument = GetInstrument(
+                    cell.Instrument != 0 ? cell.Instrument : voice.Instrument);
+                int targetNote = MapNote(targetInstrument, cell.Note);
+                voice.Note = targetNote;
+                voice.RealNote = cell.Note;
+                voice.TargetPeriod = PeriodForNote(targetNote, voice);
 
                 if (!voice.Active)
-                    TriggerNote(ref voice, cell.Note, cell.Instrument, noteOffset);
+                    TriggerNote(channel, ref voice, cell.Note, cell.Instrument, noteOffset);
                 // While the sample keeps playing, tone portamento does not reload
                 // the instrument or its volume (OpenMPT/ST3 NoteChange).
             }
             else
             {
-                TriggerNote(ref voice, cell.Note, cell.Instrument, noteOffset);
+                TriggerNote(channel, ref voice, cell.Note, cell.Instrument, noteOffset);
             }
         }
         else if (cell.HasInstrument)
@@ -501,7 +535,7 @@ public sealed class Player
                 break;
 
             case TrackerEffect.KeyOff:
-                voice.KeyOff = true;
+                KeyOffVoice(ref voice);
                 break;
 
             case TrackerEffect.Panning8:
@@ -772,9 +806,14 @@ public sealed class Player
             case 0x3:
                 voice.VibratoType = value & 0x07;
                 break;
-
             case 0x4:
                 voice.TremoloType = value & 0x07;
+                break;
+
+            case 0x7:
+                // IT instrument-mode S7x: new-note action override.
+                if (_module.Style == TrackerStyle.ImpulseTracker)
+                    voice.NnaAction = (NewNoteAction)Math.Clamp(value, 0, 3);
                 break;
 
             case 0x8:
@@ -829,7 +868,7 @@ public sealed class Player
 
             if (voice.NoteDelay > 0 && _tick == voice.NoteDelay)
             {
-                TriggerNote(ref voice, voice.NoteDelayNote, voice.NoteDelayInstrument, voice.NoteDelayOffset);
+                TriggerNote(channel, ref voice, voice.NoteDelayNote, voice.NoteDelayInstrument, voice.NoteDelayOffset);
                 voice.NoteDelay = 0;
             }
 
@@ -893,12 +932,23 @@ public sealed class Player
                 voice.TremoloDelta = 0;
             }
 
-            UpdateIncrement(channel);
+            UpdateIncrement(ref voice);
             voice.EnvelopeTick++;
             UpdateEnvelopes(ref voice, GetInstrument(voice.Instrument));
 
             if (voice.RowVibrato)
                 voice.VibratoPos += voice.VibratoSpeed;
+        }
+
+        for (int i = 0; i < _virtualVoices.Length; i++)
+        {
+            ref Voice voice = ref _virtualVoices[i];
+            if (!voice.Active)
+                continue;
+
+            UpdateIncrement(ref voice);
+            voice.EnvelopeTick++;
+            UpdateEnvelopes(ref voice, GetInstrument(voice.Instrument));
         }
     }
 
@@ -915,15 +965,15 @@ public sealed class Player
         voice.Volume = Math.Clamp(voice.Volume, 0, 64);
     }
 
-    private void UpdateIncrement(int channel)
+    private void UpdateIncrement(ref Voice voice)
     {
-        ref Voice voice = ref _voices[channel];
         if (!voice.Active || voice.Sample is null)
             return;
 
         if (_module.PitchMode == TrackerPitchMode.C5Speed)
         {
             voice.Increment = IncrementForNote(voice.Sample, voice.Note);
+            ApplyPitchEnvelope(ref voice);
             return;
         }
 
@@ -955,17 +1005,52 @@ public sealed class Player
         period = ClampPeriod(period, voice);
         voice.EffectivePeriod = period;
         voice.Increment = IncrementForPeriod(period, voice.Sample);
+        ApplyPitchEnvelope(ref voice);
     }
 
-    private void TriggerNote(ref Voice voice, int note, int instrument, int offsetFrames)
+    private static void ApplyPitchEnvelope(ref Voice voice)
     {
+        if (voice.PitchEnvelopeValue == 0)
+            return;
+        // IT pitch envelopes span +/- 32 semitones in 1/8-semitone steps; the
+        // linear slide table has 192 steps per octave.
+        double factor = Math.Pow(2.0, voice.PitchEnvelopeValue / 24.0);
+        voice.Increment = Math.Max(1, (long)(voice.Increment * factor));
+    }
+
+    private void TriggerNote(int channel, ref Voice voice, int note, int instrument, int offsetFrames)
+    {
+        int incomingInstrument = instrument != 0 ? instrument : voice.Instrument;
+        TrackerInstrument? incoming = GetInstrument(incomingInstrument);
+        int mappedNote = MapNote(incoming, note);
+        bool ignoredNote = incoming is not null
+            && _module.Style == TrackerStyle.ImpulseTracker
+            && KeySample(incoming, note) == 0;
+
+        if (_module.Instruments.Count > 0)
+            ApplyNoteActions(channel, ref voice, incomingInstrument, note, mappedNote);
+
         if (instrument != 0)
             SetInstrument(ref voice, instrument, note);
+        else if (incoming is not null)
+        {
+            // Instrument mode: a note without an instrument number still picks
+            // the sample from the current instrument's keymap.
+            TrackerSample? keyedSample = ResolveSample(incomingInstrument, note, out int sampleNumber);
+            if (keyedSample is not null)
+            {
+                voice.Sample = keyedSample;
+                voice.SampleNumber = sampleNumber;
+                voice.NnaAction = incoming.NewNoteAction;
+                voice.FineTune = keyedSample.Finetune;
+            }
+        }
 
-        if (note <= 0)
+        if (note <= 0 || ignoredNote)
             return;
 
-        voice.Note = note;
+        voice.Note = mappedNote;
+        voice.RealNote = note;
         TrackerSample? sample = voice.Sample;
         if (sample is null)
         {
@@ -974,13 +1059,17 @@ public sealed class Player
         }
 
         voice.KeyOff = false;
+        voice.NoteFade = false;
         voice.EnvelopeTick = 0;
         voice.FadeOutVolume = 65536;
         voice.VolumeEnvelopeValue = 64;
         voice.PanEnvelopeValue = -1;
+        voice.PitchEnvelopeValue = 0;
         voice.LoopBackwards = false;
+        voice.AutoVibPos = 0;
+        voice.AutoVibDepth = 0;
 
-        voice.Period = PeriodForNote(note, voice);
+        voice.Period = PeriodForNote(mappedNote, voice);
         voice.TargetPeriod = voice.Period;
 
         // S3M wraps offsets beyond the loop end back into the loop. IT resets
@@ -1004,22 +1093,47 @@ public sealed class Player
         voice.Active = offsetFrames < sample.Length;
         voice.Increment = IncrementForPeriod(voice.Period, sample);
         UpdateEnvelopes(ref voice, GetInstrument(voice.Instrument));
+        ApplyPitchEnvelope(ref voice);
     }
 
     private void SetInstrument(ref Voice voice, int instrument, int note)
     {
         voice.Instrument = instrument;
+        TrackerInstrument? ins = GetInstrument(instrument);
         TrackerSample? sample = ResolveSample(instrument, note, out int sampleNumber);
         voice.Sample = sample;
         voice.SampleNumber = sampleNumber;
-        if (sample is not null)
-        {
-            voice.Volume = sample.Volume;
-            if (sample.HasDefaultPan
-                && _module.Style is TrackerStyle.FastTracker2 or TrackerStyle.ImpulseTracker)
-                voice.Pan = sample.DefaultPan;
-            voice.FineTune = sample.Finetune;
-        }
+        voice.NnaAction = ins?.NewNoteAction ?? NewNoteAction.NoteCut;
+        if (sample is null)
+            return;
+
+        int volume = sample.Volume;
+        if (ins is not null)
+            volume = (volume * ins.GlobalVolume + 32) / 64;
+        voice.Volume = Math.Clamp(volume, 0, 64);
+
+        // IT: sample panning takes precedence over instrument panning.
+        if (sample.HasDefaultPan)
+            voice.Pan = sample.DefaultPan;
+        else if (ins is { HasDefaultPan: true })
+            voice.Pan = ins.DefaultPan;
+        voice.FineTune = sample.Finetune;
+    }
+
+    private static int KeySample(TrackerInstrument instrument, int note)
+    {
+        if (note <= 0)
+            return 0;
+        int index = Math.Clamp(note - 1, 0, instrument.KeyMap.Length - 1);
+        return instrument.KeyMap[index];
+    }
+
+    private static int MapNote(TrackerInstrument? instrument, int note)
+    {
+        if (instrument is null || note <= 0)
+            return note;
+        int index = Math.Clamp(note - 1, 0, instrument.NoteMap.Length - 1);
+        return Math.Clamp(instrument.NoteMap[index], 1, TrackerInstrument.NoteCount);
     }
 
     private TrackerSample? ResolveSample(int instrument, int note, out int sampleNumber)
@@ -1028,8 +1142,7 @@ public sealed class Player
             && instrument >= 1 && instrument <= _module.Instruments.Count)
         {
             TrackerInstrument ins = _module.Instruments[instrument - 1];
-            int index = Math.Clamp(note - 13, 0, ins.KeyMap.Length - 1);
-            int sample = ins.KeyMap[index];
+            int sample = KeySample(ins, note);
             sampleNumber = sample;
             return sample > 0 ? _module.GetSample((byte)sample) : null;
         }
@@ -1043,32 +1156,220 @@ public sealed class Player
             ? _module.Instruments[instrument - 1]
             : null;
 
-    private static void UpdateEnvelopes(ref Voice voice, TrackerInstrument? instrument)
+    /// <summary>
+    /// IT duplicate-note checks and new-note action: the outgoing note is moved
+    /// to a virtual voice (or silenced) before the pattern channel is retriggered.
+    /// </summary>
+    private void ApplyNoteActions(int channel, ref Voice source, int instrument,
+        int patternNote, int mappedNote)
+    {
+        TrackerInstrument? incoming = GetInstrument(instrument);
+        int incomingSample = incoming is null ? 0 : KeySample(incoming, patternNote);
+
+        CheckDuplicate(ref source, instrument, incomingSample, mappedNote);
+        for (int i = 0; i < _virtualVoices.Length; i++)
+        {
+            ref Voice candidate = ref _virtualVoices[i];
+            if (candidate.Active && candidate.MasterChannel == channel)
+                CheckDuplicate(ref candidate, instrument, incomingSample, mappedNote);
+        }
+
+        if (!source.Active || source.Sample is null)
+            return;
+
+        int slot = AllocateVirtualVoice();
+        if (slot < 0)
+        {
+            source.Active = false;
+            return;
+        }
+
+        Voice copy = source;
+        copy.ResetRow();
+        copy.MasterChannel = channel;
+        copy.NoteDelay = 0;
+        copy.NoteDelayNote = 0;
+        copy.NoteDelayOffset = 0;
+        copy.NoteDelayInstrument = 0;
+
+        switch (source.NnaAction)
+        {
+            case NewNoteAction.NoteCut:
+                copy.Active = false;
+                copy.FadeOutVolume = 0;
+                break;
+
+            case NewNoteAction.NoteOff:
+                KeyOffVoice(ref copy);
+                break;
+
+            case NewNoteAction.NoteFade:
+                copy.NoteFade = true;
+                break;
+        }
+
+        if (copy.Volume == 0)
+            copy.FadeOutVolume = 0;
+
+        source.Active = false;
+        source.Position = 0;
+        _virtualVoices[slot] = copy;
+    }
+
+    private void CheckDuplicate(ref Voice candidate, int instrument, int incomingSample,
+        int mappedNote)
+    {
+        TrackerInstrument? candidateInstrument = GetInstrument(candidate.Instrument);
+        if (candidateInstrument is null)
+            return;
+
+        bool duplicate = candidateInstrument.DuplicateCheckType switch
+        {
+            DuplicateCheckType.Note =>
+                candidate.Note == mappedNote && candidate.Instrument == instrument,
+            DuplicateCheckType.Sample =>
+                candidate.SampleNumber == incomingSample && candidate.Instrument == instrument,
+            DuplicateCheckType.Instrument => candidate.Instrument == instrument,
+            _ => false,
+        };
+        if (!duplicate)
+            return;
+
+        switch (candidateInstrument.DuplicateNoteAction)
+        {
+            case DuplicateNoteAction.NoteCut:
+                KeyOffVoice(ref candidate);
+                candidate.Volume = 0;
+                candidate.FadeOutVolume = 0;
+                candidate.Active = false;
+                break;
+
+            case DuplicateNoteAction.NoteOff:
+                KeyOffVoice(ref candidate);
+                break;
+
+            case DuplicateNoteAction.NoteFade:
+                candidate.NoteFade = true;
+                break;
+        }
+    }
+
+    private int AllocateVirtualVoice()
+    {
+        for (int i = 0; i < _virtualVoices.Length; i++)
+        {
+            if (!_virtualVoices[i].Active)
+                return i;
+        }
+
+        int quietest = -1;
+        long quietestVolume = long.MaxValue;
+        for (int i = 0; i < _virtualVoices.Length; i++)
+        {
+            ref Voice voice = ref _virtualVoices[i];
+            long volume = (long)voice.Volume * Math.Max(1, voice.VolumeEnvelopeValue)
+                * voice.FadeOutVolume / 65536;
+            if (volume < quietestVolume)
+            {
+                quietestVolume = volume;
+                quietest = i;
+            }
+        }
+
+        return quietest;
+    }
+
+    private void KeyOffVoice(ref Voice voice)
+    {
+        voice.KeyOff = true;
+        TrackerInstrument? instrument = GetInstrument(voice.Instrument);
+        if (instrument is null)
+        {
+            voice.NoteFade = true;
+            return;
+        }
+
+        TrackerEnvelope? volume = instrument.VolumeEnvelope;
+        if (_module.Style == TrackerStyle.ImpulseTracker)
+        {
+            // IT only fades on key-off when the volume envelope is absent/looped;
+            // otherwise the envelope release is the only change.
+            if (volume is not { Enabled: true } || volume.Loop)
+                voice.NoteFade = instrument.FadeOut > 0;
+        }
+        else
+        {
+            voice.NoteFade = true;
+        }
+    }
+
+    private void UpdateEnvelopes(ref Voice voice, TrackerInstrument? instrument)
     {
         if (instrument is null)
         {
             voice.VolumeEnvelopeValue = 64;
             voice.PanEnvelopeValue = -1;
+            voice.PitchEnvelopeValue = 0;
             return;
         }
 
-        if (voice.KeyOff && instrument.FadeOut > 0)
+        if (voice.NoteFade && instrument.FadeOut > 0)
             voice.FadeOutVolume = Math.Max(0, voice.FadeOutVolume - instrument.FadeOut);
 
+        bool it = _module.Style == TrackerStyle.ImpulseTracker;
         TrackerEnvelope? volume = instrument.VolumeEnvelope;
         voice.VolumeEnvelopeValue = volume is { Enabled: true } && !volume.IsEmpty
-            ? EvaluateEnvelope(volume, voice)
+            ? EvaluateEnvelope(volume, voice, it)
             : 64;
 
         TrackerEnvelope? panning = instrument.PanningEnvelope;
         voice.PanEnvelopeValue = panning is { Enabled: true } && !panning.IsEmpty
-            ? EvaluateEnvelope(panning, voice)
+            ? EvaluateEnvelope(panning, voice, it)
             : -1;
+
+        TrackerEnvelope? pitch = instrument.PitchEnvelope;
+        voice.PitchEnvelopeValue = pitch is { Enabled: true } && !pitch.IsEmpty
+            && !instrument.PitchEnvelopeIsFilter
+            ? EvaluateEnvelope(pitch, voice, it) - 32
+            : 0;
+
+        if (voice.VolumeEnvelopeValue == 0 && voice.KeyOff && instrument.FadeOut == 0
+            && _module.Style == TrackerStyle.ImpulseTracker)
+        {
+            voice.Active = false;
+        }
     }
 
-    private static int EvaluateEnvelope(TrackerEnvelope envelope, in Voice voice)
+    private static int EvaluateEnvelope(TrackerEnvelope envelope, in Voice voice, bool it)
     {
         int tick = voice.EnvelopeTick;
+        if (it)
+        {
+            int start;
+            int end;
+            if (envelope.Sustain && !voice.KeyOff
+                && envelope.SustainEnd >= envelope.SustainStart)
+            {
+                start = envelope.Ticks[envelope.SustainStart];
+                end = envelope.Ticks[envelope.SustainEnd] + 1;
+            }
+            else if (envelope.Loop && envelope.LoopEnd > envelope.LoopStart)
+            {
+                start = envelope.Ticks[envelope.LoopStart];
+                end = envelope.Ticks[envelope.LoopEnd] + 1;
+            }
+            else
+            {
+                return envelope.ValueAt(tick);
+            }
+
+            if (end <= start)
+                return envelope.ValueAt(start);
+            if (tick >= end)
+                tick = start + (tick - start) % (end - start);
+            return envelope.ValueAt(tick);
+        }
+
         if (!voice.KeyOff && envelope.Sustain)
         {
             int sustainTick = envelope.Ticks[envelope.SustainStart];
@@ -1286,24 +1587,56 @@ public sealed class Player
             ref Voice voice = ref _voices[i];
             if (!voice.Active || voice.Sample is null || _channelMuted[i])
                 continue;
+            MixVoice(ref voice, global, ref left, ref right);
+        }
 
-            float value = ReadVoice(ref voice);
-            int volume = Math.Clamp(voice.Volume + voice.TremoloDelta, 0, 64);
-            float envelope = voice.VolumeEnvelopeValue / 64f;
-            float fade = voice.FadeOutVolume / 65536f;
-            float channelVolume = voice.ChannelVolume / 64f;
-            float gain = volume / 64f * envelope * fade * channelVolume * global;
-            int pan = voice.PanEnvelopeValue >= 0
-                ? Math.Min(255, voice.PanEnvelopeValue * 4)
-                : voice.Pan;
-            float panPosition = pan / 256f;
-
-            left += value * gain * (1f - panPosition);
-            right += value * gain * panPosition;
+        for (int i = 0; i < _virtualVoices.Length; i++)
+        {
+            ref Voice voice = ref _virtualVoices[i];
+            if (!voice.Active || voice.Sample is null)
+                continue;
+            if ((uint)voice.MasterChannel < (uint)_channelMuted.Length
+                && _channelMuted[voice.MasterChannel])
+            {
+                continue;
+            }
+            MixVoice(ref voice, global, ref left, ref right);
         }
 
         left = Math.Clamp(left * (_module.SamplePreAmp / 128f), -1f, 1f);
         right = Math.Clamp(right * (_module.SamplePreAmp / 128f), -1f, 1f);
+    }
+
+    private void MixVoice(ref Voice voice, float global, ref float left, ref float right)
+    {
+        float value = ReadVoice(ref voice);
+        int volume = Math.Clamp(voice.Volume + voice.TremoloDelta, 0, 64);
+        float envelope = voice.VolumeEnvelopeValue / 64f;
+        float fade = voice.FadeOutVolume / 65536f;
+        float channelVolume = voice.ChannelVolume / 64f;
+        float gain = volume / 64f * envelope * fade * channelVolume * global;
+
+        int pan = voice.Pan;
+        if (voice.PanEnvelopeValue >= 0)
+        {
+            int env = voice.PanEnvelopeValue - 32;
+            int shifted = pan >= 128
+                ? pan + env * (256 - pan) / 32
+                : pan + env * pan / 32;
+            pan = Math.Clamp(shifted, 0, 255);
+        }
+
+        TrackerInstrument? instrument = GetInstrument(voice.Instrument);
+        if (instrument is { PitchPanSeparation: not 0 } && voice.RealNote > 0)
+        {
+            int delta = (voice.RealNote - instrument.PitchPanCenter - 1)
+                * instrument.PitchPanSeparation / 2;
+            pan = Math.Clamp(pan + delta, 0, 255);
+        }
+
+        float panPosition = pan / 256f;
+        left += value * gain * (1f - panPosition);
+        right += value * gain * panPosition;
     }
 
     private static float ReadVoice(ref Voice voice)
@@ -1459,6 +1792,8 @@ public sealed class Player
             if (i < _module.ChannelVolumes.Count)
                 _voices[i].ChannelVolume = Math.Clamp(_module.ChannelVolumes[i], 0, 64);
         }
+        for (int i = 0; i < _virtualVoices.Length; i++)
+            _virtualVoices[i].Clear();
 
         Start();
     }

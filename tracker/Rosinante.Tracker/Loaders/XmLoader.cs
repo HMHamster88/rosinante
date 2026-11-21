@@ -207,13 +207,14 @@ public static class XmLoader
         int instrumentData = offset + XmInstrumentOffset;
         int baseSample = samples.Count;
 
-        var keyMap = new int[96];
+        var keyMap = new int[TrackerInstrument.NoteCount];
         if (instrumentData + 96 <= data.Length)
         {
             for (int i = 0; i < 96; i++)
             {
                 int local = data[instrumentData + i];
-                keyMap[i] = local < sampleCount ? baseSample + local + 1 : 0;
+                // XM notes 1..96 are OpenMPT notes 13..108.
+                keyMap[i + 12] = local < sampleCount ? baseSample + local + 1 : 0;
             }
         }
 

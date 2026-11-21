@@ -12,17 +12,29 @@ internal struct Voice
 {
     public const long FixedOne = 1L << 32;
 
+    public Voice()
+    {
+        MasterChannel = -1;
+        Pan = 128;
+        ChannelVolume = 64;
+    }
+
     // Playback.
     public TrackerSample? Sample;
-    public int Note;
+    public int Note;              // instrument note (after the IT note map)
+    public int RealNote;          // pattern note, used by IT pitch/pan separation
     public int Instrument;
     public int SampleNumber;      // 1-based slot in TrackerModule.Samples
     public int ChannelVolume;     // 0..64, IT/S3M Mxx
+    public int MasterChannel = -1; // >= 0 for an NNA (virtual) voice
+    public NewNoteAction NnaAction;
     public bool KeyOff;
+    public bool NoteFade;         // IT/DNA "note fade": fade without releasing the envelope
     public int EnvelopeTick;
     public int FadeOutVolume;
     public int VolumeEnvelopeValue;
     public int PanEnvelopeValue;
+    public int PitchEnvelopeValue; // -32..32, 0 = centre
     public bool LoopBackwards;
     public int Period;
     public int EffectivePeriod;   // after arpeggio/vibrato for the current tick
@@ -69,6 +81,8 @@ internal struct Voice
     public int CutTick;
     public int RetrigInterval;
     public int TremoloDelta;
+    public int AutoVibPos;
+    public int AutoVibDepth;
 
     public readonly int SampleIndex => (int)(Position >> 32);
 
@@ -77,6 +91,7 @@ internal struct Voice
     public void Clear()
     {
         this = default;
+        MasterChannel = -1;
         Pan = 128;
         ChannelVolume = 64;
     }

@@ -51,7 +51,7 @@ public static class ItLoader
         reader.Seek(30);
         reader.Skip(2); // highlight minor/major
         int orderCount = Math.Clamp((int)reader.U16Le(), 0, 256);
-        int instrumentCount = reader.U16Le();
+        int instrumentCount = Math.Clamp((int)reader.U16Le(), 0, 256);
         int sampleCount = Math.Clamp((int)reader.U16Le(), 0, 256);
         int patternCount = Math.Clamp((int)reader.U16Le(), 0, 256);
         int cwtv = reader.U16Le();
@@ -66,11 +66,11 @@ public static class ItLoader
         reader.Skip(1); // pitch wheel depth
         reader.Skip(2 + 4 + 4); // message length/offset + reserved
 
-        if ((flags & FlagInstrumentMode) != 0 || instrumentCount > 0)
-        {
+        bool instrumentMode = (flags & FlagInstrumentMode) != 0;
+        int instruments = instrumentMode ? instrumentCount : 0;
+        if (instrumentMode && cmwt < 0x0200)
             throw new UnsupportedModuleException(
-                "IT instrument mode is planned for M8.2 (see tracker/IT_PLAN.md)");
-        }
+                "IT 1.x instrument format is not supported (M8 handles IT 2.00+)");
 
         int offset = HeaderSize;
         if (offset + orderCount > data.Length)
@@ -84,17 +84,20 @@ public static class ItLoader
         if (offset + instrumentCount * 4 + sampleCount * 4 + patternCount * 4 > data.Length)
             throw new UnsupportedModuleException("truncated IT offset tables");
 
-        offset += instrumentCount * 4; // instrument mode is rejected above
+        var instrumentOffsets = new int[instruments];
+        for (int i = 0; i < instruments; i++)
+            instrumentOffsets[i] = ReadInt32(data, offset + i * 4);
+        offset += instrumentCount * 4;
         var sampleOffsets = new int[sampleCount];
         for (int i = 0; i < sampleCount; i++)
             sampleOffsets[i] = ReadInt32(data, offset + i * 4);
         offset += sampleCount * 4;
-
         var patternOffsets = new int[patternCount];
         for (int i = 0; i < patternCount; i++)
             patternOffsets[i] = ReadInt32(data, offset + i * 4);
 
         int channels = ScanChannelCount(data, patternOffsets);
+        int maxInstrument = instrumentMode ? instrumentCount : sampleCount;
 
         int trimmedOrders = orderCount;
         while (trimmedOrders > 0 && orders[trimmedOrders - 1] == 0xFF)
@@ -106,7 +109,7 @@ public static class ItLoader
         for (int i = 0; i < patternCount; i++)
         {
             patterns[i] = patternOffsets[i] > 0
-                ? ReadPattern(data, patternOffsets[i], channels, sampleCount)
+                ? ReadPattern(data, patternOffsets[i], channels, maxInstrument)
                 : EmptyPattern(64, channels);
         }
 
@@ -116,6 +119,14 @@ public static class ItLoader
             samples[i] = sampleOffsets[i] > 0
                 ? ReadSample(data, sampleOffsets[i], cmwt, cwtv)
                 : TrackerSample.Empty;
+        }
+
+        var instrumentList = new TrackerInstrument[instruments];
+        for (int i = 0; i < instruments; i++)
+        {
+            instrumentList[i] = instrumentOffsets[i] > 0
+                ? ReadInstrument(data, instrumentOffsets[i], cmwt)
+                : new TrackerInstrument();
         }
 
         var channelPans = new int[channels];
@@ -150,7 +161,7 @@ public static class ItLoader
             Channels: channels,
             Orders: trimmedOrders,
             Patterns: patternCount,
-            Instruments: 0,
+            Instruments: instruments,
             Samples: sampleCount,
             DurationSeconds: 0);
 
@@ -164,6 +175,7 @@ public static class ItLoader
             restartOrder: 0,
             pitchMode: TrackerPitchMode.IT,
             style: TrackerStyle.ImpulseTracker,
+            instruments: instrumentList,
             channelPans: channelPans,
             initialGlobalVolume: Math.Clamp(globalVolume / 2, 0, 64),
             linearFrequency: (flags & FlagLinearSlides) != 0,
@@ -249,7 +261,7 @@ public static class ItLoader
         ((mask & 0x04) != 0 ? 1 : 0) +
         ((mask & 0x08) != 0 ? 2 : 0);
 
-    private static TrackerPattern ReadPattern(ReadOnlySpan<byte> data, int offset, int channels, int sampleCount)
+    private static TrackerPattern ReadPattern(ReadOnlySpan<byte> data, int offset, int channels, int maxInstrument)
     {
         if (offset <= 0 || offset + 8 > data.Length)
             return EmptyPattern(64, channels);
@@ -330,7 +342,7 @@ public static class ItLoader
             if ((mask & 0x02) != 0 && position < end)
             {
                 instrument = data[position++];
-                if (instrument > sampleCount) instrument = 0;
+                if (instrument > maxInstrument) instrument = 0;
                 lastInstrument[channel] = instrument;
             }
 
@@ -458,7 +470,10 @@ public static class ItLoader
         int sustainStart = (int)Math.Min(reader.U32Le(), int.MaxValue);
         int sustainEnd = (int)Math.Min(reader.U32Le(), int.MaxValue);
         int samplePointer = (int)Math.Min(reader.U32Le(), int.MaxValue);
-        reader.Skip(4); // auto-vibrato
+        int vibratoRate = reader.U8();
+        int vibratoDepth = reader.U8();
+        int vibratoSweep = reader.U8();
+        int vibratoType = reader.U8();
 
         if ((flags & SampleDataPresent) == 0 || length <= 0)
             return new TrackerSample { Name = name };
@@ -529,7 +544,125 @@ public static class ItLoader
             SustainStart = cleanSustainStart,
             SustainLength = sustainLength,
             SustainPingPong = (flags & SampleBidiSustain) != 0,
+            VibratoRate = vibratoRate,
+            VibratoDepth = vibratoDepth,
+            VibratoSweep = vibratoSweep,
+            VibratoType = vibratoType,
             Data = pcm,
+        };
+    }
+
+    private static TrackerInstrument ReadInstrument(ReadOnlySpan<byte> data, int offset, int cmwt)
+    {
+        if (cmwt < 0x0200)
+            throw new UnsupportedModuleException(
+                "IT 1.x instrument format is not supported (M8 handles IT 2.00+)");
+        if (offset <= 0 || offset + 554 > data.Length)
+            return new TrackerInstrument();
+
+        var reader = new ByteReader(data);
+        reader.Seek(offset);
+        reader.Skip(4);   // IMPI magic
+        reader.Skip(13);  // DOS filename
+        int nna = reader.U8();
+        int dct = reader.U8();
+        int dna = reader.U8();
+        int fadeout = reader.U16Le();
+        int pps = reader.S8();
+        int ppc = reader.U8();
+        int gbv = reader.U8();
+        int dfp = reader.U8();
+        int rv = reader.U8();
+        int rp = reader.U8();
+        reader.Skip(2);   // tracker version
+        reader.Skip(1);   // embedded sample count
+        reader.Skip(1);   // reserved
+        string name = reader.Text(26);
+        reader.Skip(2);   // filter cutoff/resonance (M8.3)
+        reader.Skip(2);   // MIDI channel/program
+        reader.Skip(2);   // MIDI bank
+
+        int keyBase = offset + 64;
+        var keyMap = new int[TrackerInstrument.NoteCount];
+        var noteMap = new int[TrackerInstrument.NoteCount];
+        for (int i = 0; i < TrackerInstrument.NoteCount; i++)
+        {
+            int note = data[keyBase + i * 2];
+            keyMap[i] = data[keyBase + i * 2 + 1];
+            noteMap[i] = note < TrackerInstrument.NoteCount ? note + 1 : i + 1;
+        }
+
+        TrackerEnvelope? volume = ReadEnvelope(data, offset + 304, 0);
+        TrackerEnvelope? panning = ReadEnvelope(data, offset + 386, 32);
+        TrackerEnvelope? pitch = ReadEnvelope(data, offset + 468, 32);
+        bool pitchIsFilter = (data[offset + 468] & 0x80) != 0;
+
+        int pan = (dfp & 0x7F) * 4;
+        if (pan > 255)
+            pan = 128;
+
+        return new TrackerInstrument
+        {
+            Name = name,
+            KeyMap = keyMap,
+            NoteMap = noteMap,
+            VolumeEnvelope = volume,
+            PanningEnvelope = panning,
+            PitchEnvelope = pitch,
+            PitchEnvelopeIsFilter = pitchIsFilter,
+            GlobalVolume = Math.Clamp(gbv / 2, 0, 64),
+            DefaultPan = pan,
+            HasDefaultPan = (dfp & 0x80) == 0,
+            FadeOut = Math.Min(fadeout, 1024) << 5,
+            NewNoteAction = (NewNoteAction)Math.Clamp(nna, 0, 3),
+            DuplicateCheckType = (DuplicateCheckType)Math.Clamp(dct, 0, 4),
+            DuplicateNoteAction = (DuplicateNoteAction)Math.Clamp(dna, 0, 2),
+            PitchPanSeparation = pps,
+            PitchPanCenter = ppc,
+            VolumeSwing = Math.Min(rv, 100),
+            PanSwing = Math.Min(rp, 64),
+        };
+    }
+
+    /// <summary>Reads an 82-byte IT envelope; <paramref name="valueOffset"/> shifts IT's 0..64 base.</summary>
+    private static TrackerEnvelope? ReadEnvelope(ReadOnlySpan<byte> data, int offset, int valueOffset)
+    {
+        if (offset < 0 || offset + 82 > data.Length)
+            return null;
+
+        int flags = data[offset];
+        int count = Math.Min((int)data[offset + 1], 25);
+        if (count == 0)
+            return null;
+
+        var ticks = new int[count];
+        var values = new int[count];
+        for (int i = 0; i < count; i++)
+        {
+            int node = offset + 6 + i * 3;
+            int value = (sbyte)data[node] + valueOffset;
+            ticks[i] = data[node + 1] | (data[node + 2] << 8);
+            values[i] = Math.Clamp(value, 0, 64);
+        }
+
+        int last = count - 1;
+        int loopStart = Math.Min((int)data[offset + 2], last);
+        int loopEnd = Math.Clamp((int)data[offset + 3], loopStart, last);
+        int sustainStart = Math.Min((int)data[offset + 4], last);
+        int sustainEnd = Math.Clamp((int)data[offset + 5], sustainStart, last);
+
+        return new TrackerEnvelope
+        {
+            Enabled = (flags & 0x01) != 0,
+            Loop = (flags & 0x02) != 0,
+            Sustain = (flags & 0x04) != 0,
+            Carry = (flags & 0x08) != 0,
+            Ticks = ticks,
+            Values = values,
+            LoopStart = loopStart,
+            LoopEnd = loopEnd,
+            SustainStart = sustainStart,
+            SustainEnd = sustainEnd,
         };
     }
 

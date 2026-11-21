@@ -64,11 +64,31 @@ public sealed class FixtureManifestTests
     }
 
     [Fact]
+    public void ItFixturesAreReproducible()
+    {
+        Assert.Equal(SyntheticItWriter.BuildInstrumentFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-instrument.it")));
+        Assert.Equal(SyntheticItWriter.BuildDuplicateFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-duplicate.it")));
+        Assert.Equal(SyntheticItWriter.BuildEnvelopeFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-envelopes.it")));
+        Assert.Equal(SyntheticItWriter.BuildPanEnvelopeFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-pan.it")));
+        Assert.Equal(SyntheticItWriter.BuildPitchEnvelopeFixture(),
+            File.ReadAllBytes(Path.Combine(FixtureDir, "it-pitch.it")));
+    }
+
+    [Fact]
     public void NoStrayFixtureFiles()
     {
         var expected = ModFixtureCatalog.All
             .SelectMany(fixture => new[] { fixture.FileName, fixture.Name + ".json" })
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        expected.Add("it-instrument.it");
+        expected.Add("it-duplicate.it");
+        expected.Add("it-envelopes.it");
+        expected.Add("it-pan.it");
+        expected.Add("it-pitch.it");
 
         foreach (string file in Directory.EnumerateFiles(FixtureDir))
         {
