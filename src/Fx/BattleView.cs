@@ -5,6 +5,7 @@ using Rosinante.Core.Physics;
 using Rosinante.Enemies;
 using Rosinante.Hazards;
 using Rosinante.Player;
+using Rosinante.Progression;
 using Rosinante.Weapons;
 
 namespace Rosinante.Fx;
@@ -28,6 +29,7 @@ public partial class BattleView : Node2D
     public ShipController Ship = null!;
     public IReadOnlyList<EnemyUnit> Enemies = Array.Empty<EnemyUnit>();
     public IReadOnlyList<Asteroid> Asteroids = Array.Empty<Asteroid>();
+    public PickupSystem? Pickups;
     public ArcadeBody? AimTarget;
     public bool DebugShapes;
 
@@ -49,6 +51,7 @@ public partial class BattleView : Node2D
         DrawBeams();
         DrawBolts();
         DrawMissiles();
+        DrawOrbs();
 
         foreach (var asteroid in Asteroids)
         {
@@ -215,6 +218,29 @@ public partial class BattleView : Node2D
             body.Radius * 0.12f, new Color(color, 0.35f));
         DrawCircle(body.Position + new Vector2(-body.Radius * 0.3f, body.Radius * 0.2f),
             body.Radius * 0.08f, new Color(color, 0.28f));
+    }
+
+    private void DrawOrbs()
+    {
+        if (Pickups is null) return;
+
+        foreach (var orb in Pickups.Orbs)
+        {
+            if (!orb.Active) continue;
+
+            Vector2 p = orb.Position;
+            float pulse = 3f + Mathf.Sin(orb.Age * 8f) * 0.8f;
+
+            DrawCircle(p, 8f, new Color(0.45f, 1f, 0.7f, 0.10f));
+            DrawColoredPolygon(new[]
+            {
+                p + new Vector2(0f, -4f),
+                p + new Vector2(3f, 0f),
+                p + new Vector2(0f, 4f),
+                p + new Vector2(-3f, 0f),
+            }, new Color("8dffb0"));
+            DrawCircle(p, pulse - 2f, new Color(1f, 1f, 1f, 0.65f));
+        }
     }
 
     private void DrawBolts()

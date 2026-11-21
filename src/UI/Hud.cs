@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using System.Text;
+using Godot;
+using Rosinante.Weapons;
+
+namespace Rosinante.UI;
+
+/// <summary>
+/// In-run HUD (PLAN §12): XP bar, level, timer, kills, hull and the hardpoint
+/// rack. Fixed 1280x720 layout, matching the project viewport.
+/// </summary>
+public partial class Hud : CanvasLayer
+{
+    private Bar _xp = null!;
+    private Bar _hull = null!;
+    private Label _level = null!;
+    private Label _timer = null!;
+    private Label _kills = null!;
+    private Label _hullText = null!;
+    private Label _slots = null!;
+    private Label _status = null!;
+
+    public override void _Ready()
+    {
+        Layer = 5;
+
+        var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        AddChild(root);
+
+        _xp = new Bar
+        {
+            Position = new Vector2(0f, 0f),
+            Size = new Vector2(1280f, 6f),
+            FillColor = new Color("62fff0"),
+        };
+        root.AddChild(_xp);
+
+        _level = AddLabel(root, "LV 1", new Vector2(16f, 10f), 17, new Color("9ff5ff"));
+        _timer = AddLabel(root, "00:00", new Vector2(600f, 8f), 18, new Color("dbe7f5"));
+        _kills = AddLabel(root, "0 KILLS", new Vector2(1130f, 12f), 14, new Color("8fa3bf"));
+
+        _slots = AddLabel(root, "", new Vector2(20f, 552f), 13, new Color("9fb4cc"));
+        _slots.Size = new Vector2(420f, 80f);
+
+        _hullText = AddLabel(root, "HULL 100/100", new Vector2(20f, 632f), 13, new Color("c9d6e8"));
+        _hull = new Bar
+        {
+            Position = new Vector2(20f, 654f),
+            Size = new Vector2(240f, 12f),
+            FillColor = new Color("7fe7ff"),
+        };
+        root.AddChild(_hull);
+
+        _status = AddLabel(root, "", new Vector2(960f, 654f), 12, new Color("6f89a8"));
+        _status.Size = new Vector2(300f, 40f);
+        _status.HorizontalAlignment = HorizontalAlignment.Right;
+    }
+
+    public void UpdateValues(float hp, float maxHp, int level, int xp, int xpNext,
+        double time, int kills, IReadOnlyList<WeaponSlot> slots, float intensity, int enemies)
+    {
+        _xp.Set(xp, xpNext);
+        _hull.Set(hp, maxHp);
+
+        _level.Text = $"LV {level}";
+        _timer.Text = $"{FormatTime(time)}";
+        _kills.Text = $"{kills} KILLS";
+        _hullText.Text = $"HULL {hp:F0}/{maxHp:F0}";
+
+        var text = new StringBuilder(160);
+        for (int i = 0; i < slots.Count; i++)
+        {
+            var slot = slots[i];
+            string weapon = slot.Weapon.Def.Kind switch
+            {
+                WeaponKind.MachineGun => "MG",
+                WeaponKind.Laser => "LASER",
+                WeaponKind.Torpedo => "TORP",
+                _ => "?",
+            };
+            text.AppendLine($"{i + 1}  {weapon,-5} ← {slot.InstrumentName}");
+        }
+        _slots.Text = text.ToString().TrimEnd();
+
+        _status.Text = $"enemies {enemies}   intensity {intensity:F2}";
+    }
+
+    private static Label AddLabel(Control parent, string text, Vector2 position, int fontSize, Color color)
+    {
+        var label = new Label { Text = text, Position = position };
+        label.AddThemeFontSizeOverride("font_size", fontSize);
+        label.AddThemeColorOverride("font_color", color);
+        parent.AddChild(label);
+        return label;
+    }
+
+    private static string FormatTime(double seconds)
+    {
+        int total = (int)seconds;
+        return $"{total / 60:00}:{total % 60:00}";
+    }
+}

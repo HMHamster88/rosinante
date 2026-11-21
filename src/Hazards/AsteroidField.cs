@@ -14,6 +14,9 @@ public sealed class AsteroidField
     public IReadOnlyList<Asteroid> Asteroids => _asteroids;
     public int Spawned { get; private set; }
 
+    /// <summary>Raised once when a rock is destroyed, before it splits.</summary>
+    public Action<Asteroid>? AsteroidDestroyed;
+
     private readonly List<Asteroid> _asteroids = new();
     private Random _random = new(424242);
     private double _spawnTimer;
@@ -30,6 +33,7 @@ public sealed class AsteroidField
 
             if (!asteroid.Body.Alive)
             {
+                AsteroidDestroyed?.Invoke(asteroid);
                 if (asteroid.Size > 0) Split(asteroid, world);
                 world.Remove(asteroid.Body);
                 _asteroids.RemoveAt(i);

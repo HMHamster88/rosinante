@@ -2,7 +2,7 @@
 
 2D top-down space survivors-like where **tracker music is the trigger system**: every weapon fires when the instrument assigned to it plays.
 
-Status: draft v7 · M0 **done** · M1 note pipeline **done** · M2 physics + weapons **done** · M3 enemies + asteroids **done** · M4 loadout screen **done** · six-track library imported (five real demo modules + generated test track)
+Status: draft v8 · M0–M5 **done** (bootstrap, note pipeline, physics + weapons, enemies + asteroids, loadout screen, progression loop) · 105 headless checks
 
 ---
 
@@ -554,7 +554,7 @@ public sealed class LoadoutState {
 | M2 ✅ | **Physics + ship + 3 weapons** | `ArcadeBody`/`CollisionWorld`/grid, swept projectiles, movement, hull, hardpoints, recoil, MG/Laser/Torpedo, pooling | All 3 fire from notes; laser sustains; torpedo locks/homes; recoil capped and never steals movement; 150 fast projectiles with zero tunneling; nose/flank impacts push along the hull normal | 3.5 d |
 | M3 ✅ | Enemies & asteroids | 4 enemies, 3 asteroid sizes + field spawner, all collision pairs, damage/i-frames, XP orbs, magnet | 5-minute survivable run; asteroids split; asteroid-vs-enemy damage works; no bodies sink into rocks | 3.5 d |
 | M4 ✅ | Loadout screen | Track library, instrument list + audition, slot cards, auto-suggest, validation | A player can build a valid loadout in <60 s without instructions | 2.5 d |
-| M5 | Progression | XP curve, level-up cards, slot 3/4 unlock, HUD, pause, death → results | Full run loop start→death→retry | 2.5 d |
+| M5 ✅ | Progression | XP curve, level-up cards, slot 3/4 unlock, HUD, pause, death → results | Full run loop start→death→retry | 2.5 d |
 | M6 | Menus, i18n, polish | Main menu, settings, EN/RU CSV + runtime switch, gamepad nav | Language toggles at runtime; all keys translated; pad-only navigation works | 2 d |
 | M7 | Balance, export, playtest | Numbers pass on 3 tracks, Windows export, 5 external playtesters | Export runs from a clean folder; sync complaints ≈ 0; 3 tracks feel distinct | 2 d |
 
@@ -575,6 +575,10 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 **Real-module findings:** XM/S3M sample names are mostly blank or credit text, so name heuristics alone fail — the screen now ranks by whole-track play count, prefers blank-named samples over credit-looking ones, and displays `sample N` for unnamed slots. Threaded import crashed inside `ResourceSaver.Save` (0xC0000005); the vendored importer is patched to import on the main thread (see `THIRD_PARTY.md`).
 
 **Known M4 shortcuts:** `WeaponDef` is still a CLR type — `.tres` authoring is deferred until weapon content actually needs designers; the screen offers two unlocked slots only (matching gameplay); audition cannot isolate a single sample, so it highlights where the instrument plays in the looping track; returning from a run restores the previous bindings but not unsaved edits.
+
+**M5 measured on this machine:** 105/105 headless checks (XP curve, multi-level orbs, magnet collection, upgrade pool uniqueness/tier cap, hardpoint cap). Live run: XP orbs collected, level 5 reached, `hardpoint 3 unlocked — Machine gun ← lead`, 3 slots firing; a separate unattended run reached `state Dead` at 00:50 with stats frozen, no errors.
+
+**Known M5 shortcuts:** no meta-progression (all upgrades are run-local); hardpoints unlocked mid-run exist only for that run; upgrade cards are code-defined; there is no health regen pickup; the HUD is fixed at 1280×720; results and pause are English-only until M6; debug hooks (`--autopick`, `--startlevel`, `--xpmult`) exist for CI only.
 
 **Critical order:** M1 before content, and M2's physics core before enemy count tuning. If latency is bolted on after weapons feel "wrong", or if recoil is added after the movement feel is locked, both get thrown away.
 

@@ -59,5 +59,8 @@ jobs:
       - name: Playground headless run
         run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/Playground.tscn -- --autoquit=6
 
+      - name: Progression smoke
+        run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/Playground.tscn -- --autopick --startlevel=4 --xpmult=6 --autoquit=18
+
       - name: End-to-end loadout to run
         run: godot_v${{ env.GODOT_VERSION }}-stable_mono_win64_console.exe --headless --path . res://scenes/Loadout.tscn -- --smoke-launch --autoquit=6

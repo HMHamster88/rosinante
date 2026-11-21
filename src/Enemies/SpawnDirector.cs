@@ -19,6 +19,9 @@ public sealed class SpawnDirector
     public float SpawnRate { get; private set; }
     public float Intensity { get; private set; }
 
+    /// <summary>Raised once when an enemy dies, before its body is removed.</summary>
+    public Action<EnemyUnit>? EnemyKilled;
+
     private readonly List<EnemyUnit> _enemies = new();
     private Random _random = new(20261121);
     private double _spawnAccumulator;
@@ -56,6 +59,7 @@ public sealed class SpawnDirector
             if (!enemy.Body.Alive)
             {
                 Kills++;
+                EnemyKilled?.Invoke(enemy);
                 world.Remove(enemy.Body);
                 _enemies.RemoveAt(i);
                 continue;

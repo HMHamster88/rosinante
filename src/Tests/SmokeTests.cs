@@ -9,6 +9,7 @@ using Rosinante.Enemies;
 using Rosinante.Fx;
 using Rosinante.Hazards;
 using Rosinante.Player;
+using Rosinante.Progression;
 using Rosinante.Weapons;
 using SharpModGodot;
 
@@ -50,6 +51,9 @@ public partial class SmokeTests : Node
         TestContactRules();
         TestTrackLibraryAndConfig();
         TestCameraFollow();
+        TestRunProgress();
+        TestPickups();
+        TestUpgradePool();
 
         GD.Print($"Smoke: {_passed} passed, {_failed} failed");
         GetTree().Quit(_failed == 0 ? 0 : 1);
@@ -633,6 +637,83 @@ public partial class SmokeTests : Node
 
         Vector2 snap = CameraFollow.Step(Vector2.Zero, new Vector2(2000f, 0f), 1f / 60f);
         Check("camera snaps after a teleport", snap.X == 2000f && snap.Y == 0f);
+    }
+
+    private void TestRunProgress()
+    {
+        var progress = new RunProgress();
+        Check("xp cost starts at 13", progress.XpToNext == 13);
+        Check("no level below threshold", progress.AddXp(12) == 0 && progress.Level == 1);
+        Check("level up at threshold", progress.AddXp(1) == 1 && progress.Level == 2 && progress.Xp == 0);
+        Check("xp cost grows with level", progress.XpToNext > 13);
+        Check("large orb can grant multiple levels", progress.AddXp(1000) > 1);
+
+        var slots = new RunProgress();
+        Check("first hardpoint unlock", slots.TryUnlockSlot() && slots.SlotsUnlocked == 3);
+        Check("second hardpoint unlock", slots.TryUnlockSlot() && slots.SlotsUnlocked == 4);
+        Check("hardpoints cap at four", !slots.TryUnlockSlot());
+    }
+
+    private void TestPickups()
+    {
+        var pickups = new PickupSystem();
+        var random = new Random(7);
+
+        pickups.Spawn(new Vector2(80f, 0f), 3, random);
+        int collected = 0;
+        for (int i = 0; i < 120; i++)
+            pickups.Step(1.0 / 60.0, Vector2.Zero, 200f, value => collected += value);
+        Check("orb inside the magnet is collected", collected == 3);
+
+        pickups.Reset();
+        collected = 0;
+        pickups.Spawn(new Vector2(400f, 0f), 5, random);
+        for (int i = 0; i < 60; i++)
+            pickups.Step(1.0 / 60.0, Vector2.Zero, 100f, value => collected += value);
+        Check("orb outside the magnet stays", collected == 0 && pickups.ActiveCount == 1);
+    }
+
+    private void TestUpgradePool()
+    {
+        var slot = new WeaponSlot
+        {
+            Weapon = WeaponLibrary.Create(WeaponKind.MachineGun),
+            Instrument = 2,
+            InstrumentName = "hat",
+        };
+        var slots = new List<WeaponSlot> { slot };
+        var ship = new ShipController();
+        var progress = new RunProgress();
+        var pool = new UpgradePool();
+
+        var options = pool.Draw(6, slots, progress, ship, new Random(1));
+        Check("upgrade pool offers cards", options.Count >= 3);
+
+        var ids = new HashSet<string>();
+        bool distinct = true;
+        foreach (var option in options)
+            if (!ids.Add(option.Id)) distinct = false;
+        Check("upgrade cards are distinct", distinct);
+
+        UpgradeOption? gun = null;
+        foreach (var option in options)
+            if (option.Id.StartsWith("machine_gun", StringComparison.Ordinal)) gun = option;
+
+        Check("weapon upgrade is offered", gun is not null);
+
+        float damage = slot.Weapon.Def.Damage;
+        gun?.Apply();
+        Check("weapon upgrade raises damage and tier",
+            slot.Weapon.Def.Damage > damage && slot.Weapon.Tier == 2);
+
+        for (int i = 0; i < 4; i++) gun?.Apply();
+        Check("weapon tier caps", slot.Weapon.Tier == UpgradePool.MaxTier);
+
+        var capped = pool.Draw(8, slots, progress, ship, new Random(2));
+        bool offersGun = false;
+        foreach (var option in capped)
+            if (option.Id.StartsWith("machine_gun", StringComparison.Ordinal)) offersGun = true;
+        Check("max-tier weapon is not offered", !offersGun);
     }
 
     private static int CountHostileBolts(ProjectileSystem projectiles)

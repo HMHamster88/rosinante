@@ -23,6 +23,12 @@ public sealed class ShipController
     public float RecoilDecay = 5f;
     public float RecoilCap = 120f;
 
+    /// <summary>Seconds of invulnerability granted after taking a hit (upgradeable).</summary>
+    public float HitInvulnerability = 0.6f;
+
+    /// <summary>Global multiplier on weapon recoil (reduced by upgrades).</summary>
+    public float RecoilScale = 1f;
+
     public double InvulnerableUntil;
     public int Deaths { get; private set; }
 
@@ -91,7 +97,7 @@ public sealed class ShipController
 
     public void Recoil(float impulse)
     {
-        _recoil -= AimDirection * impulse;
+        _recoil -= AimDirection * (impulse * RecoilScale);
         if (_recoil.Length() > RecoilCap)
             _recoil = _recoil.Normalized() * RecoilCap;
     }

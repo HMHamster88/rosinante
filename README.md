@@ -36,9 +36,9 @@ the instrument list, whole-track play counts and the first note events.
 The main scene is the **loadout screen**: pick a track, listen to its instruments,
 bind two weapons to instruments, launch. **Esc** during a run returns here.
 
-The run (`scenes/Playground.tscn`) is a sandbox: four enemy types, a splitting
-asteroid field, and music-driven spawning, layered on the note → scheduler →
-weapon pipeline with a kinematic collision world.
+The run (`scenes/Playground.tscn`) is a full loop: four enemy types, a splitting
+asteroid field, music-driven spawning, XP orbs, level-up cards, mid-run hardpoint
+unlocks, pause and a death screen.
 
 ## Music
 
@@ -54,18 +54,23 @@ Provenance and licensing notes are in [THIRD_PARTY.md](THIRD_PARTY.md).
   when the music is quiet.
 - **Spawn rate** follows measured note density; quiet sections breathe, dense
   ones escalate.
+- **XP orbs** drop from kills and are pulled in by a magnet. Level-ups freeze the
+  sim and offer three cards: weapon tiers or ship upgrades. Levels 5 and 12 offer
+  a new hardpoint instead (choose its weapon; it binds to a free instrument).
 - The arena edge is a soft force field with a hard reflective limit.
+- **Death** ends the run with stats; retry, change loadout or quit.
 
 | Control | Action |
 | --- | --- |
 | W / S | thrust forward / reverse |
 | A / D | rotate the hull |
 | RMB (hold) | manual weapon aim at cursor (the turret tracks independently otherwise) |
-| 1 / 2 / 3 | loadout preset: Gunboat / Beam / All three |
+| 1 / 2 / 3 | loadout preset; during a level-up, pick that card |
 | C | calibration mode (flash on each shot; ←/→ offset ±5 ms, saved) |
 | V | toggle hitbox debug drawing |
 | F3 | debug overlay |
-| **R / Esc** | restart track / return to loadout |
+| **R** | restart the run |
+| **Esc** | pause (resume / restart / change loadout / quit) |
 
 Presets bind instruments by name (`hat`, `bass`, `lead`, `pad`), so a different
 track skips slots it cannot fill rather than playing silently.
@@ -93,6 +98,15 @@ Headless playground run with a wall-clock limit:
 ```powershell
 & $godot --headless --path . res://scenes/Playground.tscn -- --autoquit=8
 ```
+
+Progression smoke (auto-picks cards, starts at level 4, boosted XP):
+
+```powershell
+& $godot --headless --path . res://scenes/Playground.tscn -- --autopick --startlevel=4 --xpmult=6 --autoquit=20
+```
+
+Expected: `M5`, then `[M5 ...]` stat lines and a
+`hardpoint 3 unlocked — ...` line around level 5.
 
 Expected: the loadout report plus `[M2 ...]` stat lines (hits/kills included),
 exit code 0. A single `ObjectDB instance was leaked at exit` warning on stderr is

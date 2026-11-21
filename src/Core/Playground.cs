@@ -9,6 +9,7 @@ using Rosinante.Enemies;
 using Rosinante.Fx;
 using Rosinante.Hazards;
 using Rosinante.Player;
+using Rosinante.Progression;
 using Rosinante.UI;
 using Rosinante.Weapons;
 using SharpModGodot;
@@ -16,16 +17,26 @@ using SharpModGodot;
 namespace Rosinante.Core;
 
 /// <summary>
-/// M3 playground: the run loop. Music drives the weapons, the spawn director
-/// reads music intensity, asteroids split, and every solid contact has a rule.
+/// M5 run loop: music drives the weapons, kills drop XP, level-ups pause the sim
+/// for a card pick, slots 3–4 unlock mid-run, and death ends the run.
 /// </summary>
 public partial class Playground : Node2D
 {
-    private sealed class Slot
+    private enum RunState
     {
-        public required WeaponRuntime Weapon;
-        public int Instrument;
-        public string InstrumentName = "";
+        Running,
+        LevelUp,
+        Paused,
+        Dead,
+    }
+
+    private sealed class InstrumentInfo
+    {
+        public int Index;
+        public string Name = "";
+        public int Plays;
+
+        public string Display => string.IsNullOrWhiteSpace(Name) ? $"sample {Index}" : Name.Trim();
     }
 
     private static readonly (string Name, (WeaponKind Kind, string Instrument)[] Slots)[] Presets =
@@ -35,11 +46,13 @@ public partial class Playground : Node2D
         ("All three", new[] { (WeaponKind.MachineGun, "hat"), (WeaponKind.Laser, "pad"), (WeaponKind.Torpedo, "bass") }),
     };
 
-    private readonly List<(int Index, string Name)> _instruments = new();
-    private readonly List<Slot> _slots = new();
+    private readonly List<InstrumentInfo> _instruments = new();
+    private readonly List<WeaponSlot> _slots = new();
     private readonly NoteFilter _filter = new();
     private readonly FiringScheduler _scheduler = new();
     private readonly MusicClock _clock = new();
+    private readonly PickupSystem _pickups = new();
+    private readonly UpgradePool _upgradePool = new();
     private readonly WeaponContext _ctx = new();
 
     private SharpModPlayer _player = null!;
@@ -55,7 +68,15 @@ public partial class Playground : Node2D
     private BattleView _view = null!;
     private DebugOverlay _overlay = null!;
     private CalibrationOverlay _calibration = null!;
+    private Hud _hud = null!;
+    private ModalOverlay _modal = null!;
     private Action<NoteEvent> _drainAction = null!;
+
+    private RunProgress _progress = new();
+    private RunState _state = RunState.Running;
+    private IReadOnlyList<UpgradeOption> _currentOptions = Array.Empty<UpgradeOption>();
+    private int _pendingLevelUps;
+    private Random _random = new(20261121);
     private int[] _audible = Array.Empty<int>();
 
     private bool _ready;
@@ -63,11 +84,16 @@ public partial class Playground : Node2D
     private bool _calibrationMode;
     private ArcadeBody? _aimTarget;
     private double _now;
+    private double _runTime;
     private double _overlayTimer;
     private double _rateTimer;
     private double _runtime;
     private double _statTimer;
     private double _autoQuitSeconds = -1.0;
+    private bool _autoPick;
+    private double _autoPickTimer;
+    private int _startLevel = 1;
+    private int _xpMultiplier = 1;
     private int _notesThisSecond;
     private int _firesThisSecond;
     private int _noteRate;
@@ -95,7 +121,7 @@ public partial class Playground : Node2D
         var song = GD.Load<SharpModSong>(RunConfig.TrackPath) ?? SharpModSong.FromFile(RunConfig.TrackPath);
         if (song is null)
         {
-            GD.PushError($"M4: could not load '{RunConfig.TrackPath}'. Run tools/make_test_mod.ps1.");
+            GD.PushError($"M5: could not load '{RunConfig.TrackPath}'. Run tools/make_test_mod.ps1.");
             GetTree().Quit(1);
             return;
         }
@@ -127,14 +153,21 @@ public partial class Playground : Node2D
             Ship = _ship,
             Enemies = _director.Enemies,
             Asteroids = _field.Asteroids,
+            Pickups = _pickups,
         };
         AddChild(_view);
+
+        _hud = new Hud { Name = "Hud" };
+        AddChild(_hud);
 
         _overlay = new DebugOverlay { Name = "DebugOverlay" };
         AddChild(_overlay);
 
         _calibration = new CalibrationOverlay { Name = "Calibration" };
         AddChild(_calibration);
+
+        _modal = new ModalOverlay { Name = "Modal" };
+        AddChild(_modal);
 
         _ctx.World = _world;
         _ctx.Projectiles = _projectiles;
@@ -145,6 +178,11 @@ public partial class Playground : Node2D
 
         _world.OnImpact += OnImpact;
         _projectiles.BodyHit += OnBodyHit;
+
+        _director.EnemyKilled += enemy =>
+            _pickups.Spawn(enemy.Body.Position, Math.Max(1, enemy.Xp), _random);
+        _field.AsteroidDestroyed += rock =>
+            _pickups.Spawn(rock.Body.Position, rock.Size + 1, _random);
 
         _source = new SharpModNoteSource(_player);
         _source.NoteOn += OnNote;
@@ -157,25 +195,28 @@ public partial class Playground : Node2D
 
         RefreshInstruments();
         if (!ApplyCustomLoadout()) ApplyPreset(0);
-
+        _progress.SyncSlots(_slots.Count);
         _player.PlaySong();
         _probe.Reset();
         _scheduler.LatencySeconds = _probe.SmoothedSeconds;
 
         _ready = true;
         ParseArgs();
-        GD.Print($"M4: '{song.ModuleTitle}' [{song.Format}] {song.Channels}ch " +
+        if (_startLevel > 1) _progress.DebugSetLevel(_startLevel);
+        UpdateHud();
+        GD.Print($"M5: '{song.ModuleTitle}' [{song.Format}] {song.Channels}ch " +
                  $"{song.LengthSeconds:F1}s, {_instruments.Count} instruments, " +
-                 $"loadout '{LoadoutName}', latency {_probe.SmoothedSeconds * 1000.0:F0} ms");
+                 $"loadout '{LoadoutName}' ({_slots.Count} slots), " +
+                 $"latency {_probe.SmoothedSeconds * 1000.0:F0} ms");
     }
 
     public override void _PhysicsProcess(double delta)
     {
-        if (!_ready) return;
+        if (!_ready || _state != RunState.Running) return;
 
         float dt = (float)delta;
         _now += delta;
-        _runtime += delta;
+        _runTime += delta;
 
         UpdateAim();
         var (thrust, turn) = ReadControls();
@@ -191,8 +232,8 @@ public partial class Playground : Node2D
         float intensity = (float)_clock.Intensity01;
 
         Arena.Apply(_world, dt);
-        _director.Update(delta, _runtime, intensity, _ship.Body.Position, _world, _projectiles);
-        _field.Update(delta, _runtime, intensity, _ship.Body.Position, _world);
+        _director.Update(delta, _runTime, intensity, _ship.Body.Position, _world, _projectiles);
+        _field.Update(delta, _runTime, intensity, _ship.Body.Position, _world);
 
         _projectiles.ClearBeams();
         _world.Step(dt);
@@ -201,7 +242,15 @@ public partial class Playground : Node2D
 
         _projectiles.Step(delta, _world);
 
-        if (!_ship.Body.Alive || _ship.Body.Hp <= 0f) RespawnShip();
+        _pickups.Step(delta, _ship.Body.Position, _progress.MagnetRadius, OnOrbCollected);
+
+        if (_state != RunState.Running) return;
+
+        if (!_ship.Body.Alive || _ship.Body.Hp <= 0f)
+        {
+            EndRun();
+            return;
+        }
 
         _rateTimer += delta;
         if (_rateTimer >= 1.0)
@@ -212,18 +261,13 @@ public partial class Playground : Node2D
             _notesThisSecond = 0;
             _firesThisSecond = 0;
         }
-
-        if (_autoQuitSeconds > 0.0 && _runtime >= _autoQuitSeconds)
-        {
-            PrintStats();
-            GetTree().Quit();
-        }
     }
 
     public override void _Process(double delta)
     {
         if (!_ready) return;
 
+        _runtime += delta;
         _muzzleFlash = Mathf.Max(0f, _muzzleFlash - (float)delta * 8f);
         _view.MuzzleFlash = _muzzleFlash;
         _view.ShipInvulnerable = _ship.IsInvulnerable(_now);
@@ -233,6 +277,7 @@ public partial class Playground : Node2D
         {
             _overlayTimer = 0.0;
             RebuildOverlay();
+            UpdateHud();
         }
 
         _statTimer += delta;
@@ -240,6 +285,26 @@ public partial class Playground : Node2D
         {
             _statTimer = 0.0;
             PrintStats();
+        }
+
+        if (_autoPick && _state == RunState.LevelUp)
+        {
+            _autoPickTimer += delta;
+            if (_autoPickTimer >= 0.25)
+            {
+                _autoPickTimer = 0.0;
+                ChooseUpgrade(0);
+            }
+        }
+        else
+        {
+            _autoPickTimer = 0.0;
+        }
+
+        if (_autoQuitSeconds > 0.0 && _runtime >= _autoQuitSeconds)
+        {
+            PrintStats();
+            GetTree().Quit();
         }
     }
 
@@ -250,6 +315,14 @@ public partial class Playground : Node2D
 
         switch (key.Keycode)
         {
+            case Key.Escape:
+                if (_state == RunState.Running) PauseGame();
+                else if (_state == RunState.Paused) ResumeGame();
+                else return;
+                break;
+            case Key.R:
+                GetTree().ReloadCurrentScene();
+                break;
             case Key.F3:
                 GameSettings.ShowDebugOverlay = !GameSettings.ShowDebugOverlay;
                 GameSettings.Save();
@@ -260,25 +333,19 @@ public partial class Playground : Node2D
             case Key.V:
                 _view.DebugShapes = !_view.DebugShapes;
                 break;
-            case Key.R:
-                Restart();
-                break;
-            case Key.Escape:
-                GetTree().ChangeSceneToFile("res://scenes/Loadout.tscn");
-                break;
             case Key.Key1:
-                ApplyPreset(0);
+                HandleNumberKey(0);
                 break;
             case Key.Key2:
-                ApplyPreset(1);
+                HandleNumberKey(1);
                 break;
             case Key.Key3:
-                ApplyPreset(2);
+                HandleNumberKey(2);
                 break;
-            case Key.Left when _calibrationMode:
+            case Key.Left when _calibrationMode && _state == RunState.Running:
                 AdjustOffset(-5.0);
                 break;
-            case Key.Right when _calibrationMode:
+            case Key.Right when _calibrationMode && _state == RunState.Running:
                 AdjustOffset(5.0);
                 break;
             default:
@@ -292,6 +359,19 @@ public partial class Playground : Node2D
     {
         _source?.Detach();
     }
+
+    private void HandleNumberKey(int index)
+    {
+        if (_state == RunState.LevelUp)
+        {
+            ChooseUpgrade(index);
+            return;
+        }
+
+        if (_state == RunState.Running) ApplyPreset(index);
+    }
+
+    // ---------------------------------------------------------------- pipeline
 
     private void OnRow(RowInfo info) => _clock.OnRow(info);
 
@@ -344,19 +424,6 @@ public partial class Playground : Node2D
         _ctx.Projectiles = _projectiles;
     }
 
-    private void UpdateCamera(float dt)
-    {
-        Vector2 target = CameraFollow.Target(_ship.Body.Position, _ship.Body.TotalVelocity);
-        _camera.Position = CameraFollow.Step(_camera.Position, target, dt);
-        _starfield.Focus = _camera.Position;
-    }
-
-    private void SnapCamera()
-    {
-        _camera.Position = _ship.Body.Position;
-        _starfield.Focus = _camera.Position;
-    }
-
     private void UpdateAim()
     {
         if (Input.IsMouseButtonPressed(MouseButton.Right))
@@ -374,6 +441,15 @@ public partial class Playground : Node2D
         Vector2 toTarget = _aimTarget.Position - _ship.Body.Position;
         if (toTarget.LengthSquared() > 1f) _ship.AimDirection = toTarget.Normalized();
     }
+
+    private void UpdateCamera(float dt)
+    {
+        Vector2 target = CameraFollow.Target(_ship.Body.Position, _ship.Body.TotalVelocity);
+        _camera.Position = CameraFollow.Step(_camera.Position, target, dt);
+        _starfield.Focus = _camera.Position;
+    }
+
+    // ---------------------------------------------------------------- damage
 
     private void OnImpact(Impact impact)
     {
@@ -410,7 +486,6 @@ public partial class Playground : Node2D
         if (asteroid is null || enemy is null) return;
         if (impact.Speed < ContactRules.AsteroidMinDamageSpeed) return;
 
-        // Rocks are a weapon: kite them into drones.
         enemy.Damage(ContactRules.AsteroidVsEnemyDamage);
         asteroid.Damage(ContactRules.AsteroidSelfDamage);
 
@@ -435,26 +510,183 @@ public partial class Playground : Node2D
 
     private void DamageShip(float amount)
     {
+        if (_state != RunState.Running) return;
         if (_ship.IsInvulnerable(_now)) return;
 
         _ship.Body.Damage(amount);
-        _ship.InvulnerableUntil = _now + 0.6;
+        _ship.InvulnerableUntil = _now + _ship.HitInvulnerability;
         _view.DamageFlash = 1f;
     }
 
-    private void RespawnShip()
+    // ---------------------------------------------------------------- progression
+
+    private void OnOrbCollected(int value)
     {
-        _ship.Respawn(Vector2.Zero);
-        _ship.InvulnerableUntil = _now + 1.5;
-        _view.DamageFlash = 1f;
-        SnapCamera();
+        int levels = _progress.AddXp(Math.Max(1, value * _xpMultiplier));
+        if (levels <= 0) return;
+
+        _pendingLevelUps += levels;
+        BeginLevelUp();
     }
+
+    private void BeginLevelUp()
+    {
+        if (_state != RunState.Running) return;
+
+        _state = RunState.LevelUp;
+        _scheduler.Flush();
+        ShowNextLevelUp();
+    }
+
+    private void ShowNextLevelUp()
+    {
+        bool unlock = (_progress.Level >= 5 && _progress.SlotsUnlocked < 3) ||
+                      (_progress.Level >= 12 && _progress.SlotsUnlocked < 4);
+
+        _currentOptions = unlock
+            ? BuildUnlockOptions()
+            : _upgradePool.Draw(3, _slots, _progress, _ship, _random);
+
+        var buttons = new (string Label, Action OnPressed)[_currentOptions.Count];
+        for (int i = 0; i < _currentOptions.Count; i++)
+        {
+            int index = i;
+            var option = _currentOptions[i];
+            buttons[i] = ($"{i + 1}.  {option.Title}\n{option.Description}", () => ChooseUpgrade(index));
+        }
+
+        string subtitle = unlock
+            ? $"Choose the weapon for hardpoint {_progress.SlotsUnlocked + 1}"
+            : "Choose an upgrade";
+
+        _modal.ShowModal($"LEVEL {_progress.Level}", subtitle, buttons);
+    }
+
+    private List<UpgradeOption> BuildUnlockOptions()
+    {
+        var options = new List<UpgradeOption>();
+        int slotNumber = _progress.SlotsUnlocked + 1;
+        int instrument = FindFreeInstrument();
+        string instrumentName = DisplayName(instrument);
+
+        foreach (var kind in new[] { WeaponKind.MachineGun, WeaponKind.Laser, WeaponKind.Torpedo })
+        {
+            WeaponKind chosen = kind;
+            options.Add(new UpgradeOption
+            {
+                Id = $"unlock_{kind}",
+                Title = $"{UpgradePool.WeaponName(kind)} — hardpoint {slotNumber}",
+                Description = instrument > 0
+                    ? $"Bound to instrument '{instrumentName}'"
+                    : "No free instrument; shares the busiest one",
+                Apply = () =>
+                {
+                    if (instrument <= 0) return;
+                    _slots.Add(new WeaponSlot
+                    {
+                        Weapon = WeaponLibrary.Create(chosen),
+                        Instrument = instrument,
+                        InstrumentName = instrumentName,
+                    });
+                    _progress.TryUnlockSlot();
+                    GD.Print($"M5: hardpoint {slotNumber} unlocked — " +
+                             $"{UpgradePool.WeaponName(chosen)} ← {instrumentName}");
+                },
+            });
+        }
+
+        return options;
+    }
+
+    private void ChooseUpgrade(int index)
+    {
+        if (_state != RunState.LevelUp) return;
+        if (index < 0 || index >= _currentOptions.Count) return;
+
+        _currentOptions[index].Apply();
+        _pendingLevelUps = Math.Max(0, _pendingLevelUps - 1);
+
+        if (_pendingLevelUps > 0)
+        {
+            ShowNextLevelUp();
+            return;
+        }
+
+        _state = RunState.Running;
+        _modal.HideModal();
+        _scheduler.Flush();
+        UpdateHud();
+    }
+
+    // ---------------------------------------------------------------- state
+
+    private void PauseGame()
+    {
+        if (_state != RunState.Running) return;
+
+        _state = RunState.Paused;
+        _player.PauseSong();
+        _modal.ShowModal("PAUSED", $"Run {FormatTime(_runTime)} · level {_progress.Level}",
+            ("Resume", ResumeGame),
+            ("Restart run", () => GetTree().ReloadCurrentScene()),
+            ("Change loadout", () => GetTree().ChangeSceneToFile("res://scenes/Loadout.tscn")),
+            ("Quit", () => GetTree().Quit()));
+    }
+
+    private void ResumeGame()
+    {
+        if (_state != RunState.Paused) return;
+
+        _state = RunState.Running;
+        _modal.HideModal();
+        _player.ResumeSong();
+        _scheduler.Flush();
+    }
+
+    private void EndRun()
+    {
+        if (_state == RunState.Dead) return;
+
+        _state = RunState.Dead;
+        _player.StopSong();
+        _scheduler.Flush();
+
+        _modal.ShowModal("SHIP LOST",
+            $"Survived {FormatTime(_runTime)}  ·  {_director.Kills} kills  ·  " +
+            $"level {_progress.Level}  ·  {_pickups.Collected} orbs",
+            ("Retry", () => GetTree().ReloadCurrentScene()),
+            ("Change loadout", () => GetTree().ChangeSceneToFile("res://scenes/Loadout.tscn")),
+            ("Quit", () => GetTree().Quit()));
+    }
+
+    // ---------------------------------------------------------------- loadout
 
     private void RefreshInstruments()
     {
         _instruments.Clear();
-        foreach (var entry in _player.GetInstruments())
-            _instruments.Add((entry["index"].AsInt32(), entry["name"].AsString()));
+        foreach (var entry in _player.GetInstrumentPlayCounts())
+        {
+            _instruments.Add(new InstrumentInfo
+            {
+                Index = entry["index"].AsInt32(),
+                Name = entry["name"].AsString(),
+                Plays = entry["count"].AsInt32(),
+            });
+        }
+    }
+
+    private string DisplayName(int engineIndex)
+    {
+        foreach (var instrument in _instruments)
+            if (instrument.Index == engineIndex) return instrument.Display;
+        return "";
+    }
+
+    private int PlaysFor(int engineIndex)
+    {
+        foreach (var instrument in _instruments)
+            if (instrument.Index == engineIndex) return instrument.Plays;
+        return 0;
     }
 
     private int FindInstrument(string name)
@@ -465,20 +697,56 @@ public partial class Playground : Node2D
         return 0;
     }
 
+    private int FindFreeInstrument()
+    {
+        int best = 0;
+        int bestPlays = -1;
+
+        foreach (var instrument in _instruments)
+        {
+            bool used = false;
+            for (int i = 0; i < _slots.Count; i++)
+                if (_slots[i].Instrument == instrument.Index) used = true;
+            if (used) continue;
+
+            if (instrument.Plays <= bestPlays) continue;
+            bestPlays = instrument.Plays;
+            best = instrument.Index;
+        }
+
+        if (best > 0) return best;
+
+        foreach (var instrument in _instruments)
+            if (instrument.Plays > bestPlays) { bestPlays = instrument.Plays; best = instrument.Index; }
+
+        return best;
+    }
+
+    private int ResolveInstrument(int preferred, string name)
+    {
+        foreach (var instrument in _instruments)
+            if (instrument.Index == preferred) return preferred;
+
+        foreach (var instrument in _instruments)
+            if (instrument.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) return instrument.Index;
+
+        return 0;
+    }
+
     private void ApplyPreset(int index)
     {
         if (_instruments.Count == 0) return;
 
         int presetIndex = Math.Clamp(index, 0, Presets.Length - 1);
         var preset = Presets[presetIndex];
-        var built = new List<Slot>();
+        var built = new List<WeaponSlot>();
 
         foreach (var (kind, instrumentName) in preset.Slots)
         {
             int instrument = FindInstrument(instrumentName);
             if (instrument <= 0) continue;
 
-            built.Add(new Slot
+            built.Add(new WeaponSlot
             {
                 Weapon = WeaponLibrary.Create(kind),
                 Instrument = instrument,
@@ -488,15 +756,16 @@ public partial class Playground : Node2D
 
         if (built.Count == 0)
         {
-            GD.PushWarning($"M4: preset '{preset.Name}' cannot bind on this track; keeping the current loadout.");
+            GD.PushWarning($"M5: preset '{preset.Name}' cannot bind on this track; keeping the current loadout.");
             return;
         }
 
         _slots.Clear();
         _slots.AddRange(built);
         _preset = presetIndex;
+        _progress.SyncSlots(_slots.Count);
         _filter.Reset();
-        GD.Print($"M4: preset {_preset + 1} '{preset.Name}' — " +
+        GD.Print($"M5: preset {_preset + 1} '{preset.Name}' — " +
                  string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
     }
 
@@ -510,11 +779,11 @@ public partial class Playground : Node2D
             int instrument = ResolveInstrument(entry.InstrumentIndex, entry.InstrumentName);
             if (instrument <= 0)
             {
-                GD.PushWarning($"M4: instrument '{entry.InstrumentName}' is not in this track; slot skipped.");
+                GD.PushWarning($"M5: instrument '{entry.InstrumentName}' is not in this track; slot skipped.");
                 continue;
             }
 
-            _slots.Add(new Slot
+            _slots.Add(new WeaponSlot
             {
                 Weapon = WeaponLibrary.Create(entry.Weapon),
                 Instrument = instrument,
@@ -526,21 +795,12 @@ public partial class Playground : Node2D
 
         _preset = -1;
         _filter.Reset();
-        GD.Print("M4: custom loadout — " +
+        GD.Print("M5: custom loadout — " +
                  string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
         return true;
     }
 
-    private int ResolveInstrument(int preferred, string name)
-    {
-        foreach (var instrument in _instruments)
-            if (instrument.Index == preferred) return preferred;
-
-        foreach (var instrument in _instruments)
-            if (instrument.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) return instrument.Index;
-
-        return 0;
-    }
+    // ---------------------------------------------------------------- calibration
 
     private void ToggleCalibration()
     {
@@ -558,29 +818,32 @@ public partial class Playground : Node2D
         RebuildOverlay();
     }
 
-    private void Restart()
-    {
-        _filter.Reset();
-        _scheduler.Flush();
-        _clock.Reset();
-        _projectiles.Reset();
-        _director.Reset(_world);
-        _field.Reset(_world);
-        for (int i = 0; i < 5; i++) _field.Update(0.9, 0.0, 0f, Vector2.Zero, _world);
-        foreach (var slot in _slots) slot.Weapon.Reset();
-        _ship.Respawn(Vector2.Zero);
-        _ship.InvulnerableUntil = _now + 1.0;
-        SnapCamera();
-        _player.StopSong();
-        _player.PlaySong();
-        _probe.Reset();
-        _scheduler.LatencySeconds = _probe.SmoothedSeconds;
-    }
+    // ---------------------------------------------------------------- diagnostics
 
     private void ParseArgs()
     {
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
+            if (arg == "--autopick")
+            {
+                _autoPick = true;
+                continue;
+            }
+
+            if (arg.StartsWith("--startlevel=", StringComparison.Ordinal) &&
+                int.TryParse(arg.AsSpan("--startlevel=".Length), out int level))
+            {
+                _startLevel = Math.Clamp(level, 1, 40);
+                continue;
+            }
+
+            if (arg.StartsWith("--xpmult=", StringComparison.Ordinal) &&
+                int.TryParse(arg.AsSpan("--xpmult=".Length), out int mult))
+            {
+                _xpMultiplier = Math.Clamp(mult, 1, 100);
+                continue;
+            }
+
             const string prefix = "--autoquit=";
             if (!arg.StartsWith(prefix, StringComparison.Ordinal)) continue;
             if (double.TryParse(arg.AsSpan(prefix.Length), out double seconds))
@@ -588,14 +851,31 @@ public partial class Playground : Node2D
         }
     }
 
+    private void UpdateHud()
+    {
+        _hud.UpdateValues(
+            _ship.Body.Hp,
+            _ship.Body.MaxHp,
+            _progress.Level,
+            _progress.Xp,
+            _progress.XpToNext,
+            _runTime,
+            _director.Kills,
+            _slots,
+            (float)_clock.Intensity01,
+            _director.Enemies.Count);
+    }
+
     private void PrintStats()
     {
         if (!OS.IsDebugBuild()) return;
 
-        GD.Print($"[M3 {_runtime,5:F1}s] enemies {_director.Enemies.Count}  rocks {_field.Asteroids.Count}  " +
-                 $"kills {_director.Kills}  spawn {_director.SpawnRate:F1}/s  intensity {_clock.Intensity01:F2}  " +
-                 $"hp {_ship.Body.Hp:F0}  deaths {_ship.Deaths}  bolts {_projectiles.ActiveBolts}  " +
-                 $"queue {_scheduler.Count}  lead {_scheduler.LastLeadMs:F0}ms  late {_scheduler.LastLateMs:F1}ms  " +
+        GD.Print($"[M5 {_runtime,5:F1}s] state {_state}  run {FormatTime(_runTime)}  " +
+                 $"lvl {_progress.Level} ({_progress.Xp}/{_progress.XpToNext})  " +
+                 $"enemies {_director.Enemies.Count}  rocks {_field.Asteroids.Count}  " +
+                 $"kills {_director.Kills}  orbs {_pickups.ActiveCount}/{_pickups.Collected}  " +
+                 $"hp {_ship.Body.Hp:F0}  slots {_slots.Count}  bolts {_projectiles.ActiveBolts}  " +
+                 $"queue {_scheduler.Count}  lead {_scheduler.LastLeadMs:F0}ms  " +
                  $"underruns {_player.UnderrunCount}  fps {Engine.GetFramesPerSecond()}");
     }
 
@@ -604,13 +884,26 @@ public partial class Playground : Node2D
         _overlay.SetTextVisible(GameSettings.ShowDebugOverlay);
         if (!GameSettings.ShowDebugOverlay) return;
 
-        var text = new StringBuilder(1100);
-        text.AppendLine("M3 · F3 overlay · C calibrate · V hitboxes · 1-3 loadout · RMB manual aim · R restart · Esc quit");
+        string state = _state switch
+        {
+            RunState.Running => "RUN",
+            RunState.LevelUp => "LEVEL UP",
+            RunState.Paused => "PAUSED",
+            RunState.Dead => "DEAD",
+            _ => "?",
+        };
+
+        var text = new StringBuilder(1200);
+        text.AppendLine("M5 · F3 overlay · C calibrate · V hitboxes · 1-3 loadout/card · RMB aim · R restart · Esc pause");
+        text.AppendLine($"State {state}  run {FormatTime(_runTime)}  level {_progress.Level} " +
+                        $"({_progress.Xp}/{_progress.XpToNext} xp)  magnet {_progress.MagnetRadius:F0}  " +
+                        $"hardpoints {_slots.Count}/{_progress.SlotsUnlocked}");
         text.AppendLine($"Track: {_player.Song?.ModuleTitle} [{_player.Song?.Format}]  " +
                         $"row {_player.CurrentRow}/63  row ≈ {_clock.RowSeconds * 1000.0:F0} ms  " +
                         $"intensity {_clock.Intensity01:F2}");
-        text.AppendLine($"Run {FormatTime(_runtime)}  enemies {_director.Enemies.Count}  rocks {_field.Asteroids.Count}  " +
-                        $"kills {_director.Kills}  spawn {_director.SpawnRate:F1}/s  notes {_noteRate}/s  triggers {_fireRate}/s");
+        text.AppendLine($"Run data: enemies {_director.Enemies.Count}  rocks {_field.Asteroids.Count}  " +
+                        $"kills {_director.Kills}  orbs {_pickups.ActiveCount} (collected {_pickups.Collected})  " +
+                        $"spawn {_director.SpawnRate:F1}/s");
         text.AppendLine($"Loadout {(_preset >= 0 ? (_preset + 1).ToString() : "custom")}: {LoadoutName}");
 
         for (int i = 0; i < _slots.Count; i++)
@@ -619,7 +912,7 @@ public partial class Playground : Node2D
             string extra = slot.Weapon is LaserWeapon laser
                 ? $"  {(laser.Beaming ? "ON" : "off")} hits {laser.LastHitCount}"
                 : $"  bank {slot.Weapon.Banked}";
-            text.AppendLine($"  [{i + 1}] {slot.Weapon.Def.Id,-16} ← " +
+            text.AppendLine($"  [{i + 1}] {slot.Weapon.Def.Id,-16} Mk{slot.Weapon.Tier} ← " +
                             $"{slot.InstrumentName} (#{slot.Instrument})  " +
                             $"fired {slot.Weapon.Fired}  dropped {slot.Weapon.Dropped}{extra}");
         }
@@ -627,12 +920,9 @@ public partial class Playground : Node2D
         text.AppendLine($"Ship: hp {_ship.Body.Hp:F0}/{_ship.Body.MaxHp:F0}  deaths {_ship.Deaths}  " +
                         $"recoil {_ship.RecoilVelocity.Length():F0}  speed {_ship.Body.TotalVelocity.Length():F0}  " +
                         $"hull {Mathf.RadToDeg(_ship.Body.Heading):F0}°  aim {Mathf.RadToDeg(_ship.AimDirection.Angle()):F0}°");
-        text.AppendLine($"World: bodies {_world.Bodies.Count}  impacts {_world.ImpactCount}  " +
-                        $"bolts {_projectiles.ActiveBolts}  missiles {_projectiles.ActiveMissiles}");
         text.AppendLine($"Scheduler: queue {_scheduler.Count}  lead {_scheduler.LastLeadMs:F0} ms  " +
-                        $"late {_scheduler.LastLateMs:F1} ms  latency {_probe.SmoothedSeconds * 1000.0:F0} ms");
-        text.AppendLine($"Audio: offset {GameSettings.SyncOffsetMs:+0;-0;0} ms  underruns {_player.UnderrunCount}  " +
-                        $"fps {Engine.GetFramesPerSecond()}");
+                        $"late {_scheduler.LastLateMs:F1} ms  latency {_probe.SmoothedSeconds * 1000.0:F0} ms  " +
+                        $"offset {GameSettings.SyncOffsetMs:+0;-0;0} ms  underruns {_player.UnderrunCount}");
 
         if (_calibrationMode)
         {
