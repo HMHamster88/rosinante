@@ -19,6 +19,10 @@ public partial class LoadoutScreen : Control
     private const int UnlockedSlots = 2;
     private const int TotalSlots = 4;
 
+    private static readonly Color SlotAColor = new("62fff0");
+    private static readonly Color SlotBColor = new("ffb86b");
+    private static readonly Color NeutralColor = new("c9d6e8");
+
     private sealed class SlotCard
     {
         public required int Index;
@@ -239,6 +243,8 @@ public partial class LoadoutScreen : Control
         };
 
         bool unlocked = index < UnlockedSlots;
+        Color accent = index == 1 ? SlotBColor : SlotAColor;
+
         var style = new StyleBoxFlat
         {
             BgColor = unlocked ? new Color("121a2a") : new Color("0b0f18"),
@@ -255,8 +261,8 @@ public partial class LoadoutScreen : Control
 
         var highlight = new StyleBoxFlat
         {
-            BgColor = new Color("16283a"),
-            BorderColor = new Color("62fff0"),
+            BgColor = accent.Darkened(0.78f),
+            BorderColor = accent,
             BorderWidthBottom = 2,
             BorderWidthTop = 2,
             BorderWidthLeft = 2,
@@ -497,6 +503,63 @@ public partial class LoadoutScreen : Control
         }
 
         RefreshRowTint();
+        RefreshInstrumentRows();
+    }
+
+    /// <summary>
+    /// Marks each sample with the slot(s) it feeds and tints it with that slot's
+    /// accent, so the instrument browser and the slot cards read as one map.
+    /// </summary>
+    private void RefreshInstrumentRows()
+    {
+        foreach (var (button, instrument) in _instrumentRows)
+        {
+            var info = FindInfo(instrument);
+            if (info is null) continue;
+
+            bool slotA = false;
+            bool slotB = false;
+
+            foreach (var card in _cards)
+            {
+                if (!card.Unlocked || card.Instrument != instrument) continue;
+                if (card.Index == 0) slotA = true;
+                else if (card.Index == 1) slotB = true;
+            }
+
+            Color color = NeutralColor;
+            string marker = "     ";
+
+            if (slotA && slotB)
+            {
+                color = SlotAColor.Lerp(SlotBColor, 0.5f);
+                marker = "[1+2]";
+            }
+            else if (slotA)
+            {
+                color = SlotAColor;
+                marker = "[1]  ";
+            }
+            else if (slotB)
+            {
+                color = SlotBColor;
+                marker = "[2]  ";
+            }
+
+            button.Text = $"{marker} {info.ShortDisplay}    ×{info.Plays}";
+
+            button.AddThemeColorOverride("font_color", color);
+            button.AddThemeColorOverride("font_hover_color", color.Lightened(0.25f));
+            button.AddThemeColorOverride("font_pressed_color", color);
+            button.AddThemeColorOverride("font_focus_color", color);
+        }
+    }
+
+    private InstrumentInfo? FindInfo(int engineIndex)
+    {
+        foreach (var instrument in _instruments)
+            if (instrument.Index == engineIndex) return instrument;
+        return null;
     }
 
     private void RebuildInstrumentPicker(SlotCard card)
@@ -519,6 +582,8 @@ public partial class LoadoutScreen : Control
             card.Instrument = 0;
             card.InstrumentName = "";
         }
+
+        RefreshInstrumentRows();
     }
 
     private void OnPreviewNote(NoteEvent note)
@@ -567,6 +632,7 @@ public partial class LoadoutScreen : Control
     {
         card.Instrument = engineIndex;
         card.InstrumentName = NameFor(engineIndex);
+        RefreshInstrumentRows();
         UpdateValidation();
     }
 
