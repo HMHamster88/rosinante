@@ -386,7 +386,7 @@ Lightweight AI: `Approach / Attack / Die`, no behaviour trees.
 
 ## 11. Camera, world & feel
 
-- Camera follows the ship with 0.12 s smoothing and a 40 px velocity lookahead; zoom 1.0; shake clamped to 6 px amplitude (recoil adds to the same budget).
+- Camera follows the ship: 0.12 s velocity lookahead capped at 70 px, 8/s exponential easing, instant snap beyond 1200 px (respawn/restart), zoom 1.0, shake clamped to 6 px. The starfield parallaxes per star and wraps around the camera focus, so motion reads everywhere in the arena.
 - **World:** 6000×6000 soft-bounded arena with a visible ion barrier; see §7.4. Alternative under discussion: toroidal wrap (§19).
 - **Starfield:** 3 parallax layers + 1 nebula sprite, drifting slowly; stars streak slightly when the ship is fast.
 - **Readability budget:** max 3 projectile colours at once (player = cyan, enemy = magenta, hazard = amber), 2 px outline on all damage-dealing objects, damage numbers off by default.
