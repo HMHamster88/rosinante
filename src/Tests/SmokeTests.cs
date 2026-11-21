@@ -57,6 +57,7 @@ public partial class SmokeTests : Node
         TestUpgradePool();
         TestLocalization();
         TestTrackTimelineCoverage();
+        TestInstrumentNaming();
 
         GD.Print($"Smoke: {_passed} passed, {_failed} failed");
         GetTree().Quit(_failed == 0 ? 0 : 1);
@@ -629,10 +630,16 @@ public partial class SmokeTests : Node
         var tracks = TrackLibrary.Discover();
         Check("track library discovers modules", tracks.Count >= 1);
 
-        bool found = false;
+        bool hasCronolog = false;
+        bool hasGodown = false;
         foreach (var track in tracks)
-            if (track.Path.EndsWith("rosinante_test.mod", StringComparison.OrdinalIgnoreCase)) found = true;
-        Check("library lists the test module", found);
+        {
+            if (track.Path.EndsWith("CRONOLOG.S3M", StringComparison.OrdinalIgnoreCase)) hasCronolog = true;
+            if (track.Path.EndsWith("Godown.xm", StringComparison.OrdinalIgnoreCase)) hasGodown = true;
+        }
+        Check("library lists CRONOLOG.S3M", hasCronolog);
+        Check("library lists Godown.xm", hasGodown);
+        Check("library has the ten curated tracks", tracks.Count >= 10);
 
         int withInstruments = 0;
         foreach (var track in tracks)
@@ -709,6 +716,17 @@ public partial class SmokeTests : Node
 
         RunConfig.ClearLoadout();
         Check("run config clears the loadout", !RunConfig.HasCustomLoadout);
+    }
+
+    private void TestInstrumentNaming()
+    {
+        Check("credit text is rejected", InstrumentNaming.IsCreditName("(dreyfuss records, france)"));
+        Check("credit byline is rejected", InstrumentNaming.IsCreditName("by godbrain/northstar"));
+        Check("zip-city text is rejected", InstrumentNaming.IsCreditName("17491 Greifswald"));
+        Check("two-word text is rejected", InstrumentNaming.IsCreditName("mahoney and kaktus"));
+        Check("musical two-word name is kept", !InstrumentNaming.IsCreditName("bass drum"));
+        Check("blank names are usable", !InstrumentNaming.IsCreditName(""));
+        Check("sample.xxx names are usable", !InstrumentNaming.IsCreditName("bdrum.015"));
     }
 
     private void TestTrackTimelineCoverage()

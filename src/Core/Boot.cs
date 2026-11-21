@@ -10,7 +10,7 @@ namespace Rosinante.Core;
 /// </summary>
 public partial class Boot : Node
 {
-    private const string TestSongPath = "res://assets/music/rosinante_test.mod";
+    private const string TestSongPath = "res://tests/music/rosinante_test.mod";
 
     private SharpModPlayer _player = null!;
     private SharpModSong? _song;

@@ -1,0 +1,15 @@
+[remap]
+
+importer="sharpmod.song"
+importer_version=3
+type="Resource"
+uid="uid://if71bjjty4t8"
+path="res://.godot/imported/rosinante_test.mod-73be80488536f5706c57679507bccc8f.res"
+
+[deps]
+
+source_file="res://tests/music/rosinante_test.mod"
+dest_files=["res://.godot/imported/rosinante_test.mod-73be80488536f5706c57679507bccc8f.res"]
+
+[params]
+

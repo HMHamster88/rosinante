@@ -2,7 +2,7 @@
 
 2D top-down space survivors-like where **tracker music is the trigger system**: every weapon fires when the instrument assigned to it plays.
 
-Status: draft v9 · M0–M6 **done** · 111 headless checks · EN/RU localization and main menu shipped
+Status: draft v10 · M0–M6 **done** · ten-track loadout library · 168 headless checks
 
 ---
 
@@ -585,6 +585,8 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 
 **Known M6 shortcuts:** UI scale (0.8–1.5) is deferred to polish — the layout is fixed 1280×720; settings are reachable from the main menu only (not from pause); gamepad focus works through Godot's default focus neighbours but has not been tested on a physical pad; debug overlay text stays English.
 
+**Music library (curated):** `assets/music` now holds exactly ten tracks — `CRONOLOG.S3M`, `Godown.xm` and eight project tracks (`2nd_pm.s3m`, `aryx.s3m`, `DEADLOCK.XM`, `elw-sick.xm`, `ELYSIUM.MOD`, `external.xm`, `space_debris.mod`, `stardstm.mod`). The generated `rosinante_test.mod` moved to `tests/music` and is no longer listed in the loadout. Auto-suggest gained a coverage fallback: if the name/play-count pair covers less than 60 % of the track, it searches candidate pairs and picks the best coverage. Direct runs (no loadout screen) fall back to the two busiest non-credit samples, since the old `hat`/`bass` presets do not exist in real modules. Credit/speech sample names are detected by a shared `InstrumentNaming` helper (markers, bylines, multi-word text, digit-only names).
+
 **Performance findings (post-M6):** the reported late-run FPS drop was rendering, not simulation. Measured at +120 enemies / +60 rocks / +256 orbs / ~100 bolts: `sim 0.3 ms`, `draw 1.1–1.5 ms`, 194 draw calls, 8.6k primitives, 337–435 fps uncapped. Before the fix the same scene was 23 fps with 2229 draw calls and 108k primitives; physics never exceeded 5.5 ms. Fixes: multiline batching for bolts/orbs/stars, camera-bounds culling (the spawn ring is outside the viewport), no per-frame array allocations, skipped arena arcs when far away, cheaper antialiasing. Migrating to Godot physics was evaluated and rejected: 0.3 ms of sim time cannot be the bottleneck, and it would trade away the capsule/kinematic control model. The F1 overlay now reports `sim / draw / proc / draws / prims / objs`.
 
 **Pattern timeline (Tier 3):** the vendored engine gained a read-only `TryReadCell` view over packed pattern cells, and `SharpModTimeline` scans orders/patterns once at import (`SharpModSongImporter` format v3) or first load, storing `TimelineBuckets`/`TimelineRowSeconds`, `FirstPlaySeconds`, `MaxGapSeconds` and a 64-slice density array (`InstrumentBuckets`) on `SharpModSong`. The loadout uses it for first-play clocks, a density/coverage ribbon, late-start and coverage warnings, and for auto-suggest's "prefer instruments that start within 8 s" rule. Row timing is the module length divided by total rows, and pattern jumps/breaks are not simulated (same limitation as the addon's play counts), so times are linear-order estimates — accurate to a few percent on the shipped modules.
@@ -607,7 +609,7 @@ Total ≈ **18–19 dev days** for the slice, plus art/music sourcing in paralle
 | SharpMod allocations (~6 MB/s) + our per-shot allocs | Hitches in dense runs | Pool everything, `struct` note events, no LINQ in hot paths, debug overlay counters |
 | Instrument names are meaningless (`smpl_03`) | Players can't build loadouts | Mandatory audition (seek-to-row + 2 s preview) in M4; channel + play count; auto-suggest |
 | Addon limits (no Web, mono-only, embedded modules) | Platform ceiling | Desktop-only for slice; `INoteSource` abstraction leaves a Wasm path open |
-| Track licensing | Can't ship | Generated test track is CC0; the five demo modules are development-only until rights are confirmed per track; license or replace before M7 |
+| Track licensing | Can't ship | Generated test fixture is CC0; the ten development tracks need rights confirmed per track; license or replace before M7 |
 | Export templates / version drift | M7 export fails late | Pin 4.7.2 mono to match addon SDK; install templates before M7; CI on same version |
 
 ---

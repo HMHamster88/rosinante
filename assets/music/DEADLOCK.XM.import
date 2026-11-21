@@ -1,0 +1,15 @@
+[remap]
+
+importer="sharpmod.song"
+importer_version=3
+type="Resource"
+uid="uid://x0kcbj83tdu5"
+path="res://.godot/imported/DEADLOCK.XM-1aa6f977eb77525ba1b746a542334875.res"
+
+[deps]
+
+source_file="res://assets/music/DEADLOCK.XM"
+dest_files=["res://.godot/imported/DEADLOCK.XM-1aa6f977eb77525ba1b746a542334875.res"]
+
+[params]
+

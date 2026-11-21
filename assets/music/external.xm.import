@@ -1,0 +1,15 @@
+[remap]
+
+importer="sharpmod.song"
+importer_version=3
+type="Resource"
+uid="uid://cucur2xvjxx72"
+path="res://.godot/imported/external.xm-75db3a8776a4cc3e6e6bfd10b8dbc5aa.res"
+
+[deps]
+
+source_file="res://assets/music/external.xm"
+dest_files=["res://.godot/imported/external.xm-75db3a8776a4cc3e6e6bfd10b8dbc5aa.res"]
+
+[params]
+

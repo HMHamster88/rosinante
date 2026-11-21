@@ -24,7 +24,7 @@ jobs:
       - name: Test module is reproducible
         shell: pwsh
         run: |
-          if (git diff --exit-code -- assets/music/rosinante_test.mod) {
+          if (git diff --exit-code -- tests/music/rosinante_test.mod) {
             Write-Host "test module matches the generator"
           } else {
             throw "tools/make_test_mod.ps1 output differs from the committed module"

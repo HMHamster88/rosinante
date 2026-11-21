@@ -1,0 +1,15 @@
+[remap]
+
+importer="sharpmod.song"
+importer_version=3
+type="Resource"
+uid="uid://bugccg63yx3pg"
+path="res://.godot/imported/stardstm.mod-80fa727a4af12cdaea0458701f09b28e.res"
+
+[deps]
+
+source_file="res://assets/music/stardstm.mod"
+dest_files=["res://.godot/imported/stardstm.mod-80fa727a4af12cdaea0458701f09b28e.res"]
+
+[params]
+

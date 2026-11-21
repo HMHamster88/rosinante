@@ -16,7 +16,7 @@ public sealed class LoadoutSlotConfig
 /// </summary>
 public static class RunConfig
 {
-    public const string DefaultTrack = "res://assets/music/rosinante_test.mod";
+    public const string DefaultTrack = "res://assets/music/CRONOLOG.S3M";
 
     private static readonly List<LoadoutSlotConfig> Slots = new();
 

@@ -23,7 +23,7 @@ $ErrorActionPreference = "Stop"
 
 if ([string]::IsNullOrEmpty($OutPath)) {
     # $PSScriptRoot is not populated in a param default under Windows PowerShell 5.1.
-    $OutPath = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "..\assets\music\rosinante_test.mod"
+    $OutPath = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "..\tests\music\rosinante_test.mod"
 }
 
 function ConvertTo-SampleByte([int]$value) {

@@ -201,7 +201,10 @@ public partial class Playground : Node2D
         };
 
         RefreshInstruments();
-        if (!ApplyCustomLoadout()) ApplyPreset(0);
+        if (!ApplyCustomLoadout())
+        {
+            if (!ApplyPreset(0)) ApplyFallbackLoadout();
+        }
         _progress.SyncSlots(_slots.Count);
         _player.PlaySong();
         _probe.Reset();
@@ -769,9 +772,9 @@ public partial class Playground : Node2D
         return 0;
     }
 
-    private void ApplyPreset(int index)
+    private bool ApplyPreset(int index)
     {
-        if (_instruments.Count == 0) return;
+        if (_instruments.Count == 0) return false;
 
         int presetIndex = Math.Clamp(index, 0, Presets.Length - 1);
         var preset = Presets[presetIndex];
@@ -793,7 +796,7 @@ public partial class Playground : Node2D
         if (built.Count == 0)
         {
             GD.PushWarning($"M5: preset '{preset.Name}' cannot bind on this track; keeping the current loadout.");
-            return;
+            return false;
         }
 
         _slots.Clear();
@@ -803,6 +806,52 @@ public partial class Playground : Node2D
         _filter.Reset();
         GD.Print($"M5: preset {_preset + 1} '{preset.Name}' — " +
                  string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
+        return true;
+    }
+
+    /// <summary>
+    /// Direct runs (no loadout screen) on tracks without "hat"/"bass": bind the
+    /// two busiest samples so the ship is never unarmed.
+    /// </summary>
+    private bool ApplyFallbackLoadout()
+    {
+        if (_instruments.Count == 0) return false;
+
+        var ranked = new List<InstrumentInfo>(_instruments);
+        ranked.Sort(static (a, b) => b.Plays.CompareTo(a.Plays));
+
+        var usable = new List<InstrumentInfo>();
+        foreach (var instrument in ranked)
+        {
+            if (InstrumentNaming.IsCreditName(instrument.Name)) continue;
+            usable.Add(instrument);
+        }
+        if (usable.Count == 0) usable = ranked;
+
+        _slots.Clear();
+        _slots.Add(new WeaponSlot
+        {
+            Weapon = WeaponLibrary.Create(WeaponKind.MachineGun),
+            Instrument = usable[0].Index,
+            InstrumentName = usable[0].Display,
+        });
+
+        if (usable.Count > 1)
+        {
+            _slots.Add(new WeaponSlot
+            {
+                Weapon = WeaponLibrary.Create(WeaponKind.Torpedo),
+                Instrument = usable[1].Index,
+                InstrumentName = usable[1].Display,
+            });
+        }
+
+        _preset = -1;
+        _progress.SyncSlots(_slots.Count);
+        _filter.Reset();
+        GD.Print("M5: fallback loadout — " +
+                 string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
+        return true;
     }
 
     private bool ApplyCustomLoadout()

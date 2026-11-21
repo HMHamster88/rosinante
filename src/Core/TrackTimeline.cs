@@ -39,6 +39,38 @@ public static class TrackTimeline
         return (float)covered / buckets;
     }
 
+    /// <summary>Coverage for exactly two bound instruments (no list allocation).</summary>
+    public static float Coverage(SharpModSong song, int first, int second)
+    {
+        int buckets = song.TimelineBuckets;
+        if (buckets <= 0 || song.InstrumentBuckets.Length == 0) return 1f;
+
+        int covered = 0;
+
+        for (int bucket = 0; bucket < buckets; bucket++)
+        {
+            bool any = false;
+
+            if (first > 0 && first < song.FirstPlaySeconds.Length)
+            {
+                int offset = first * buckets + bucket;
+                if (offset >= 0 && offset < song.InstrumentBuckets.Length &&
+                    song.InstrumentBuckets[offset] > 0) any = true;
+            }
+
+            if (!any && second > 0 && second < song.FirstPlaySeconds.Length)
+            {
+                int offset = second * buckets + bucket;
+                if (offset >= 0 && offset < song.InstrumentBuckets.Length &&
+                    song.InstrumentBuckets[offset] > 0) any = true;
+            }
+
+            if (any) covered++;
+        }
+
+        return (float)covered / buckets;
+    }
+
     /// <summary>Notes across all instruments in one time slice (ribbon density).</summary>
     public static int Density(SharpModSong song, int bucket)
     {

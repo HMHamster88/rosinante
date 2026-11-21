@@ -767,6 +767,51 @@ public partial class LoadoutScreen : Control
         if (torpedo <= 0 || torpedo == machineGun) torpedo = FirstBlank(ranked, machineGun);
         if (torpedo <= 0) torpedo = NextDistinct(ranked, machineGun);
 
+        var song = CurrentSong();
+        if (song is not null)
+        {
+            float picked = TrackTimeline.Coverage(song, machineGun, torpedo);
+
+            // A pair can be "early" and still cover a tiny slice (short jingles,
+            // busy intros). Search the plausible candidates for better coverage.
+            if (picked < 0.6f)
+            {
+                var candidates = new List<InstrumentInfo>();
+                foreach (var instrument in ranked)
+                {
+                    if (instrument.Plays < threshold) continue;
+                    if (instrument.FirstSeconds < 0f || instrument.FirstSeconds > 8f) continue;
+                    candidates.Add(instrument);
+                }
+                if (candidates.Count < 2) candidates = ranked;
+
+                int limit = Math.Min(candidates.Count, 24);
+                int bestA = machineGun;
+                int bestB = torpedo;
+                float best = picked;
+
+                for (int a = 0; a < limit; a++)
+                {
+                    for (int b = a + 1; b < limit; b++)
+                    {
+                        float coverage = TrackTimeline.Coverage(song, candidates[a].Index, candidates[b].Index);
+                        if (coverage <= best) continue;
+
+                        best = coverage;
+                        bestA = candidates[a].Index;
+                        bestB = candidates[b].Index;
+                    }
+                }
+
+                if (best > picked)
+                {
+                    machineGun = bestA;
+                    torpedo = bestB;
+                    GD.Print($"Loadout auto-suggest: coverage fallback {best * 100f:F0}%");
+                }
+            }
+        }
+
         foreach (var card in _cards)
         {
             if (!card.Unlocked) continue;
@@ -826,23 +871,7 @@ public partial class LoadoutScreen : Control
     }
 
     /// <summary>Tracker sample names are frequently credits or blank.</summary>
-    private static bool IsCreditName(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return false; // unlabelled sample, still usable
-
-        string lower = name.Trim().ToLowerInvariant();
-        string[] markers =
-        {
-            "composed", "records", "musicdisk", "http", "www.", "copyright",
-            "(c)", "present", "greets", "greetings", "sample by", "distributed",
-        };
-
-        foreach (string marker in markers)
-            if (lower.Contains(marker, StringComparison.Ordinal)) return true;
-
-        return lower.StartsWith("by ", StringComparison.Ordinal) ||
-               lower.StartsWith("by_", StringComparison.Ordinal);
-    }
+    private static bool IsCreditName(string name) => InstrumentNaming.IsCreditName(name);
 
     private void UpdateValidation()
     {

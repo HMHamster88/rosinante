@@ -26,7 +26,7 @@ dotnet build
 & "C:\Program Files\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64.exe" --path .
 ```
 
-M0 scene (`scenes/Boot.tscn`, optional) plays `assets/music/rosinante_test.mod` and prints
+M0 scene (`scenes/Boot.tscn`, optional) plays `tests/music/rosinante_test.mod` and prints
 the instrument list, whole-track play counts and the first note events.
 
 ## M1 playground
@@ -51,9 +51,11 @@ so the browser and the hardpoints read as one map.
 
 ## Music
 
-Six modules ship for development: the generated test track plus five modules
-from the [SharpMod.Godot demo set](https://github.com/HMHamster88/SharpMod.Godot/tree/main/demo/mods).
-Provenance and licensing notes are in [THIRD_PARTY.md](THIRD_PARTY.md).
+The loadout library (`assets/music`) ships ten modules: `CRONOLOG.S3M`, `Godown.xm`
+and eight project tracks (`2nd_pm.s3m`, `aryx.s3m`, `DEADLOCK.XM`, `elw-sick.xm`,
+`ELYSIUM.MOD`, `external.xm`, `space_debris.mod`, `stardstm.mod`). The generated
+Rosinante Test fixture lives in `tests/music` and is used by the pipeline tests,
+not the loadout. Provenance and licensing: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 **In the run**
 
@@ -173,7 +175,8 @@ src/               game code (C#)
   Fx/ UI/ Tests/
 scenes/            MainMenu, Loadout, Playground, tests
 localization/      strings.json (en/ru)
-assets/music/      tracker modules
+assets/music/      tracker modules (loadout library)
+tests/music/       generated test fixture (not in the library)
 tools/             build/dev scripts
 ```
 

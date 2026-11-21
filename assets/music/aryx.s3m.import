@@ -1,0 +1,15 @@
+[remap]
+
+importer="sharpmod.song"
+importer_version=3
+type="Resource"
+uid="uid://uy53rjctxuvy"
+path="res://.godot/imported/aryx.s3m-a3861cf1ea7bc9b699cc4db757b20182.res"
+
+[deps]
+
+source_file="res://assets/music/aryx.s3m"
+dest_files=["res://.godot/imported/aryx.s3m-a3861cf1ea7bc9b699cc4db757b20182.res"]
+
+[params]
+
