@@ -62,6 +62,7 @@ public sealed class Player
     private double _framesUntilTick;
     private double _nextTickSamples;
     private long _renderedFrames;
+    private double _positionOffsetSeconds;
     private uint _randomState = 0x9E3779B9;
 
     /// <summary>
@@ -104,7 +105,7 @@ public sealed class Player
     public int CurrentRow => _row;
     public int CurrentSpeed => _speed;
     public int CurrentTempo => _tempo;
-    public double PositionSeconds => _renderedFrames / (double)_sampleRate;
+    public double PositionSeconds => _positionOffsetSeconds + _renderedFrames / (double)_sampleRate;
 
     public void SetRepeat(bool repeat) => _repeat = repeat;
 
@@ -149,6 +150,17 @@ public sealed class Player
             ? _module.Patterns[pattern].RowCount
             : RowsPerPattern;
         ResetTo(targetOrder, Math.Clamp(row, 0, Math.Max(0, rows - 1)));
+    }
+
+    /// <summary>
+    /// Row-level seek with an explicit display position. The row is the seek
+    /// granularity; <paramref name="startSeconds"/> places the playhead at the
+    /// requested time within that row's start for transport display.
+    /// </summary>
+    public void SeekToOrderRow(int order, int row, double startSeconds)
+    {
+        SeekToOrderRow(order, row);
+        _positionOffsetSeconds = Math.Clamp(startSeconds, 0, DurationSeconds);
     }
 
     public int Read(Span<float> destination)
@@ -2148,6 +2160,7 @@ public sealed class Player
         _loopJumpRow = -1;
         _framesUntilTick = 0;
         _renderedFrames = 0;
+        _positionOffsetSeconds = 0;
         _globalVolume = _module.InitialGlobalVolume;
         _randomState = 0x9E3779B9;
         Array.Fill(_loopStart, -1);

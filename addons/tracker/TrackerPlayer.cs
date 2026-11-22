@@ -264,12 +264,21 @@ public partial class TrackerPlayer : AudioStreamPlayer
         _engine?.SetRepeat(loop);
     }
 
-    public void SeekToOrderRow(int order, int row)
+    public void SeekToOrderRow(int order, int row) =>
+        SeekToOrderRowCore(order, row, null);
+
+    public void SeekToOrderRow(int order, int row, double displaySeconds) =>
+        SeekToOrderRowCore(order, row, displaySeconds);
+
+    private void SeekToOrderRowCore(int order, int row, double? displaySeconds)
     {
         if (_engine == null) return;
 
         _suppressRowEvents = true;
-        _engine.SeekToOrderRow(order, row);
+        if (displaySeconds.HasValue)
+            _engine.SeekToOrderRow(order, row, displaySeconds.Value);
+        else
+            _engine.SeekToOrderRow(order, row);
         _suppressRowEvents = false;
         ResetRowState();
         _pendingRowEvent = true;
@@ -285,12 +294,43 @@ public partial class TrackerPlayer : AudioStreamPlayer
         }
     }
 
-    /// <summary>Seeks by fraction of the song's reported length (approximate).</summary>
+    /// <summary>Seeks to the row containing the requested time (binary search).</summary>
     public void SeekToSeconds(double seconds)
     {
         if (_engine == null || _engine.DurationSeconds <= 0) return;
-        double fraction = Math.Clamp(seconds / _engine.DurationSeconds, 0.0, 1.0);
-        SeekToOrderRow((int)(fraction * _engine.OrderCount), 0);
+
+        double target = Math.Clamp(seconds, 0.0, _engine.DurationSeconds);
+        TrackerSong? song = Song;
+        float[] starts = song?.RowStartSeconds ?? [];
+        int[] orders = song?.RowOrder ?? [];
+        int[] rows = song?.RowRow ?? [];
+
+        if (starts.Length == 0 || orders.Length != starts.Length || rows.Length != starts.Length)
+        {
+            // Older resources: fall back to the proportional order jump.
+            double fraction = Math.Clamp(target / _engine.DurationSeconds, 0.0, 1.0);
+            SeekToOrderRow((int)(fraction * _engine.OrderCount), 0);
+            return;
+        }
+
+        int low = 0;
+        int high = starts.Length - 1;
+        int found = 0;
+        while (low <= high)
+        {
+            int middle = (low + high) / 2;
+            if (starts[middle] <= target)
+            {
+                found = middle;
+                low = middle + 1;
+            }
+            else
+            {
+                high = middle - 1;
+            }
+        }
+
+        SeekToOrderRow(orders[found], rows[found], target);
     }
 
     /// <summary>Mutes/unmutes one engine channel without stopping playback.</summary>

@@ -25,7 +25,7 @@ public partial class TrackerSongImporter : EditorImportPlugin
     public override string _GetResourceType() => nameof(Resource);
     public override float _GetPriority() => 1.0f;
     public override int _GetImportOrder() => 0;
-    public override int _GetFormatVersion() => 8;
+    public override int _GetFormatVersion() => 9;
 
     // Parsing a module touches no mutable static state, so imports could run on
     // a worker thread; Rosinante keeps them on the main thread because

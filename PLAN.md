@@ -52,21 +52,21 @@ It is **desktop-only** (no Web export) and **mono-build-only**, like the rest of
 ## 3. Core loop & flow
 
 ```
-Boot → MainMenu ─┬─ Play → LoadoutScreen → Run → Results → MainMenu
+Boot → MainMenu ─┬─ Play → LoadoutScreen → Run ⇄ Loadout overlay → Results → MainMenu
                  ├─ Settings (language, audio, sync offset, bindings)
                  └─ Quit
 ```
 
 **LoadoutScreen (the heart of the game)**
-1. Pick a module from the library (`TrackerSong` resources shipped in `assets/music/`).
-2. Preview it: transport, with an *intensity ribbon* and a click-to-audition instrument list.
-3. For each unlocked slot (2/3/4): pick a weapon, then bind an **instrument** from that track.
+1. Search and pick a module from the library (`TrackerSong` resources in `assets/music/`).
+2. Preview it: transport (play/pause, stop, restart, loop, seek), then one full-track ribbon per instrument with a live playhead; click a ribbon to seek.
+3. For each unlocked slot (2/3/4): pick a weapon, then bind an **instrument** by dragging its row onto the card (or via the 1–4 badge / number key). Weapon description and stats show under the slot strip.
 4. Validation: a slot with no instrument never fires → warn, allow anyway.
 5. "Auto-suggest" fills empty slots from instrument-name heuristics (`hat`→MG, `bass`/`kick`→torpedo, `lead`/`pad`→laser) so a new player can hit Play in one click.
 6. Launch.
-7. Reopen the loadout during a run (`L` or the pause menu) as an overlay; only owned slots/bindings change and the run state is preserved.
+7. Reopen the loadout during a run (`L` or the pause menu) as an overlay; the track is locked, only owned slots/bindings change, and `APPLY` preserves the run state.
 
-The planned UI pass (taxonomy search, transport, per-instrument ribbons, slot badges and weapon descriptions) is scoped in [`LOADOUT_PLAN.md`](LOADOUT_PLAN.md).
+The UI pass is implemented: searchable transport, 1024-bucket coarse/fine ribbons, drag-and-drop slot badges, weapon detail, and the in-run overlay are recorded in [`LOADOUT_PLAN.md`](LOADOUT_PLAN.md).
 
 **Run**
 - Move, dodge, collect XP, level up (pause + pick 1 of 3), survive.

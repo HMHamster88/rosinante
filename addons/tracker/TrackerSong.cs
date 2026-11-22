@@ -40,6 +40,15 @@ public partial class TrackerSong : Resource
     [Export] public float[] MaxGapSeconds { get; set; } = [];
     [Export] public int[] InstrumentBuckets { get; set; } = [];
 
+    // ---- Exact seek map (full first pass) -----------------------------------
+    // RowStartSeconds is sorted; RowOrder/RowRow give the seek target. Pair it
+    // with OrderStartSeconds/OrderPatterns for order separators on ribbons.
+    [Export] public float[] RowStartSeconds { get; set; } = [];
+    [Export] public int[] RowOrder { get; set; } = [];
+    [Export] public int[] RowRow { get; set; } = [];
+    [Export] public float[] OrderStartSeconds { get; set; } = [];
+    [Export] public int[] OrderPatterns { get; set; } = [];
+
     /// <summary>
     /// Parses a module and fills the metadata fields. Returns <c>null</c> when
     /// the data is not a supported / valid module.

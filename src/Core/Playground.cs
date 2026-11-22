@@ -56,6 +56,7 @@ public partial class Playground : Node2D
     private readonly WeaponContext _ctx = new();
 
     private TrackerPlayer _player = null!;
+    private TrackerSong _song = null!;
     private TrackerNoteSource _source = null!;
     private LatencyProbe _probe = null!;
     private CollisionWorld _world = null!;
@@ -70,6 +71,9 @@ public partial class Playground : Node2D
     private CalibrationOverlay _calibration = null!;
     private Hud _hud = null!;
     private ModalOverlay _modal = null!;
+    private CanvasLayer _loadoutLayer = null!;
+    private LoadoutScreen? _loadoutOverlay;
+    private bool _loadoutFromPause;
     private Action<NoteEvent> _drainAction = null!;
 
     private RunProgress _progress = new();
@@ -92,6 +96,15 @@ public partial class Playground : Node2D
     private double _autoQuitSeconds = -1.0;
     private bool _autoPick;
     private double _autoPickTimer;
+    private bool _smokeLoadout;
+    private bool _smokeLoadoutOpened;
+    private double _smokeLoadoutTimer;
+    private int _smokeLevel;
+    private double _smokeRunTime;
+    private double _smokePosition;
+    private int _smokeEnemies;
+    private WeaponKind _smokeWeapon;
+    private int _smokeInstrument;
     private int _startLevel = 1;
     private int _xpMultiplier = 1;
     private int _stress;
@@ -133,6 +146,7 @@ public partial class Playground : Node2D
             GetTree().Quit(1);
             return;
         }
+        _song = song;
 
         _player = new TrackerPlayer
         {
@@ -177,6 +191,9 @@ public partial class Playground : Node2D
 
         _modal = new ModalOverlay { Name = "Modal" };
         AddChild(_modal);
+
+        _loadoutLayer = new CanvasLayer { Name = "LoadoutOverlay", Layer = 20, Visible = false };
+        AddChild(_loadoutLayer);
 
         _ctx.World = _world;
         _ctx.Projectiles = _projectiles;
@@ -335,11 +352,64 @@ public partial class Playground : Node2D
             PrintStats();
             GetTree().Quit();
         }
+
+        if (_smokeLoadout)
+            TickSmokeLoadout(delta);
+    }
+
+    private void TickSmokeLoadout(double delta)
+    {
+        if (!_smokeLoadoutOpened)
+        {
+            _smokeLevel = _progress.Level;
+            _smokeRunTime = _runTime;
+            _smokePosition = _player.PlaybackSeconds;
+            _smokeEnemies = _director.Enemies.Count;
+            if (_slots.Count > 0)
+            {
+                _smokeWeapon = _slots[0].Weapon.Def.Kind;
+                _smokeInstrument = _slots[0].Instrument;
+            }
+            OpenLoadoutOverlay(fromPause: false);
+            _smokeLoadoutOpened = true;
+            return;
+        }
+
+        _smokeLoadoutTimer += delta;
+        if (_smokeLoadoutTimer >= 0.2 && _loadoutOverlay is not null)
+        {
+            _loadoutOverlay.SmokeApplyVariant();
+            return;
+        }
+
+        if (_smokeLoadoutTimer < 0.5) return;
+
+        bool bindingApplied = _slots.Count == 0
+            || (_slots[0].Weapon.Def.Kind != _smokeWeapon
+                || _slots[0].Instrument != _smokeInstrument);
+        bool configApplied = RunConfig.HasCustomLoadout
+            && RunConfig.Loadout.Count == _slots.Count
+            && !string.IsNullOrEmpty(RunConfig.TrackPath);
+        bool preserved = _smokeLevel == _progress.Level
+            && Math.Abs(_smokeRunTime - _runTime) < 1.0
+            && Math.Abs(_smokePosition - _player.PlaybackSeconds) < 0.6
+            && _state == RunState.Running
+            && _loadoutOverlay is null
+            && bindingApplied
+            && configApplied;
+        GD.Print($"Loadout in-run smoke: level {_progress.Level}/{_smokeLevel}, " +
+                 $"run {_runTime:F2}/{_smokeRunTime:F2}, music {_player.PlaybackSeconds:F2}/{_smokePosition:F2}, " +
+                 $"enemies {_director.Enemies.Count}/{_smokeEnemies}, state {_state}, " +
+                 $"slot0 {_slots[0].Weapon.Def.Kind}<-{_slots[0].InstrumentName} " +
+                 $"was {_smokeWeapon}<-{_smokeInstrument}, config={configApplied}, preserved={preserved}");
+        _smokeLoadout = false;
+        GetTree().Quit(preserved ? 0 : 1);
     }
 
     public override void _UnhandledInput(InputEvent @event)
     {
         if (!_ready) return;
+        if (_loadoutOverlay is not null) return;
         if (@event is not InputEventKey key || !key.Pressed || key.Echo) return;
 
         switch (key.Keycode)
@@ -348,6 +418,10 @@ public partial class Playground : Node2D
                 if (_state == RunState.Running) PauseGame();
                 else if (_state == RunState.Paused) ResumeGame();
                 else return;
+                break;
+            case Key.L:
+                if (_state == RunState.Running) OpenLoadoutOverlay(fromPause: false);
+                else if (_state == RunState.Paused) OpenLoadoutOverlay(fromPause: true);
                 break;
             case Key.R:
                 GetTree().ReloadCurrentScene();
@@ -665,11 +739,16 @@ public partial class Playground : Node2D
         _state = RunState.Paused;
         _player.PauseSong();
         UpdateHud();
+        ShowPauseModal();
+    }
+
+    private void ShowPauseModal()
+    {
         _modal.ShowModal(Loc.T("pause.title"),
             Loc.T("pause.subtitle", FormatTime(_runTime), _progress.Level),
             (Loc.T("pause.resume"), ResumeGame),
             (Loc.T("pause.restart"), () => GetTree().ReloadCurrentScene()),
-            (Loc.T("pause.loadout"), () => GetTree().ChangeSceneToFile("res://scenes/Loadout.tscn")),
+            (Loc.T("pause.loadout"), () => OpenLoadoutOverlay(fromPause: true)),
             (Loc.T("pause.quit"), () => GetTree().Quit()));
     }
 
@@ -701,6 +780,115 @@ public partial class Playground : Node2D
     }
 
     // ---------------------------------------------------------------- loadout
+
+    private void OpenLoadoutOverlay(bool fromPause)
+    {
+        if (_loadoutOverlay is not null || _song is null) return;
+
+        _loadoutFromPause = fromPause;
+        if (_state == RunState.Running)
+        {
+            _state = RunState.Paused;
+            _player.PauseSong();
+            UpdateHud();
+        }
+
+        _modal.HideModal();
+
+        var packed = GD.Load<PackedScene>("res://scenes/Loadout.tscn");
+        if (packed is null)
+        {
+            GD.PushError("M8: missing res://scenes/Loadout.tscn");
+            return;
+        }
+
+        var panel = packed.Instantiate<LoadoutScreen>();
+        panel.InRun = true;
+        panel.InRunSong = _song;
+        panel.InRunPlayer = _player;
+        panel.InRunSlots = BuildSlotConfigs();
+        panel.Applied += ApplyInRunLoadout;
+        panel.Closed += CloseLoadoutOverlay;
+
+        _loadoutLayer.AddChild(panel);
+        _loadoutLayer.Visible = true;
+        _loadoutOverlay = panel;
+        GD.Print($"M8: in-run loadout opened ({_slots.Count} owned slots, {_player.PlaybackSeconds:F1}s)");
+    }
+
+    private List<LoadoutSlotConfig> BuildSlotConfigs()
+    {
+        var configs = new List<LoadoutSlotConfig>(_slots.Count);
+        foreach (WeaponSlot slot in _slots)
+        {
+            configs.Add(new LoadoutSlotConfig
+            {
+                Weapon = slot.Weapon.Def.Kind,
+                InstrumentIndex = slot.Instrument,
+                InstrumentName = slot.InstrumentName,
+            });
+        }
+        return configs;
+    }
+
+    private void ApplyInRunLoadout(IReadOnlyList<LoadoutSlotConfig> configs)
+    {
+        if (configs.Count != _slots.Count)
+        {
+            GD.PushWarning($"M8: in-run loadout changed slot count {_slots.Count} -> {configs.Count}; ignored.");
+            CloseLoadoutOverlay();
+            return;
+        }
+
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            WeaponSlot old = _slots[i];
+            LoadoutSlotConfig config = configs[i];
+            WeaponRuntime runtime = old.Weapon.Def.Kind == config.Weapon
+                ? old.Weapon
+                : WeaponLibrary.Create(config.Weapon);
+
+            _slots[i] = new WeaponSlot
+            {
+                Weapon = runtime,
+                Instrument = config.InstrumentIndex,
+                InstrumentName = config.InstrumentName,
+            };
+        }
+
+        RunConfig.SetLoadout(RunConfig.TrackPath, configs);
+        _scheduler.Flush();
+        _hud.UpdateWeapons(_slots, 0.0);
+        UpdateHud();
+        GD.Print("M8: in-run loadout applied: " +
+                 string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
+        CloseLoadoutOverlay();
+    }
+
+    private void CloseLoadoutOverlay()
+    {
+        if (_loadoutOverlay is null) return;
+
+        _loadoutLayer.Visible = false;
+        _loadoutOverlay.QueueFree();
+        _loadoutOverlay = null;
+
+        if (_loadoutFromPause)
+        {
+            _state = RunState.Paused;
+            ShowPauseModal();
+        }
+        else if (_state != RunState.Dead && _state != RunState.LevelUp)
+        {
+            _state = RunState.Running;
+            _modal.HideModal();
+            _player.ResumeSong();
+            _scheduler.Flush();
+            UpdateHud();
+        }
+
+        GD.Print("M8: in-run loadout closed; run state preserved");
+    }
 
     private void RefreshInstruments()
     {
@@ -976,6 +1164,12 @@ public partial class Playground : Node2D
             if (arg == "--autopilot")
             {
                 _autopilot = true;
+                continue;
+            }
+
+            if (arg == "--smoke-loadout")
+            {
+                _smokeLoadout = true;
                 continue;
             }
 

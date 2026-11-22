@@ -1,0 +1,190 @@
+using System;
+using Godot;
+using Rosinante.Core;
+using Rosinante.Weapons;
+
+namespace Rosinante.UI;
+
+/// <summary>Compact weapon slot card; also a drag-and-drop target for instruments.</summary>
+public partial class WeaponSlotCard : PanelContainer
+{
+    private static readonly Color CardBase = new("#0d1524");
+    private static readonly Color Dim = new("#4a6182");
+    private static readonly Color Line = new("#1b2a42");
+
+    private int _index;
+    private bool _unlocked;
+    private bool _selected;
+    private bool _configuring;
+    private Color _accent = new("#62fff0");
+    private StyleBoxFlat _style = null!;
+    private Label _slotLabel = null!;
+    private OptionButton _weapon = null!;
+    private Label _bound = null!;
+    private Label _locked = null!;
+
+    public event Action<int>? Selected;
+    public event Action<int, WeaponKind>? WeaponChanged;
+    public event Action<int, int>? InstrumentDropped;
+
+    public override void _Ready()
+    {
+        CustomMinimumSize = new Vector2(288, 76);
+        MouseFilter = MouseFilterEnum.Stop;
+
+        _style = new StyleBoxFlat
+        {
+            ContentMarginLeft = 10,
+            ContentMarginTop = 6,
+            ContentMarginRight = 8,
+            ContentMarginBottom = 6,
+            CornerRadiusTopLeft = 7,
+            CornerRadiusTopRight = 7,
+            CornerRadiusBottomLeft = 7,
+            CornerRadiusBottomRight = 7,
+        };
+        AddThemeStyleboxOverride("panel", _style);
+
+        var column = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        column.AddThemeConstantOverride("separation", 2);
+        AddChild(column);
+
+        _slotLabel = new Label { MouseFilter = MouseFilterEnum.Ignore };
+        _slotLabel.AddThemeFontSizeOverride("font_size", 9);
+        column.AddChild(_slotLabel);
+
+        _weapon = new OptionButton
+        {
+            CustomMinimumSize = new Vector2(170, 26),
+            Visible = false,
+        };
+        _weapon.AddThemeFontSizeOverride("font_size", 12);
+        _weapon.AddItem(Loc.T("weapon.mg"), (int)WeaponKind.MachineGun);
+        _weapon.AddItem(Loc.T("weapon.laser"), (int)WeaponKind.Laser);
+        _weapon.AddItem(Loc.T("weapon.torpedo"), (int)WeaponKind.Torpedo);
+        _weapon.ItemSelected += selected =>
+        {
+            if (_unlocked && !_configuring)
+                WeaponChanged?.Invoke(_index, (WeaponKind)selected);
+        };
+        column.AddChild(_weapon);
+
+        _bound = new Label { MouseFilter = MouseFilterEnum.Ignore };
+        _bound.AddThemeFontSizeOverride("font_size", 10);
+        column.AddChild(_bound);
+
+        _locked = new Label { MouseFilter = MouseFilterEnum.Ignore };
+        _locked.AddThemeFontSizeOverride("font_size", 12);
+        _locked.AddThemeColorOverride("font_color", Dim);
+        column.AddChild(_locked);
+
+        GuiInput += OnGuiInput;
+    }
+
+    public void Configure(int index, Color accent, bool unlocked, WeaponKind weapon,
+        string instrumentName, int plays, bool selected)
+    {
+        _configuring = true;
+        _index = index;
+        _accent = accent;
+        _unlocked = unlocked;
+        _selected = selected;
+
+        _slotLabel.Text = Loc.T("loadout.slot", index + 1);
+        _slotLabel.AddThemeColorOverride("font_color", unlocked ? accent : Dim);
+
+        _weapon.Selected = (int)weapon;
+        _weapon.Visible = unlocked;
+        if (unlocked)
+        {
+            _bound.Text = string.IsNullOrEmpty(instrumentName)
+                ? Loc.T("loadout.unbound")
+                : $"← {instrumentName} · {plays}×";
+            _bound.AddThemeColorOverride("font_color",
+                string.IsNullOrEmpty(instrumentName) ? new Color("#ff8a8a") : accent);
+            _locked.Visible = false;
+            _bound.Visible = true;
+            TooltipText = Loc.T("loadout.dropTooltip");
+        }
+        else
+        {
+            _weapon.Visible = false;
+            _bound.Visible = false;
+            _locked.Visible = true;
+            _locked.Text = Loc.T("loadout.lockedLevel", LevelFor(index));
+            TooltipText = Loc.T("loadout.unlockTooltip");
+        }
+
+        ApplyStyle();
+        _configuring = false;
+    }
+
+    public void SetSelected(bool selected)
+    {
+        _selected = selected;
+        ApplyStyle();
+    }
+
+    private void ApplyStyle()
+    {
+        if (_unlocked)
+        {
+            _style.BgColor = _selected ? CardBase.Lerp(_accent, 0.18f) : CardBase;
+            _style.BorderColor = _selected ? _accent : Line;
+            _style.BorderWidthLeft = 3;
+            _style.BorderWidthTop = 1;
+            _style.BorderWidthRight = 1;
+            _style.BorderWidthBottom = 1;
+        }
+        else
+        {
+            _style.BgColor = new Color("#0a101b");
+            _style.BorderColor = new Color("#182337");
+            _style.BorderWidthLeft = 1;
+            _style.BorderWidthTop = 1;
+            _style.BorderWidthRight = 1;
+            _style.BorderWidthBottom = 1;
+        }
+    }
+
+    private void OnGuiInput(InputEvent @event)
+    {
+        if (@event is not InputEventMouseButton button || !button.Pressed
+            || button.ButtonIndex != MouseButton.Left)
+        {
+            return;
+        }
+
+        if (_unlocked)
+            Selected?.Invoke(_index);
+        AcceptEvent();
+    }
+
+    public override bool _CanDropData(Vector2 atPosition, Variant data)
+    {
+        if (!_unlocked) return false;
+        if (data.VariantType != Variant.Type.Dictionary) return false;
+        var dictionary = data.AsGodotDictionary();
+        return dictionary.ContainsKey("instrument");
+    }
+
+    public override void _DropData(Vector2 atPosition, Variant data) => TryDropInstrument(data);
+
+    /// <summary>Binds a dropped instrument; also callable from smoke tests.</summary>
+    public bool TryDropInstrument(Variant data)
+    {
+        if (!_unlocked) return false;
+        if (data.VariantType != Variant.Type.Dictionary) return false;
+
+        var dictionary = data.AsGodotDictionary();
+        if (!dictionary.ContainsKey("instrument")) return false;
+
+        int instrument = dictionary["instrument"].AsInt32();
+        if (instrument <= 0) return false;
+
+        InstrumentDropped?.Invoke(_index, instrument);
+        return true;
+    }
+
+    private static int LevelFor(int index) => index == 2 ? 5 : index == 3 ? 8 : 1;
+}

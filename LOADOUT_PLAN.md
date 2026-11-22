@@ -1,14 +1,14 @@
 # Loadout screen redesign — plan
 
-Status: **approved direction with mockup**. Decisions locked:
-zoomable coarse/fine ribbon grid, drag-and-drop binding with badge/keyboard
-fallbacks, and exact row-level seek from day one. The mockup lives in
-`design/loadout-mockup.png` (source SVG beside it); this document plans the
-next Loadout UI pass.
+Status: **implemented (Menu + InRun)**. The loadout screen now has searchable
+track selection, transport, per-instrument coarse/fine ribbons, drag-and-drop
+slot binding, weapon detail, and an in-run overlay that preserves the live run.
+See “Implementation notes” at the end for the shipped component split and
+verification.
 
-Current implementation: `src/UI/LoadoutScreen.cs` (fixed 1280×720 absolute
-positions), `src/UI/TimelineBar.cs` (one whole-track summary bar),
-`addons/tracker/TrackerTimeline.cs` (64-bucket per-instrument counts),
+Shipped implementation: `src/UI/LoadoutScreen.cs` (Menu + InRun coordinator),
+`TrackSearchBar`, `TransportBar`, `InstrumentRibbonList`, `WeaponSlotCard`,
+`addons/tracker/TrackerTimeline.cs` (1024-bucket counts + row/order seek map),
 `src/Core/TrackTimeline.cs` (coverage queries), `src/Weapons/WeaponDef.cs`
 (weapon data, no presentation text).
 
@@ -197,9 +197,10 @@ the coordinator/state owner.
 | `LoadoutScreen` | menu-scene wrapper: finds tracks, hosts `LoadoutPanel` in `Menu` mode, saves `RunConfig` and launches. |
 | `Playground` overlay | hosts a hidden `LoadoutPanel` in a `CanvasLayer`; pauses the run, supplies the live song/slots, applies edits and restores the previous state. |
 
-`TimelineBar` can be retired after `TransportBar` + `InstrumentRibbonList` are
-in place; `TrackTimeline` query methods stay for coverage, auto-suggest and
-tests.
+`TimelineBar` was removed once `TransportBar` + `InstrumentRibbonList` were in
+place; `TrackTimeline` query methods stay for coverage, auto-suggest and tests.
+The shipped composition keeps the panel logic inside `LoadoutScreen` rather than a
+separate `LoadoutPanel` class.
 
 ## Data additions
 
@@ -451,6 +452,26 @@ Manual checks:
   fires the new weapon on the next matching note.
 - Pausing/resuming does not lose the selected row/slot.
 - No noticeable frame-time regression from ribbons (draw only visible rows).
+
+## Implementation notes (shipped)
+
+- Components: `TrackSearchBar`, `TransportBar`, `InstrumentRibbonList`,
+  `WeaponSlotCard`, and the rewritten `LoadoutScreen`; the old `TimelineBar`
+  was removed.
+- Timeline: `TrackerTimeline.BucketCount` is 1024, `TrackerSong` stores
+  order/row start arrays, and the importer format version is 9 (all tracks
+  re-imported). `TrackerPlayer.SeekToSeconds` binary-searches the row map;
+  smoke seeks to 50% and lands within 0.1 s in practice.
+- In-run overlay: Playground instantiates `Loadout.tscn` inside a `CanvasLayer`
+  with `InRun`/song/player/slot properties set before `AddChild`, pauses
+  music/simulation, applies live slots, flushes the scheduler, and restores the
+  prior running/paused state. `L` toggles it; the pause-menu “Change loadout”
+  opens the same overlay.
+- Verification: 442 managed tests; Godot smoke 192 checks; menu loadout smoke
+  covers search, 1024/5220 timeline data, exact seek, 41 ribbon rows, detail
+  text, drag-and-drop binding, zoom sync and locked-slot rejection; in-run smoke
+  covers open/apply/close, changed weapon+instrument, preserved
+  level/time/music/enemies and updated `RunConfig`.
 
 ## Out of scope (this pass)
 

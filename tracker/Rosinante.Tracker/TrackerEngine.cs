@@ -36,6 +36,8 @@ public sealed class TrackerEngine : ITrackerEngine
 
     public void SetRepeat(bool repeat) => _player.SetRepeat(repeat);
     public void SeekToOrderRow(int order, int row) => _player.SeekToOrderRow(order, row);
+    public void SeekToOrderRow(int order, int row, double startSeconds) =>
+        _player.SeekToOrderRow(order, row, startSeconds);
     public int Read(Span<float> interleavedStereo) => _player.Read(interleavedStereo);
 
     /// <summary>

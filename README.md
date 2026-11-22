@@ -34,21 +34,28 @@ the instrument list, whole-track play counts and the first note events.
 
 ## Flow
 
-Boot → **main menu** → **loadout** → run. **Esc** pauses a run; the loadout
-returns to the menu. Language, music volume and sync offset live in Settings;
-**F1** toggles the debug overlay in-game.
+Boot → **main menu** → **loadout** → run. **Esc** pauses a run; **L** reopens
+the loadout as an overlay without resetting the run. Language, music volume and
+sync offset live in Settings; **F1** toggles the debug overlay in-game.
 
 The run (`scenes/Playground.tscn`) is a full loop: four enemy types, a splitting
 asteroid field, music-driven spawning, XP orbs, level-up cards, mid-run hardpoint
 unlocks, pause and a death screen.
 
 In the loadout, instruments are sorted by whole-track play count and colour-coded
-by the slot they feed (`[1]` cyan, `[2]` amber, `[1+2]` when shared). Each row
-flashes its **background** whenever that sample sounds in the preview — text stays
-neutral — and shows when that instrument first plays (`0:34`). The ribbon under
-the list is the track's note density, with the bound slots' coverage highlighted
-and a tick at each first play. The matching slot card pulses in the same accent,
-so the browser and the hardpoints read as one map.
+by the slot they feed (`[1]` cyan, `[2]` amber, `[1+2]` when shared). Search the
+track picker at the top, then preview with play/pause, stop, restart, loop and a
+seek slider. Each instrument gets a full-track ribbon (tracker-pattern style)
+showing density, first play, order boundaries and a live playhead; **1–4** badges
+bind it, or drag the row onto a slot card. Coarse / Auto / Fine zoom (`+`/`−`,
+`Ctrl`+wheel) and `Shift`+wheel pan the grid. Click a ribbon to seek to that
+point; the playhead follows the preview. The selected weapon's role, description
+and stats sit below the slot strip.
+
+In a run, **L** (or pause → *Change loadout*) opens the same panel as an overlay:
+the track and transport are locked, only owned hardpoints appear, and **APPLY**
+swaps bindings while the run, music position and enemies stay exactly where they
+were.
 
 ## Music
 
@@ -92,6 +99,7 @@ not the loadout. Provenance and licensing: [THIRD_PARTY.md](THIRD_PARTY.md).
 | V | toggle hitbox debug drawing |
 | F1 | debug overlay |
 | **R** | restart the run |
+| **L** | change loadout during a run (overlay; the run pauses and resumes) |
 | **Esc** | pause (resume / restart / change loadout / quit) |
 
 ## Export (Windows)
@@ -155,10 +163,18 @@ Headless test suite (no audio required):
 & $godot --headless --path . res://scenes/tests/SmokeTests.tscn
 ```
 
-Headless loadout smoke (builds the UI, prints the auto-suggested bindings):
+Headless loadout smoke (builds the UI, seeks to the middle, checks search, rows,
+drag-drop and zoom):
 
 ```powershell
 & $godot --headless --path . res://scenes/Loadout.tscn -- --smoke
+```
+
+In-run overlay smoke (opens/applies/closes the loadout and checks the run state
+is preserved):
+
+```powershell
+& $godot --headless --path . res://scenes/Playground.tscn -- --smoke-loadout
 ```
 
 End-to-end loadout → run hand-off:

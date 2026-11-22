@@ -16,7 +16,7 @@ namespace Rosinante.TrackerGodot;
 /// </summary>
 public static class TrackerTimeline
 {
-    public const int BucketCount = 64;
+    public const int BucketCount = 1024;
 
     public static void Fill(TrackerSong song, TrackerModule module)
     {
@@ -28,6 +28,15 @@ public static class TrackerTimeline
         var maxGap = new float[samples];
         var buckets = new int[samples * BucketCount];
 
+        var rowStart = new float[rows.Count];
+        var rowOrder = new int[rows.Count];
+        var rowRow = new int[rows.Count];
+
+        var orderStart = new float[module.OrderList.Count];
+        for (int i = 0; i < orderStart.Length; i++) orderStart[i] = -1f;
+        var orderPatterns = new int[module.OrderList.Count];
+        for (int i = 0; i < orderPatterns.Length; i++) orderPatterns[i] = module.OrderList[i];
+
         for (int i = 0; i < samples; i++)
         {
             first[i] = -1f;
@@ -38,8 +47,19 @@ public static class TrackerTimeline
         var channelInstrument = new int[channels];
 
         double seconds = song.LengthSeconds;
-        foreach (RowTiming timing in rows)
+        for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
+            RowTiming timing = rows[rowIndex];
+            rowStart[rowIndex] = (float)timing.StartSeconds;
+            rowOrder[rowIndex] = timing.Order;
+            rowRow[rowIndex] = timing.Row;
+
+            if (timing.Order >= 0 && timing.Order < orderStart.Length
+                && orderStart[timing.Order] < 0f)
+            {
+                orderStart[timing.Order] = (float)timing.StartSeconds;
+            }
+
             if (timing.Pattern < 0 || timing.Pattern >= module.Patterns.Count)
                 continue;
 
@@ -90,5 +110,10 @@ public static class TrackerTimeline
         song.FirstPlaySeconds = first;
         song.MaxGapSeconds = maxGap;
         song.InstrumentBuckets = buckets;
+        song.RowStartSeconds = rowStart;
+        song.RowOrder = rowOrder;
+        song.RowRow = rowRow;
+        song.OrderStartSeconds = orderStart;
+        song.OrderPatterns = orderPatterns;
     }
 }
