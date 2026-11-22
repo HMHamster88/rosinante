@@ -65,6 +65,8 @@ Boot → MainMenu ─┬─ Play → LoadoutScreen → Run → Results → MainM
 5. "Auto-suggest" fills empty slots from instrument-name heuristics (`hat`→MG, `bass`/`kick`→torpedo, `lead`/`pad`→laser) so a new player can hit Play in one click.
 6. Launch.
 
+The planned UI pass (taxonomy search, transport, per-instrument ribbons, slot badges and weapon descriptions) is scoped in [`LOADOUT_PLAN.md`](LOADOUT_PLAN.md).
+
 **Run**
 - Move, dodge, collect XP, level up (pause + pick 1 of 3), survive.
 - Timer-based escalation, but the *curve* is driven by musical intensity (§9).
