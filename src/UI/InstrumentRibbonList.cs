@@ -206,7 +206,7 @@ public partial class InstrumentRibbonList : Control
         }
 
         // Slot badges.
-        for (int slot = 1; slot <= 4; slot++)
+        for (int slot = 1; slot <= 5; slot++)
         {
             float bx = 10 + (slot - 1) * (BadgeSize + BadgeGap);
             float by = y + (RowHeight - 3 - BadgeSize) / 2f;
@@ -389,6 +389,7 @@ public partial class InstrumentRibbonList : Control
             case Key.Key2:
             case Key.Key3:
             case Key.Key4:
+            case Key.Key5:
                 if (_selected > 0)
                 {
                     SlotBadgePressed?.Invoke(_selected, (int)(key.Keycode - Key.Key1) + 1);
@@ -428,10 +429,10 @@ public partial class InstrumentRibbonList : Control
         if (rowIndex < 0 || rowIndex >= _rows.Count) return;
         RibbonInstrument row = _rows[rowIndex];
 
-        if (position.X < 96)
+        if (position.X < 100)
         {
             int slot = (int)((position.X - 10) / (BadgeSize + BadgeGap)) + 1;
-            if (slot >= 1 && slot <= 4)
+            if (slot >= 1 && slot <= 5)
             {
                 _selected = row.Index;
                 SlotBadgePressed?.Invoke(row.Index, slot);
@@ -492,7 +493,7 @@ public partial class InstrumentRibbonList : Control
         if (rowIndex < 0 || rowIndex >= _rows.Count) return default;
 
         RibbonInstrument row = _rows[rowIndex];
-        if (atPosition.X < 96) return default;
+        if (atPosition.X < 100) return default;
 
         _selected = row.Index;
         QueueRedraw();

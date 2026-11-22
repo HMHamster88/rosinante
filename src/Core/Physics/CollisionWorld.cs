@@ -111,7 +111,8 @@ public sealed class CollisionWorld
         _grid.Query(new Rect2(center - new Vector2(radius, radius), new Vector2(radius, radius) * 2f), results);
     }
 
-    public ArcadeBody? FindNearest(Vector2 from, float range, CollisionLayer mask)
+    public ArcadeBody? FindNearest(Vector2 from, float range, CollisionLayer mask,
+        Func<ArcadeBody, bool>? filter = null)
     {
         ArcadeBody? best = null;
         float bestDistanceSquared = range * range;
@@ -119,6 +120,7 @@ public sealed class CollisionWorld
         foreach (var body in Bodies)
         {
             if (!body.Alive || (body.Layer & mask) == 0) continue;
+            if (filter is not null && !filter(body)) continue;
 
             float distanceSquared = from.DistanceSquaredTo(body.Position);
             if (distanceSquared > bestDistanceSquared) continue;

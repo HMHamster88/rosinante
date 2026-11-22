@@ -15,7 +15,7 @@ You fly the **Rosinante**, a near-future gunship, through an asteroid field swar
 1. **The music is the gun.** The loadout screen is the real weapon-select, and the track is the real difficulty dial.
 2. **Readable chaos.** Hundreds of things on screen, but every shot traces back to a sound you can point at.
 3. **Arcade first.** Predictable, hand-tuned kinematics — no solver parameters, no gravity, no ragdolls. Impulses big enough to feel, capped enough to stay controllable.
-4. **Short runs, loud build-up.** 8–12 minute runs, level-up choices, ship visibly grows from 2 to 4 hardpoints.
+4. **Short runs, loud build-up.** 8-12 minute runs, level-up choices, ship visibly grows from 2 to 5 hardpoints.
 
 **Vertical slice target:** pick track → assign 2 weapons to 2 instruments → survive 5 minutes → die or extract, with EN/RU UI.
 
@@ -60,7 +60,7 @@ Boot → MainMenu ─┬─ Play → LoadoutScreen → Run ⇄ Loadout overlay �
 **LoadoutScreen (the heart of the game)**
 1. Search and pick a module from the library (`TrackerSong` resources in `assets/music/`).
 2. Preview it: transport (play/pause, stop, restart, loop, seek), then one full-track ribbon per instrument with a live playhead; click a ribbon to seek.
-3. For each unlocked slot (2/3/4): pick a weapon, then bind an **instrument** by dragging its row onto the card, clicking the instrument line to open a picker, or via the 1–4 badge / number key. Weapon description and stats show under the slot strip.
+3. For each unlocked slot (2–5): pick a weapon, then bind an **instrument** by dragging its row onto the card, clicking the instrument line to open a picker, or via the 1–5 badge / number key. Weapon description and stats show under the slot strip.
 4. Validation: a slot with no instrument never fires → warn, allow anyway.
 5. "Auto-suggest" fills empty slots from instrument-name heuristics (`hat`→MG, `bass`/`kick`→torpedo, `lead`/`pad`→laser) so a new player can hit Play in one click.
 6. Launch.
@@ -185,7 +185,7 @@ All numbers are starting points for the M7 balance pass, stored in `.tres` resou
 - **Hull heading:** player-driven by A/D. **Weapons aim independently as turrets**, so auto-aim never spins the ship. The capsule and hardpoints follow the hull; recoil is applied along the shot line, so off-axis turret fire visibly nudges you sideways.
 - **Movement:** WASD/arrows/left stick, 8-directional with acceleration 2200 px/s², max 300 px/s, drag 6/s. Visual bank is a non-uniform `Scale.X` shift (±6%) plus thrust-trail stretch on the sprite child only — it never touches the collider (2D has no roll to show).
 - **Hull:** 100 HP, 1.0 s i-frames after hit with blink, 0.15 s hit-stop, red vignette.
-- **Hardpoints:** 2 visible slots at start; slot 3 unlocks at level 5, slot 4 at level 12. Mounts sit along the long axis — two forward flank muzzles at `(±7, +14)`, two aft at `(±7, −6)` in local space — so a 4-slot ship visibly fires from four places and the recoil line matches the hull.
+- **Hardpoints:** two front slots at start; aft port unlocks at level 5, aft starboard at level 8, and the central spinal mount at level 12. The five mounts are `(+12, -6.5)`, `(+12, +6.5)`, `(-13, -6.5)`, `(-13, +6.5)` and `(+2, 0)` in local space. Front/rear mounts fire into 160° port/starboard fans (20° overlap at bow and stern); the spinal mount tracks 360°. Each shot starts at its own muzzle, so recoil and projectile trails match the hull.
 - **Recoil (§7.5):** pushes the hull opposite the aim direction, never opposite the movement vector. Movement authority stays with the player: recoil is an *additional* velocity term with its own cap, so holding W still produces net forward motion while the MG screams.
 - **Pickup magnet:** 90 px base radius, grows with level; XP orbs accelerate toward the ship.
 - **Dodge:** none at v1 (movement is the only skill expression, and the loadout is the star). Revisit after playtest.
@@ -375,7 +375,7 @@ Lightweight AI: `Approach / Attack / Die`, no behaviour trees.
 ## 10. Progression
 
 - **XP → level**, curve `xpToNext = 8 + 4*level + 0.6*level²`.
-- **Level-up:** XP thresholds queue level-ups behind a HUD button instead of interrupting play; pressing **E/Space** or clicking it pauses the music and the sim, then shows 3 cards drawn from a weighted pool (weapon upgrades per owned weapon, ship upgrades), with slot 3/4 unlock cards at levels 5 and 12. Multiple queued levels are resolved back-to-back, and the music resumes after the last pick.
+- **Level-up:** XP thresholds queue level-ups behind a HUD button instead of interrupting play; pressing **E/Space** or clicking it pauses the music and the sim, then shows 3 cards drawn from a weighted pool (weapon upgrades per owned weapon, ship upgrades), with slot 3/4/5 unlock cards at levels 5, 8 and 12. Multiple queued levels are resolved back-to-back, and the music resumes after the last pick.
 - **Reroll:** 1 free reroll per run.
 - **No meta-progression in the slice.** Keep `SaveStore` schema ready for it.
 - **Death:** 3 s slow-mo explosion, HUD freeze, Results screen with "Music did X% of your damage" — reinforces the pillar.
@@ -394,7 +394,7 @@ Lightweight AI: `Approach / Attack / Die`, no behaviour trees.
 ## 12. UI / UX
 
 - **HUD:** hull bar, XP bar + level, run timer, kills, and a hardpoint rack that shows each weapon with its Mk tier, flashes its row when it fires (matching the loadout), draws a charge bar for lasers and a cooldown ring for torpedo launchers. Bound instrument names stay in the loadout screen.
-- **LoadoutScreen:** 3-pane — track picker + preview | instrument list sorted by whole-track play count, colour-coded by bound slot (`[1]` cyan, `[2]` amber, `[1+2]` shared), showing **first-play time**, click-to-listen (rows flash their background while the track loops; the addon exposes no pattern scanner at runtime, so the timeline is scanned at import) | four slot cards, two unlocked, the rest advertising their level gate. A density ribbon under the list highlights the bound slots' coverage. Slot cards pulse in their own accent when their bound instrument fires. Auto-suggest prefers instruments that start within the first 8 s, resolves by name (`hat`→MG, `bass`→torpedo), and falls back to play counts. Validation blocks launch only when a slot has no instrument; slow, late-starting or shared instruments warn, and sub-70 % coverage warns.
+- **LoadoutScreen:** 3-pane — track picker + preview | instrument list sorted by whole-track play count, colour-coded by bound slot (`[1]` cyan, `[2]` amber, `[1+2]` shared), showing **first-play time**, click-to-listen (rows flash their background while the track loops; the addon exposes no pattern scanner at runtime, so the timeline is scanned at import) | five slot cards, two unlocked, the rest advertising their level gate. A density ribbon under the list highlights the bound slots' coverage. Slot cards pulse in their own accent when their bound instrument fires. Auto-suggest prefers instruments that start within the first 8 s, resolves by name (`hat`→MG, `bass`→torpedo), and falls back to play counts. Validation blocks launch only when a slot has no instrument; slow, late-starting or shared instruments warn, and sub-70 % coverage warns.
 - **Accessibility:** UI scale 0.8–1.5, reduce flashes toggle, colour-blind-safe palette, pause on focus loss.
 - **Input:** keyboard+mouse and gamepad; all UI navigation gamepad-friendly (`focus_neighbor` wired, no mouse-only steps).
 
@@ -432,7 +432,7 @@ Game (Node)
 │  ├─ AsteroidField
 │  ├─ Enemies, Projectiles, Pickups, Fx  (pool roots)
 │  └─ PlayerShip (Rosinante)
-│     ├─ Hull, Hardpoints/0..3, MagnetArea
+│     ├─ Hull, Hardpoints/0..4, MagnetArea
 ├─ PhysicsWorld (CollisionWorld)          // plain object, no scene presence
 ├─ SpawnDirector
 ├─ RunState (Node)

@@ -44,6 +44,7 @@ public partial class SmokeTests : Node
         TestTorpedoAoe();
         TestTorpedoInFlightCap();
         TestShipSteering();
+        TestHardpoints();
         TestEnemyBehaviours();
         TestHostileBolts();
         TestAsteroidSplitting();
@@ -485,9 +486,61 @@ public partial class SmokeTests : Node
             reverse.MaxReverseSpeed < reverse.MaxSpeed);
     }
 
-    private void TestEnemyBehaviours()
+    private void TestHardpoints()
     {
-        var world = new CollisionWorld();
+        Check("ship has five hardpoints", Hardpoints.Count == 5);
+
+        var ship = new ShipController();
+        Vector2 forePort = ship.HardpointMuzzle(0);
+        Check("fore-port muzzle sits on the port wing",
+            Mathf.Abs(forePort.X - 12.5f) < 0.01f && Mathf.Abs(forePort.Y + 7.5f) < 0.01f);
+
+        ship.Body.Heading = Mathf.Pi * 0.5f;
+        Vector2 rotated = ship.HardpointMuzzle(0);
+        Check("hardpoint muzzle follows hull rotation",
+            Mathf.Abs(rotated.X - 7.5f) < 0.01f && Mathf.Abs(rotated.Y - 12.5f) < 0.01f);
+
+        ship.Body.Heading = 0f;
+        Vector2 clamped = ship.ClampAimToHardpoint(0, Vector2.Down);
+        Vector2 expected = Vector2.FromAngle(Mathf.DegToRad(10f));
+        Check("aim clamps to the fore-port arc edge", clamped.Dot(expected) > 0.999f);
+
+        var portArc = new WeaponContext
+        {
+            ArcCenter = Vector2.FromAngle(Mathf.DegToRad(-70f)),
+            ArcHalfAngle = Mathf.DegToRad(Hardpoints.HalfAngleDegrees),
+        };
+        Check("fore-port arc accepts a forward target", portArc.InArc(Vector2.Right));
+        Check("fore-port arc rejects an aft target", !portArc.InArc(Vector2.Left));
+
+        var spinal = new WeaponContext { ArcHalfAngle = Mathf.Pi };
+        Check("spinal arc accepts all directions", spinal.InArc(Vector2.Left));
+
+        var projectiles = new ProjectileSystem();
+        var ctx = new WeaponContext
+        {
+            Muzzle = ship.HardpointMuzzle(0),
+            Aim = Vector2.Right,
+            Now = 1.0,
+            Hardpoint = 0,
+            ArcCenter = ship.HardpointArcDirection(0),
+            ArcHalfAngle = Hardpoints.HalfAngleRadians(0),
+            World = new CollisionWorld(),
+            Projectiles = projectiles,
+        };
+        new MachineGunWeapon(WeaponLibrary.MachineGun()).Trigger(Note("hat", 1), ctx);
+
+        bool muzzleShot = false;
+        foreach (ProjectileSystem.Bolt bolt in projectiles.Bolts)
+        {
+            if (!bolt.Active) continue;
+            if (bolt.Position.DistanceTo(ctx.Muzzle) < 8f) muzzleShot = true;
+        }
+        Check("machine-gun bolts spawn at the hardpoint muzzle", muzzleShot);
+    }
+
+    private void TestEnemyBehaviours()
+    {        var world = new CollisionWorld();
         var shots = new ProjectileSystem();
         var ship = world.Add(new ArcadeBody
         {
@@ -832,7 +885,8 @@ public partial class SmokeTests : Node
         var slots = new RunProgress();
         Check("first hardpoint unlock", slots.TryUnlockSlot() && slots.SlotsUnlocked == 3);
         Check("second hardpoint unlock", slots.TryUnlockSlot() && slots.SlotsUnlocked == 4);
-        Check("hardpoints cap at four", !slots.TryUnlockSlot());
+        Check("third hardpoint unlock", slots.TryUnlockSlot() && slots.SlotsUnlocked == 5);
+        Check("hardpoints cap at five", !slots.TryUnlockSlot());
     }
 
     private void TestPickups()

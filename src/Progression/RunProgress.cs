@@ -14,7 +14,7 @@ public sealed class RunProgress
 
     public float MagnetRadius { get; set; } = 150f;
 
-    /// <summary>Hardpoints available this run (2 at start, 3 at level 5, 4 at level 12).</summary>
+    /// <summary>Hardpoints available this run (2 at start, then 3/4/5 at levels 5/8/12).</summary>
     public int SlotsUnlocked { get; private set; } = 2;
 
     public static int NextCost(int level) => (int)Math.Round(8.0 + 4.0 * level + 0.6 * level * level);
@@ -40,14 +40,14 @@ public sealed class RunProgress
 
     public bool TryUnlockSlot()
     {
-        if (SlotsUnlocked >= 4) return false;
+        if (SlotsUnlocked >= 5) return false;
 
         SlotsUnlocked++;
         return true;
     }
 
     /// <summary>Keeps the hardpoint count in sync with the starting loadout.</summary>
-    public void SyncSlots(int count) => SlotsUnlocked = Math.Clamp(count, 2, 4);
+    public void SyncSlots(int count) => SlotsUnlocked = Math.Clamp(count, 2, 5);
 
     /// <summary>Headless test hook: jump to a level so unlock paths can be exercised.</summary>
     public void DebugSetLevel(int level)

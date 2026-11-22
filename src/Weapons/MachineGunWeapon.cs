@@ -66,6 +66,6 @@ public sealed class MachineGunWeapon : WeaponRuntime
 
         Fired++;
         ctx.Recoil?.Invoke(Def.RecoilImpulse);
-        ctx.OnShot?.Invoke();
+        ctx.OnShot?.Invoke(ctx.Hardpoint);
     }
 }

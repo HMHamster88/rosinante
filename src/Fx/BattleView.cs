@@ -22,8 +22,6 @@ namespace Rosinante.Fx;
 /// </summary>
 public partial class BattleView : Node2D
 {
-    private static readonly Color HullColor = new("7fe7ff");
-    private static readonly Color TrimColor = new("2aa8c4");
     private static readonly Color BoltColor = new("9ff5ff");
     private static readonly Color HostileBoltColor = new("ff4fd8");
     private static readonly Color RockColor = new("9aa7b4");
@@ -31,18 +29,10 @@ public partial class BattleView : Node2D
     private static readonly Color DebugColor = new(0.2f, 1f, 0.6f, 0.55f);
     private static readonly Vector2 Offscreen = new(-100000f, -100000f);
 
-    private static readonly Vector2[] HullLocal =
-    {
-        new(24, 0), new(12, 7), new(-10, 9), new(-20, 6),
-        new(-20, -6), new(-10, -9), new(12, -7),
-    };
-
     private readonly Vector2[] _orbSegments = new Vector2[PickupSystem.MaxOrbs * 2];
     private readonly Vector2[] _boltSegments = new Vector2[ProjectileSystem.MaxBolts * 2];
     private readonly Vector2[] _hostileSegments = new Vector2[ProjectileSystem.MaxBolts * 2];
 
-    private readonly Vector2[] _shipWorld = new Vector2[HullLocal.Length];
-    private readonly Vector2[] _shipOutline = new Vector2[HullLocal.Length + 1];
     private readonly Vector2[] _flame = new Vector2[3];
     private readonly Vector2[] _shape3 = new Vector2[3];
     private readonly Vector2[] _shape4 = new Vector2[4];
@@ -62,7 +52,8 @@ public partial class BattleView : Node2D
     public bool DebugShapes;
     public Vector2 ViewCenter;
 
-    public float MuzzleFlash;
+    public float[]? HardpointFlashes;
+    public int HardpointCount = Hardpoints.Count;
     public float DamageFlash;
     public bool ShipInvulnerable;
 
@@ -83,7 +74,6 @@ public partial class BattleView : Node2D
     public override void _Process(double delta)
     {
         float dt = (float)delta;
-        MuzzleFlash = Mathf.Max(0f, MuzzleFlash - dt * 8f);
         DamageFlash = Mathf.Max(0f, DamageFlash - dt * 3f);
 
         // The spawn ring sits outside the viewport, so culling removes a large
@@ -154,38 +144,83 @@ public partial class BattleView : Node2D
         var body = Ship.Body;
         if (!body.Alive) return;
 
-        float cos = Mathf.Cos(body.Heading);
-        float sin = Mathf.Sin(body.Heading);
-
-        for (int i = 0; i < HullLocal.Length; i++)
-        {
-            _shipWorld[i] = body.Position + new Vector2(
-                HullLocal[i].X * cos - HullLocal[i].Y * sin,
-                HullLocal[i].X * sin + HullLocal[i].Y * cos);
-            _shipOutline[i] = _shipWorld[i];
-        }
-        _shipOutline[^1] = _shipWorld[0];
-
-        Color hull = ShipInvulnerable ? HullColor.Lerp(Colors.White, 0.5f) : HullColor;
-        DrawColoredPolygon(_shipWorld, hull);
-        DrawPolyline(_shipOutline, TrimColor, 1.5f, true);
-
         float thrust = Mathf.Clamp(body.TotalVelocity.Length() / Ship.MaxSpeed, 0.25f, 1f);
-        float length = 6f + 12f * thrust;
-        _flame[0] = body.Position + new Vector2((-20 * cos) + (4 * sin), (-20 * sin) - (4 * cos));
-        _flame[1] = body.Position + new Vector2((-20 - length) * cos, (-20 - length) * sin);
-        _flame[2] = body.Position + new Vector2((-20 * cos) - (4 * sin), (-20 * sin) + (4 * cos));
-        DrawColoredPolygon(_flame, new Color(1f, 0.7f, 0.28f, 0.85f));
+        float flameLength = 5f + 10f * thrust;
 
-        if (MuzzleFlash > 0f)
+        DrawSetTransform(body.Position, body.Heading, Vector2.One);
+
+        // Engine plume and casing sit behind the hull.
+        _flame[0] = new Vector2(-29.6f, -2.4f);
+        _flame[1] = new Vector2(-29.6f - flameLength, 0f);
+        _flame[2] = new Vector2(-29.6f, 2.4f);
+        DrawColoredPolygon(_flame, new Color(1f, 0.62f, 0.24f, 0.82f));
+
+        DrawColoredPolygon(ShipArt.EngineBlock, new Color("101821"));
+        DrawClosed(ShipArt.EngineBlock, ShipArt.PodEdge, 1f);
+        DrawColoredPolygon(ShipArt.NozzleBell, ShipArt.EngineMetal);
+        DrawClosed(ShipArt.NozzleBell, new Color("c9d1d8"), 1.2f);
+        DrawCircle(new Vector2(-29.6f, 0f), 4.6f, new Color("05080d"));
+        DrawCircle(new Vector2(-29.6f, 0f), 2.2f, new Color("ffb45c"));
+
+        // Hardpoint sponsons first; the hull overlaps their inner edges.
+        DrawColoredPolygon(ShipArt.PodForePort, ShipArt.PodFill);
+        DrawColoredPolygon(ShipArt.PodForeStarboard, ShipArt.PodFill);
+        DrawColoredPolygon(ShipArt.PodAftPort, ShipArt.PodFill);
+        DrawColoredPolygon(ShipArt.PodAftStarboard, ShipArt.PodFill);
+        DrawClosed(ShipArt.PodForePort, ShipArt.PodEdge, 1f);
+        DrawClosed(ShipArt.PodForeStarboard, ShipArt.PodEdge, 1f);
+        DrawClosed(ShipArt.PodAftPort, ShipArt.PodEdge, 1f);
+        DrawClosed(ShipArt.PodAftStarboard, ShipArt.PodEdge, 1f);
+
+        Color hull = ShipInvulnerable ? ShipArt.HullEdge.Lerp(Colors.White, 0.5f) : ShipArt.HullFill;
+        DrawColoredPolygon(ShipArt.Hull, hull);
+        DrawClosed(ShipArt.Hull, ShipArt.HullEdge, 1.5f);
+
+        DrawColoredPolygon(ShipArt.DeckUpper, ShipArt.DeckLight);
+        DrawColoredPolygon(ShipArt.DeckLower, ShipArt.DeckDark);
+        DrawColoredPolygon(ShipArt.RailTop, ShipArt.PodFill);
+        DrawColoredPolygon(ShipArt.RailBottom, ShipArt.PodFill);
+        DrawColoredPolygon(ShipArt.NoseRed, ShipArt.Red);
+        DrawClosed(ShipArt.NoseRed, ShipArt.RedBright, 1f);
+
+        DrawLine(new Vector2(-10.8f, -1f), new Vector2(12f, -1f), ShipArt.HullTrim, 0.8f);
+        DrawLine(new Vector2(-10.8f, 1f), new Vector2(12f, 1f), ShipArt.HullTrim, 0.8f);
+        DrawLine(new Vector2(-9.5f, -1.8f), new Vector2(10.5f, -1.8f), ShipArt.Panel, 0.7f);
+        DrawLine(new Vector2(-9.5f, 1.8f), new Vector2(10.5f, 1.8f), ShipArt.Panel, 0.7f);
+        DrawLine(new Vector2(-9.5f, -2.9f), new Vector2(9.5f, -2.9f), ShipArt.Red, 0.9f);
+        DrawLine(new Vector2(-12f, 3.4f), new Vector2(13f, 3.4f), ShipArt.Red, 0.8f);
+
+        DrawColoredPolygon(ShipArt.CenterTurret, new Color("162635"));
+        DrawPolyline(ShipArt.CenterTurret, ShipArt.PodEdge, 0.8f, true);
+
+        // Hardpoint bases and barrels; the barrel follows the slot's clamped aim.
+        for (int i = 0; i < Hardpoints.Count; i++)
         {
-            DrawCircle(Ship.Muzzle, 3f + 5f * MuzzleFlash, new Color(1f, 0.95f, 0.7f, MuzzleFlash));
+            Vector2 mount = Hardpoints.Local[i];
+            if (i >= HardpointCount)
+            {
+                DrawCircle(mount, 1.5f, new Color("0b1119"));
+                continue;
+            }
+
+            Vector2 localAim = Ship.ClampAimToHardpoint(i, Ship.AimDirection)
+                .Rotated(-body.Heading);
+            Color accent = Hardpoints.Accents[i];
+            DrawLine(mount, mount + localAim * 3.6f, accent, 1.2f, true);
+            DrawCircle(mount, 1.7f, accent);
+            DrawCircle(mount, 0.8f, new Color("071018"));
+
+            float flash = HardpointFlashes is not null && i < HardpointFlashes.Length
+                ? HardpointFlashes[i]
+                : 0f;
+            if (flash > 0f)
+            {
+                DrawCircle(Hardpoints.Muzzle[i], 1.2f + 2.4f * flash,
+                    new Color(1f, 0.95f, 0.7f, flash));
+            }
         }
 
-        // Independent turret: the hull flies, the gun tracks.
-        Vector2 turretTip = body.Position + Ship.AimDirection * 15f;
-        DrawLine(body.Position, turretTip, TrimColor, 3f, true);
-        DrawCircle(body.Position, 4f, TrimColor);
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
     private void DrawEnemy(EnemyUnit enemy)
@@ -389,6 +424,12 @@ public partial class BattleView : Node2D
             float angle = rotation + i * Mathf.Tau / sides;
             buffer[i] = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
         }
+    }
+
+    private void DrawClosed(Vector2[] points, Color color, float width)
+    {
+        DrawPolyline(points, color, width, true);
+        DrawLine(points[^1], points[0], color, width, true);
     }
 
     private static void BuildOutline(Vector2[] points, Vector2[] outline)

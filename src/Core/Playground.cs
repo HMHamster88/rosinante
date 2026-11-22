@@ -117,7 +117,7 @@ public partial class Playground : Node2D
     private int _noteRate;
     private int _fireRate;
     private long _notesSeen;
-    private float _muzzleFlash;
+    private readonly float[] _hardpointFlash = new float[Hardpoints.Count];
 
     private string LoadoutName => _preset >= 0 ? Presets[_preset].Name : "custom";
 
@@ -272,7 +272,11 @@ public partial class Playground : Node2D
         _projectiles.ClearBeams();
         _world.Step(dt);
 
-        for (int i = 0; i < _slots.Count; i++) _slots[i].Weapon.Tick(delta, _ctx);
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            ConfigureSlotContext(i);
+            _slots[i].Weapon.Tick(delta, _ctx);
+        }
 
         PumpStressBolts(delta);
         _projectiles.Step(delta, _world);
@@ -313,8 +317,10 @@ public partial class Playground : Node2D
 
         _runtime += delta;
         _hud.UpdateWeapons(_slots, delta);
-        _muzzleFlash = Mathf.Max(0f, _muzzleFlash - (float)delta * 8f);
-        _view.MuzzleFlash = _muzzleFlash;
+        for (int i = 0; i < _hardpointFlash.Length; i++)
+            _hardpointFlash[i] = Mathf.Max(0f, _hardpointFlash[i] - (float)delta * 8f);
+        _view.HardpointFlashes = _hardpointFlash;
+        _view.HardpointCount = _slots.Count;
         _view.ShipInvulnerable = _ship.IsInvulnerable(_now);
         _view.ViewCenter = _camera.Position;
 
@@ -511,23 +517,34 @@ public partial class Playground : Node2D
         for (int i = 0; i < _slots.Count; i++)
         {
             if (_slots[i].Instrument != note.InstrumentIndex) continue;
+            ConfigureSlotContext(i);
             _slots[i].Weapon.Trigger(note, _ctx);
         }
     }
 
     private void ApplyRecoil(float impulse) => _ship.Recoil(impulse);
 
-    private void OnDiscreteShot()
+    private void OnDiscreteShot(int hardpoint)
     {
-        _muzzleFlash = 1f;
+        if ((uint)hardpoint < (uint)_hardpointFlash.Length)
+            _hardpointFlash[hardpoint] = 1f;
         if (_calibrationMode) _calibration.Flash();
     }
 
     private bool IsInstrumentAudible(int instrumentIndex) => Array.IndexOf(_audible, instrumentIndex) >= 0;
 
+    private void ConfigureSlotContext(int slot)
+    {
+        int hardpoint = Hardpoints.Clamp(slot);
+        _ctx.Hardpoint = hardpoint;
+        _ctx.Muzzle = _ship.HardpointMuzzle(hardpoint);
+        _ctx.ArcCenter = _ship.HardpointArcDirection(hardpoint);
+        _ctx.ArcHalfAngle = Hardpoints.HalfAngleRadians(hardpoint);
+        _ctx.Aim = _ship.ClampAimToHardpoint(hardpoint, _ship.AimDirection);
+    }
+
     private void UpdateContext()
     {
-        _ctx.Muzzle = _ship.Muzzle;
         _ctx.Aim = _ship.AimDirection;
         _ctx.Now = _now;
         _ctx.World = _world;
@@ -654,7 +671,8 @@ public partial class Playground : Node2D
     private void ShowNextLevelUp()
     {
         bool unlock = (_progress.Level >= 5 && _progress.SlotsUnlocked < 3) ||
-                      (_progress.Level >= 12 && _progress.SlotsUnlocked < 4);
+                      (_progress.Level >= 8 && _progress.SlotsUnlocked < 4) ||
+                      (_progress.Level >= 12 && _progress.SlotsUnlocked < 5);
 
         _currentOptions = unlock
             ? BuildUnlockOptions()

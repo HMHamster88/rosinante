@@ -8,6 +8,11 @@
       <stop offset="0" stop-color="#10263a"/>
       <stop offset="1" stop-color="#091522"/>
     </linearGradient>
+    <linearGradient id="bellMetal" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#d5dbe1"/>
+      <stop offset="0.5" stop-color="#8b97a3"/>
+      <stop offset="1" stop-color="#46525f"/>
+    </linearGradient>
     <linearGradient id="flame" x1="1" y1="0" x2="0" y2="0">
       <stop offset="0" stop-color="#ffd166" stop-opacity="0.95"/>
       <stop offset="1" stop-color="#ff6b35" stop-opacity="0.0"/>
@@ -93,39 +98,63 @@
   <g font-family="Segoe UI, Arial, sans-serif" font-size="8" fill="#7d91ad">
     <line x1="806" y1="360" x2="830" y2="360" stroke="#4a6182" stroke-width="1" stroke-dasharray="2 2"/>
     <text x="826" y="363" text-anchor="end">20° overlap</text>
-    <line x1="194" y1="360" x2="170" y2="360" stroke="#4a6182" stroke-width="1" stroke-dasharray="2 2"/>
-    <text x="166" y="363" text-anchor="end">20° overlap</text>
+    <line x1="194" y1="340" x2="170" y2="316" stroke="#4a6182" stroke-width="1" stroke-dasharray="2 2"/>
+    <text x="166" y="319" text-anchor="end">20° overlap</text>
   </g>
 
-  <!-- engine glow / flames -->
-  <g filter="url(#softGlow)" opacity="0.85">
-    <ellipse cx="304" cy="360" rx="34" ry="62" fill="#2aa8c4" opacity="0.12"/>
-    <polygon points="306,330 252,342 300,351" fill="url(#flame)" opacity="0.8"/>
-    <polygon points="306,360 246,360 300,371" fill="url(#flame)" opacity="0.95"/>
-    <polygon points="306,390 252,378 300,369" fill="url(#flame)" opacity="0.8"/>
+  <!-- single bell nozzle glow / flame -->
+  <g filter="url(#softGlow)" opacity="0.9">
+    <ellipse cx="232" cy="360" rx="34" ry="58" fill="#ff9b4d" opacity="0.12"/>
+    <path d="M252,336 L206,348 L224,360 L206,372 L252,384 Z" fill="url(#flame)"/>
+    <path d="M252,350 L226,356 L252,360 L226,364 L252,370 Z" fill="#fff3c4" opacity="0.85"/>
   </g>
 
-  <!-- engine block -->
+  <!-- engine block with a single F-1 style bell nozzle -->
   <g>
-    <path d="M300,314 L314,300 L372,300 L382,314 L382,406 L372,420 L314,420 L300,406 Z"
+    <path d="M300,308 L308,296 L372,296 L380,308 L380,412 L372,424 L308,424 L300,412 Z"
           fill="#101821" stroke="#4d6072" stroke-width="1.4"/>
-    <path d="M316,306 L366,306 L376,316 L376,404 L366,414 L316,414 L306,404 L306,316 Z"
+    <path d="M314,304 L366,304 L374,312 L374,408 L366,416 L314,416 L306,408 L306,312 Z"
           fill="#172330" stroke="#2a3b4d"/>
-    <line x1="332" y1="306" x2="332" y2="414" stroke="#35495d" stroke-width="2"/>
-    <line x1="348" y1="306" x2="348" y2="414" stroke="#263748" stroke-width="1"/>
-    <line x1="364" y1="310" x2="364" y2="410" stroke="#263748" stroke-width="1"/>
-    <circle cx="310" cy="329" r="11" fill="#070b10" stroke="#ff9b4d" stroke-width="1.8"/>
-    <circle cx="310" cy="360" r="12" fill="#070b10" stroke="#ffd166" stroke-width="2"/>
-    <circle cx="310" cy="391" r="11" fill="#070b10" stroke="#ff9b4d" stroke-width="1.8"/>
-    <circle cx="310" cy="360" r="5" fill="#ffd166" opacity="0.9"/>
+    <line x1="330" y1="304" x2="330" y2="416" stroke="#35495d" stroke-width="2"/>
+    <line x1="346" y1="304" x2="346" y2="416" stroke="#263748" stroke-width="1"/>
+    <line x1="362" y1="308" x2="362" y2="412" stroke="#263748" stroke-width="1"/>
+
+    <!-- turbopump plumbing -->
+    <g fill="none" stroke="#596a7b" stroke-width="2" stroke-linecap="round">
+      <path d="M330,318 C316,302 290,300 278,314"/>
+      <path d="M344,318 C356,302 380,306 382,326"/>
+      <path d="M330,402 C314,418 290,416 278,404"/>
+      <path d="M344,402 C358,418 380,414 382,394"/>
+    </g>
+    <g fill="#2b3948" stroke="#607283" stroke-width="1">
+      <rect x="334" y="340" width="22" height="40" rx="2"/>
+      <rect x="320" y="346" width="10" height="28" rx="2"/>
+    </g>
+
+    <!-- nozzle bell: throat at the block, flare toward the stern -->
+    <path d="M312,336 L252,314 L252,406 L312,384 Z" fill="url(#bellMetal)" stroke="#aeb8c2" stroke-width="1.4"/>
+    <path d="M306,344 L262,326 L262,394 L306,376 Z" fill="#05080d" stroke="#3c4652" stroke-width="1.2"/>
+    <path d="M252,314 L252,406" stroke="#d7dde3" stroke-width="5"/>
+    <ellipse cx="252" cy="360" rx="9" ry="45" fill="#05080d" stroke="#c9d1d8" stroke-width="3"/>
+    <ellipse cx="252" cy="360" rx="5" ry="34" fill="#0a0d12" stroke="#596674" stroke-width="1.2"/>
+    <path d="M256,318 L256,402" stroke="#5b6773" stroke-width="1.5"/>
+    <g fill="none" stroke="#5e6b78" stroke-width="1.2">
+      <path d="M298,340 L298,380"/>
+      <path d="M284,333 L284,387"/>
+      <path d="M270,325 L270,395"/>
+    </g>
+    <path d="M300,324 L258,308" stroke="#7f8d99" stroke-width="2"/>
+    <path d="M300,396 L258,412" stroke="#7f8d99" stroke-width="2"/>
+    <circle cx="306" cy="360" r="9" fill="#0a0d12" stroke="#ffb45c" stroke-width="1.5"/>
+    <circle cx="306" cy="360" r="4" fill="#ffd166" opacity="0.9"/>
   </g>
 
   <!-- hull silhouette: faceted, with hard chines and a flat stern -->
-  <path d="M724,360 L700,348 L686,334 L648,322 L618,312 L610,302 L560,298 L500,296 L450,300 L404,308 L368,320 L340,334 L326,348 L326,372 L340,386 L368,400 L404,412 L450,420 L500,424 L560,422 L610,418 L618,408 L648,398 L686,386 L700,372 Z"
+  <path d="M724,348 L704,342 L674,332 L658,324 L620,318 L560,316 L500,316 L440,318 L400,322 L380,330 L372,340 L372,380 L380,390 L400,398 L440,402 L500,404 L560,404 L620,402 L658,396 L674,388 L704,378 L724,372 Z"
         fill="none" stroke="#62fff0" stroke-width="6" opacity="0.12"/>
-  <path d="M724,360 L700,348 L686,334 L648,322 L618,312 L610,302 L560,298 L500,296 L450,300 L404,308 L368,320 L340,334 L326,348 L326,372 L340,386 L368,400 L404,412 L450,420 L500,424 L560,422 L610,418 L618,408 L648,398 L686,386 L700,372 Z"
+  <path d="M724,348 L704,342 L674,332 L658,324 L620,318 L560,316 L500,316 L440,318 L400,322 L380,330 L372,340 L372,380 L380,390 L400,398 L440,402 L500,404 L560,404 L620,402 L658,396 L674,388 L704,378 L724,372 Z"
         fill="url(#hullFill)" stroke="#7fe7ff" stroke-width="2"/>
-  <path d="M724,360 L700,348 L686,334 L648,322 L618,312 L610,302 L560,298 L500,296 L450,300 L404,308 L368,320 L340,334 L326,348 L326,372 L340,386 L368,400 L404,412 L450,420 L500,424 L560,422 L610,418 L618,408 L648,398 L686,386 L700,372 Z"
+  <path d="M724,348 L704,342 L674,332 L658,324 L620,318 L560,316 L500,316 L440,318 L400,322 L380,330 L372,340 L372,380 L380,390 L400,398 L440,402 L500,404 L560,404 L620,402 L658,396 L674,388 L704,378 L724,372 Z"
         fill="none" stroke="#2aa8c4" stroke-width="1" opacity="0.45"/>
 
   <!-- hard-edged side hardpoint sponsons -->
@@ -146,48 +175,58 @@
   <path d="M352,340 L334,326 L342,344 Z" fill="#a81f2a" opacity="0.7"/>
   <path d="M352,380 L334,394 L342,376 Z" fill="#a81f2a" opacity="0.7"/>
 
-  <!-- armored deck plates: angular slabs, not one smooth oval -->
-  <path d="M646,346 L618,326 L570,318 L510,316 L468,318 L444,330 L452,342 L516,344 L592,344 Z"
-        fill="#c3cad1" opacity="0.92" stroke="#e4e9ed" stroke-width="1"/>
-  <path d="M646,374 L618,394 L570,402 L510,404 L468,402 L444,390 L452,378 L516,376 L592,376 Z"
-        fill="#74838f" opacity="0.8" stroke="#a7b4bf" stroke-width="1"/>
-  <path d="M474,326 L520,322 L554,326 L540,338 L490,340 L458,334 Z"
-        fill="#e1e6e9" opacity="0.55"/>
-  <path d="M492,344 L548,344 L538,352 L500,352 Z" fill="#232f3c" opacity="0.9"/>
-  <path d="M492,368 L548,368 L538,376 L500,376 Z" fill="#232f3c" opacity="0.9"/>
+  <!-- straight armor rails -->
+  <rect x="404" y="318" width="180" height="8" fill="#1a2837" stroke="#455c72" stroke-width="1"/>
+  <rect x="404" y="394" width="180" height="8" fill="#1a2837" stroke="#455c72" stroke-width="1"/>
+
+  <!-- armored deck: large rectangular plates -->
+  <path d="M430,326 L618,326 L626,332 L626,350 L618,356 L430,356 L422,350 L422,332 Z"
+        fill="#c3cad1" opacity="0.94" stroke="#e4e9ed" stroke-width="1"/>
+  <path d="M430,364 L618,364 L626,370 L626,388 L618,394 L430,394 L422,388 L422,370 Z"
+        fill="#74838f" opacity="0.82" stroke="#a7b4bf" stroke-width="1"/>
+  <path d="M438,332 L610,332 M438,348 L610,348 M438,372 L610,372 M438,388 L610,388"
+        stroke="#8d9aa5" stroke-width="0.7" opacity="0.7"/>
+  <g fill="none" stroke="#4b5b68" stroke-width="1" opacity="0.85">
+    <path d="M470 326V356M510 326V356M550 326V356M590 326V356"/>
+    <path d="M470 364V394M510 364V394M550 364V394M590 364V394"/>
+  </g>
   <g fill="#202b38" stroke="#465767" stroke-width="0.8">
-    <rect x="486" y="352" width="26" height="5" rx="1"/>
-    <rect x="486" y="363" width="26" height="5" rx="1"/>
-    <rect x="532" y="352" width="20" height="5" rx="1"/>
-    <rect x="532" y="363" width="20" height="5" rx="1"/>
+    <rect x="486" y="336" width="26" height="6" rx="1"/>
+    <rect x="486" y="346" width="26" height="4" rx="1"/>
+    <rect x="532" y="336" width="20" height="6" rx="1"/>
+    <rect x="532" y="346" width="20" height="4" rx="1"/>
+    <rect x="486" y="374" width="26" height="6" rx="1"/>
+    <rect x="486" y="384" width="26" height="4" rx="1"/>
+    <rect x="532" y="374" width="20" height="6" rx="1"/>
+    <rect x="532" y="384" width="20" height="4" rx="1"/>
   </g>
 
   <!-- red nacelle stripes and angular nose wedge -->
-  <path d="M688,380 L650,394 L596,405 L548,410" fill="none" stroke="#b41f2c" stroke-width="3.2" opacity="0.9"/>
-  <path d="M688,340 L650,326 L596,315 L548,310" fill="none" stroke="#b41f2c" stroke-width="2.2" opacity="0.65"/>
-  <path d="M724,360 L694,342 L664,340 L646,352 L612,358 L646,368 L664,380 L694,378 Z"
+  <path d="M688,380 L650,390 L596,398 L548,402" fill="none" stroke="#b41f2c" stroke-width="3.2" opacity="0.9"/>
+  <path d="M688,340 L650,330 L596,322 L548,318" fill="none" stroke="#b41f2c" stroke-width="2.2" opacity="0.65"/>
+  <path d="M724,348 L700,344 L674,352 L650,360 L674,368 L700,376 L724,372 Z"
         fill="#a81f2a" stroke="#ff5a64" stroke-width="1.1"/>
-  <path d="M704,360 L672,350 L656,360 L672,370 Z" fill="#05080d" opacity="0.9"/>
-  <path d="M682,346 L650,336 L634,344" fill="none" stroke="#ff6a73" stroke-width="1.3" opacity="0.8"/>
-  <path d="M682,374 L650,384 L634,376" fill="none" stroke="#ff6a73" stroke-width="1.3" opacity="0.8"/>
-  <path d="M620,326 L620,394" stroke="#a81f2a" stroke-width="2" opacity="0.7"/>
+  <path d="M708,354 L680,360 L708,366 Z" fill="#05080d" opacity="0.9"/>
+  <path d="M690,346 L660,336 L640,344" fill="none" stroke="#ff6a73" stroke-width="1.3" opacity="0.8"/>
+  <path d="M690,374 L660,384 L640,376" fill="none" stroke="#ff6a73" stroke-width="1.3" opacity="0.8"/>
+  <path d="M620,322 L620,398" stroke="#a81f2a" stroke-width="2" opacity="0.7"/>
 
   <!-- panel seams, vents and small details -->
   <g fill="none" stroke="#223446" stroke-width="1" opacity="0.85">
-    <path d="M652 360 L620 360 M610 302 L610 418 M560 298 L560 422 M500 296 L500 424 M450 300 L450 420 M404 308 L404 412 L368 320 L368 400"/>
-    <path d="M672 336 L672 384 M632 326 L632 394 M588 318 L588 402 M540 308 L540 412 M492 298 L492 422"/>
+    <path d="M650 360 L620 360 M658 324 L658 396 M620 318 L620 402 M560 316 L560 404 M500 316 L500 404 M440 318 L440 402 M400 322 L400 398 L380 330 L380 390"/>
+    <path d="M632 326 L632 394 M588 318 L588 402 M540 316 L540 404 M492 316 L492 404"/>
   </g>
   <g fill="#0a1018" stroke="#3d5062" stroke-width="0.8">
-    <rect x="404" y="348" width="18" height="8" rx="1"/>
-    <rect x="404" y="364" width="18" height="8" rx="1"/>
-    <rect x="364" y="348" width="12" height="8" rx="1"/>
-    <rect x="364" y="364" width="12" height="8" rx="1"/>
+    <rect x="404" y="348" width="16" height="8" rx="1"/>
+    <rect x="404" y="364" width="16" height="8" rx="1"/>
+    <rect x="382" y="348" width="10" height="8" rx="1"/>
+    <rect x="382" y="364" width="10" height="8" rx="1"/>
   </g>
   <g fill="#8fa1b2">
     <circle cx="640" cy="334" r="1.3"/><circle cx="640" cy="386" r="1.3"/>
     <circle cx="600" cy="324" r="1.3"/><circle cx="600" cy="396" r="1.3"/>
-    <circle cx="550" cy="316" r="1.3"/><circle cx="550" cy="404" r="1.3"/>
-    <circle cx="470" cy="314" r="1.3"/><circle cx="470" cy="406" r="1.3"/>
+    <circle cx="550" cy="320" r="1.3"/><circle cx="550" cy="400" r="1.3"/>
+    <circle cx="470" cy="320" r="1.3"/><circle cx="470" cy="400" r="1.3"/>
   </g>
 
   <!-- central turret base -->
@@ -326,6 +365,6 @@
     <text x="548" y="654" fill="#7d91ad" font-size="9">Front, center and rear fire read as separate tracks.</text>
   </g>
 
-  <text x="40" y="704" fill="#4a6182" font-family="Segoe UI, Arial, sans-serif" font-size="9">PROPOSED UNLOCK · START 01–02 · LV5 SPINAL 05 · LV8 AFT 03 · LV12 AFT 04</text>
+  <text x="40" y="704" fill="#4a6182" font-family="Segoe UI, Arial, sans-serif" font-size="9">PROPOSED UNLOCK · START 01–02 · LV5 AFT 03 · LV8 AFT 04 · LV12 SPINAL 05</text>
   <text x="1240" y="704" fill="#4a6182" font-family="Segoe UI, Arial, sans-serif" font-size="9" text-anchor="end">DESIGN MOCK · NOT IMPLEMENTED</text>
 </svg>

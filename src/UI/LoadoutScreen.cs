@@ -16,12 +16,13 @@ namespace Rosinante.UI;
 public partial class LoadoutScreen : Control
 {
     private const int MenuUnlockedSlots = 2;
-    private const int TotalSlots = 4;
+    private const int TotalSlots = 5;
 
     private static readonly Color SlotAColor = new("62fff0");
     private static readonly Color SlotBColor = new("ffb86b");
     private static readonly Color SlotCColor = new("9dff8a");
     private static readonly Color SlotDColor = new("c79bff");
+    private static readonly Color SlotEColor = new("ff7ab6");
     private static readonly Color UnassignedAccent = new("4a6182");
     private static readonly Color TextColor = new("dbe7f5");
     private static readonly Color Muted = new("7d91ad");
@@ -206,6 +207,7 @@ public partial class LoadoutScreen : Control
                 && _ribbons.SlotFor(_cards[1].Instrument) == 2;
 
             bool dropPassthrough = _cards.Count > 1 && _cards[1].View.WeaponPickerPassesDrops;
+            bool fiveSlots = _cards.Count == TotalSlots;
 
             bool pickerOk = false;
             if (_cards.Count > 1)
@@ -232,12 +234,13 @@ public partial class LoadoutScreen : Control
 
             if (matches < 1 || matches >= _tracks.Count || _ribbons.RowCount == 0
                 || !detailOk || !dropped || !secondDropped || !badgesOk
-                || !dropPassthrough || !pickerOk || !zoomOk || !lockedRejected
-                || !externalOk)
+                || !fiveSlots || !dropPassthrough || !pickerOk || !zoomOk
+                || !lockedRejected || !externalOk)
             {
                 GD.PushError($"Loadout smoke failed: search={matches}, rows={_ribbons.RowCount}, " +
                              $"detail={detailOk}, dropped={dropped}, second={secondDropped}, " +
-                             $"badges={badgesOk}, passthrough={dropPassthrough}, " +
+                             $"badges={badgesOk}, fiveSlots={fiveSlots}, " +
+                             $"passthrough={dropPassthrough}, " +
                              $"picker={pickerOk}, zoom={zoomOk}, external={externalOk}, " +
                              $"lockedRejected={lockedRejected}");
                 GetTree().Quit(1);
@@ -1350,6 +1353,7 @@ public partial class LoadoutScreen : Control
         1 => SlotBColor,
         2 => SlotCColor,
         3 => SlotDColor,
+        4 => SlotEColor,
         _ => UnassignedAccent,
     };
 

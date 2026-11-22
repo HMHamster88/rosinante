@@ -56,6 +56,9 @@ public sealed class WeaponContext
 {
     public Vector2 Muzzle;
     public Vector2 Aim;
+    public Vector2 ArcCenter;
+    public float ArcHalfAngle = Mathf.Pi;
+    public int Hardpoint;
     public double Now;
 
     public CollisionWorld World = null!;
@@ -66,8 +69,15 @@ public sealed class WeaponContext
 
     public System.Action<float>? Recoil;
 
-    /// <summary>Raised for discrete shots (bolts/missiles), not beam ticks.</summary>
-    public System.Action? OnShot;
+    /// <summary>Raised for discrete shots (bolts/missiles), with the firing hardpoint.</summary>
+    public System.Action<int>? OnShot;
+
+    public bool InArc(Vector2 direction)
+    {
+        if (ArcHalfAngle >= Mathf.Pi) return true;
+        if (direction.LengthSquared() < 1e-6f) return false;
+        return Mathf.Abs(ArcCenter.AngleTo(direction.Normalized())) <= ArcHalfAngle;
+    }
 }
 
 public abstract class WeaponRuntime

@@ -18,7 +18,7 @@ public partial class Hud : CanvasLayer
 {
     private static readonly Color[] SlotAccents =
     {
-        new("62fff0"), new("ffb86b"), new("c084fc"), new("8dffb0"),
+        new("62fff0"), new("ffb86b"), new("9dff8a"), new("c79bff"), new("ff7ab6"),
     };
 
     private static readonly Color RowText = new("dbe7f5");
@@ -44,7 +44,7 @@ public partial class Hud : CanvasLayer
     private Label _hullText = null!;
     private Label _status = null!;
     private Button _levelUp = null!;
-    private readonly SlotRow[] _rows = new SlotRow[4];
+    private readonly SlotRow[] _rows = new SlotRow[5];
 
     /// <summary>Raised when the player clicks the pending level-up prompt.</summary>
     public Action? LevelUpPressed;
@@ -73,7 +73,7 @@ public partial class Hud : CanvasLayer
         {
             var root = new Control
             {
-                Position = new Vector2(20f, 540f + i * 22f),
+                Position = new Vector2(20f, 520f + i * 20f),
                 Size = new Vector2(230f, 20f),
                 Visible = false,
             };

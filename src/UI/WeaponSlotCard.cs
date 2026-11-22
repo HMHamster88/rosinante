@@ -33,7 +33,7 @@ public partial class WeaponSlotCard : PanelContainer
 
     public override void _Ready()
     {
-        CustomMinimumSize = new Vector2(288, 76);
+        CustomMinimumSize = new Vector2(224, 76);
         MouseFilter = MouseFilterEnum.Stop;
 
         _style = new StyleBoxFlat
@@ -211,5 +211,11 @@ public partial class WeaponSlotCard : PanelContainer
         return true;
     }
 
-    private static int LevelFor(int index) => index == 2 ? 5 : index == 3 ? 8 : 1;
+    private static int LevelFor(int index) => index switch
+    {
+        2 => 5,
+        3 => 8,
+        4 => 12,
+        _ => 1,
+    };
 }

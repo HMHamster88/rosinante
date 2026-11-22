@@ -70,7 +70,7 @@ public sealed class LaserWeapon : WeaponRuntime
         _activeUntil = System.Math.Max(_activeUntil, ctx.Now + Def.BeamDuration);
 
         Fired++;
-        ctx.OnShot?.Invoke();
+        ctx.OnShot?.Invoke(ctx.Hardpoint);
     }
 
     public override void Tick(double delta, WeaponContext ctx)

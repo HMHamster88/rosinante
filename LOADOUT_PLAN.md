@@ -116,8 +116,8 @@ are all visible.
 - **Slot badges on every row make the mapping bidirectional.** The player can
   see “Hi-hat feeds slot 1” without reading the slot strip, and selecting a
   slot can highlight its row. Drag-and-drop is the fast path; badges and
-  `1`–`4` are the precise/keyboard path.
-- **A horizontal slot strip keeps all four hardpoints comparable.** Four
+  `1`–`5` are the precise/keyboard path.
+- **A horizontal slot strip keeps all five hardpoints comparable.** Five
   compact cards fit at 1280×720 without scrolling, so the cost of moving a
   binding from slot 1 to slot 2 is immediately visible. Locked cards reserve
   space for progression without pretending to be interactive.
@@ -191,7 +191,7 @@ the coordinator/state owner.
 | `TrackSearchBar` | search `LineEdit`, filtered result popup, selected title/format/duration, prev/next. |
 | `TransportBar` | play/pause, stop, restart, loop toggle, time label, scrub slider, playhead polling. |
 | `InstrumentRibbonList` | custom-drawn scrollable rows: label, slot badges, per-instrument ribbon, playhead, order separators. |
-| `WeaponSlotStrip` | four compact slot cards, weapon chooser, bound instrument, lock state, selection. |
+| `WeaponSlotStrip` | five compact slot cards, weapon chooser, bound instrument, lock state, selection. |
 | `WeaponDetailPanel` | selected weapon description/stats, trigger estimate, validation warnings. |
 | `LoadoutPanel` | reusable content root with `Menu`/`InRun` modes. Owns selection, ribbons, slots and detail; signals `CloseRequested` and `Applied`. |
 | `LoadoutScreen` | menu-scene wrapper: finds tracks, hosts `LoadoutPanel` in `Menu` mode, saves `RunConfig` and launches. |
@@ -328,7 +328,7 @@ Rules:
   the ribbon scrolls under it.
 
 ### Slot strip and weapon detail
-- Menu mode: four cards in a row, two unlocked; locked cards show level
+- Menu mode: five cards in a row, two unlocked; locked cards show level
   requirement. In-run mode: one card per owned hardpoint (`_slots.Count`), no
   locked placeholders and no unlocking.
 - Each card has a weapon selector (MG/Laser/Torpedo) and shows the bound
@@ -410,7 +410,7 @@ labels (`weapon.stat.damage`, `.dps`, `.interval`, `.range`, `.bank`,
 ## Tests and acceptance
 
 Managed/Godot checks:
-- Existing 426 tracker tests and 176 Godot checks stay green.
+- Existing 426 tracker tests and 185 Godot checks stay green.
 - New Godot `--smoke` assertions:
   - search `Foregone` returns exactly one result, selecting it updates
     title/length and reloads the ribbons;
@@ -434,7 +434,7 @@ Managed/Godot checks:
     no longer calls `ChangeSceneToFile`.
 - Localization key parity passes for EN/RU.
 - Loadout smoke line kept/expanded:
-  `Loadout smoke: 10 tracks, N ribbon rows, 4 slot cards, ...`.
+  `Loadout smoke: 10 tracks, N ribbon rows, 5 slot cards, ...`.
 - `--smoke-launch` still builds a valid loadout and starts `Playground`.
 
 Manual checks:
@@ -473,7 +473,7 @@ Manual checks:
   saved **Add folder…** choice, and repeatable `--tracks-dir=PATH`). External
   module files are parsed at runtime, cached by path/size/mtime, and loaded by
   Playground through the same `TrackerSong.FromFile` fallback.
-- Verification: 426 managed tests; Godot smoke 176 checks; menu loadout smoke
+- Verification: 426 managed tests; Godot smoke 185 checks; menu loadout smoke
   covers search, 1024/5220 timeline data, exact seek, 41 ribbon rows, detail
   text, drag-and-drop on both unlocked slots, badge-to-slot mapping,
   dropdown drop pass-through, picker contents, external-folder discovery,
