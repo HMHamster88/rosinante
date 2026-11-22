@@ -1,8 +1,11 @@
 # Loadout screen redesign — plan
 
-Status: **proposed**. This document plans the next Loadout UI pass: searchable
-track selection with transport controls, a per-instrument track ribbon, weapon
-slot assignment from the instrument rows, and a weapon description panel.
+Status: **approved direction, implementation not started**. Decisions locked:
+zoomable coarse/fine ribbon grid, drag-and-drop binding with badge/keyboard
+fallbacks, and exact row-level seek from day one. This document plans the next
+Loadout UI pass: searchable track selection with transport controls, a
+per-instrument track ribbon, weapon slot assignment from the instrument rows,
+and a weapon description panel.
 
 Current implementation: `src/UI/LoadoutScreen.cs` (fixed 1280×720 absolute
 positions), `src/UI/TimelineBar.cs` (one whole-track summary bar),
@@ -19,12 +22,24 @@ positions), `src/UI/TimelineBar.cs` (one whole-track summary bar),
    visually close to a tracker pattern view but spanning the full track:
    note density over time, first-play marker, order boundaries, shared
    playhead, click/drag to seek.
-3. **Assign slots from instruments.** Each instrument row carries slot badges
-   (1–4); clicking a badge binds that instrument to the slot. Selecting a row
-   or a slot keeps both views in sync.
+3. **Assign slots from instruments.** Drag an instrument row onto a slot card
+   (badges and `1`–`4` work too). Selecting a row or a slot keeps both views in
+   sync.
 4. **Explain every weapon.** A detail panel below the slot strip shows the
    selected weapon's role, behaviour, stats, bound instrument, trigger rate
    and validation warnings.
+
+## Confirmed decisions
+
+- **Zoomable coarse/fine grid.** The import stores a high-resolution base
+  timeline; the ribbon aggregates it into coarse or fine columns. Default is
+  chosen from the available width; the user can zoom in/out.
+- **Drag-and-drop is the primary binding gesture.** Drag an instrument row
+  onto a slot card. Clicking a slot badge and pressing `1`–`4` remain as
+  keyboard/mouse fallbacks.
+- **Exact seek from day one.** Store row/order start times in the song resource
+  and seek to the row containing the requested time, not a proportional order
+  jump.
 
 ## Screen layout (1280×720 reference)
 
@@ -81,23 +96,51 @@ tests.
 
 ## Data additions
 
-### Finer ribbon buckets
+### Zoomable ribbon grid
 
 `TrackerTimeline.BucketCount` is 64 today (≈3.9 s per cell on a 4-minute
-track). Raise it to **512** (≈0.5 s per cell) for the tracker-like grid.
+track). The import will store a **high-resolution base** of **1024 buckets**
+(≈0.25 s per cell on a 4-minute track); the ribbon aggregates that base into
+the visible columns.
 
-- `TrackerSong.InstrumentBuckets` grows to `(samples + 1) × 512` ints.
-  Worst case (256 samples) is ~512 KB per track; the library is modest and the
-  data lives in imported resources.
+- `TrackerSong.InstrumentBuckets` grows to `(samples + 1) × 1024` ints.
+  A 99-sample track is ~405 KB; the 256-sample worst case is ~1 MB. This is
+  acceptable for imported resources and gives enough headroom for a fine view.
+- The ribbon exposes **Coarse / Auto / Fine**:
+  - Coarse: aggregate 8 base buckets per column (~2 s on a 4-minute track).
+  - Auto: choose the aggregation from the ribbon width (target ~2–4 px per
+    column), roughly 256–512 columns at 1280×720.
+  - Fine: 1 base bucket per column; horizontal scrolling when the width is
+    insufficient.
+  - `+`/`-`, `Ctrl+wheel`, or a small segmented control changes the zoom.
+- Density is summed over aggregated buckets and log-normalized per instrument,
+  so coarse and fine views stay comparable.
 - Add `OrderStartSeconds` + `OrderPatterns` to `TrackerSong`, filled from
-  `SongLength.Rows`/order transitions, so ribbons can draw order separators.
+  `SongLength.Rows`/order transitions, so ribbons can draw order separators at
+  every zoom level.
 - Re-import all `assets/music` modules (`godot --headless --import`) after the
   change. Keep the UI working with the old bucket count as a fallback (clamp
   and scale by `TimelineBuckets`), so stale/odd resources do not crash.
 
-No engine playback changes are required for the ribbon. A later optional
-improvement is exact time→order/row seeking; the first pass can use the
-existing approximate `SeekToSeconds`.
+### Exact seek map
+
+The transport and ribbon clicks must land on the row that contains the
+requested time, not a proportional order estimate.
+
+- At import, store first-pass row timings on `TrackerSong`:
+  `RowStartSeconds` (`PackedFloat32Array`), `RowOrder` and `RowRow`
+  (`PackedInt32Array`), plus `OrderStartSeconds`/`OrderPatterns`.
+  `SongLength.Rows` already provides order, row and start time; this is a
+  serialization of that existing walk.
+- Extend `TrackerPlayer.SeekToSeconds(double)`:
+  - binary-search `RowStartSeconds` for the target;
+  - call `SeekToOrderRow(RowOrder[i], RowRow[i])`;
+  - clamp to the song end;
+  - fall back to the old approximate order jump when the arrays are empty
+    (older resources).
+- The transport time display and playhead use `PlaybackSeconds` after the
+  seek; row-granularity is the intended precision.
+- Add a smoke assertion that seeking to `2:00` lands within one row of 120 s.
 
 ### Weapon presentation
 
@@ -139,8 +182,9 @@ _sortMode (Plays | FirstPlay | Name)
 
 Rules:
 - Row click selects the instrument and updates the audition label.
-- Badge click assigns the selected instrument to that slot, selects the slot,
-  and re-runs validation.
+- Dragging a row over a slot card highlights the card; dropping binds the
+  dragged instrument to that slot. Badge click and `1`–`4` assign the same
+  way for keyboard/mouse users.
 - Slot click selects the slot, highlights/scrolls its instrument row into view.
 - Track change resets selection, loads/plays preview from 0, refreshes ribbons
   and slots; `--track=N` keeps working.
@@ -153,28 +197,31 @@ Rules:
 - `Up`/`Down` move through results, `Enter` selects, `Esc` closes.
 - The selected title always shows format and duration.
 - `Space` play/pause, `Left`/`Right` seek ±5 s, `L` loop, `R` restart.
-- Scrub/ribbon click calls `TrackerPlayer.SeekToSeconds`; show the current
-  time and total. Keep the existing approximate seek first, then add exact
-  order/row mapping if the coarse jump feels wrong in playtest.
+- Scrub/ribbon click calls the exact `TrackerPlayer.SeekToSeconds` (row map),
+  then shows the current time and total.
 - The playhead is drawn once across all ribbons and updates from
   `TrackerPlayer.PlaybackSeconds`.
 
 ### Instrument ribbons
 - One row per instrument with `Plays > 0` by default; “audible only” toggle.
+- **Coarse / Auto / Fine** zoom; horizontal scrolling in Fine when needed.
 - Ribbon cells use a log-scaled density heat ramp; the assigned slot accent
   tints the row border and badge, not the data (density stays readable).
 - First-play tick and order separators are drawn per row; hover shows a
   tooltip with time and note count.
 - Clicking a ribbon seeks to that fraction; clicking the row outside the
   ribbon selects only.
-- Wheel scrolls the list; the playhead stays fixed while the ribbon scrolls
-  under it.
+- Dragging a row starts the slot-binding drag; the drag preview shows the
+  instrument name, plays and first-play clock.
+- Wheel scrolls the list; `Ctrl+wheel` zooms; the playhead stays fixed while
+  the ribbon scrolls under it.
 
 ### Slot strip and weapon detail
 - Four cards in a row; locked cards show level requirement and are not
   focusable for assignment.
 - Each unlocked card has a weapon selector (MG/Laser/Torpedo) and shows the
-  bound instrument (`← Name · plays`).
+  bound instrument (`← Name · plays`). It is a drop target for instrument
+  rows; locked cards reject drops with a tooltip.
 - Selecting a card highlights its bound row and fills the detail panel.
 - Changing the weapon updates the detail immediately; an unbound slot shows
   the weapon description plus “no instrument — this weapon will never fire.”
@@ -214,19 +261,23 @@ labels (`weapon.stat.damage`, `.dps`, `.interval`, `.range`, `.bank`,
 
 ## Implementation phases
 
-1. **Data + skeleton (S).**
-   - Bump ribbon buckets to 512, store order boundaries, re-import.
+1. **Data + skeleton (S/M).**
+   - Raise base ribbon buckets to 1024, store order boundaries and the exact
+     row seek map, re-import all tracks.
+   - Extend `TrackerPlayer.SeekToSeconds` to binary-search the row map.
    - Replace absolute layout with `MarginContainer`/`VBoxContainer`.
    - Add `TrackSearchBar` + `TransportBar`; keep current instrument list and
      slot cards as placeholders connected to the same state.
 2. **Ribbons (M).**
-   - Implement `InstrumentRibbonList` with scroll, badges, density grid,
-     first-play/order markers, playhead, hover/seek.
+   - Implement `InstrumentRibbonList` with scroll, badges, coarse/auto/fine
+     aggregation, density grid, first-play/order markers, playhead, hover/seek.
+   - Add the drag source (instrument row → slot card) with a preview label.
    - Preserve the current flash-on-note behavior by feeding `OnPreviewNote`
      into the selected/bound row.
 3. **Slot strip (M).**
-   - Convert the four stacked cards into the compact strip, connect badges to
-     assignment, select/scroll synchronization, lock states.
+   - Convert the four stacked cards into the compact strip, make them drop
+     targets, connect badges/keyboard assignment, select/scroll
+     synchronization, lock states.
 4. **Weapon detail (S/M).**
    - Presentation catalog, descriptions/stats/trigger estimate, warnings,
      localized strings.
@@ -244,8 +295,12 @@ Managed/Godot checks:
   - ribbon row count equals the number of audible instruments;
   - transport toggles pause/play, restart resets time, loop changes
     `TrackerPlayer.Loop`;
-  - clicking a slot badge assigns the selected instrument and updates
+  - exact seek to 2:00 lands within one row of 120 s;
+  - dropping an instrument row on a slot card binds it and updates
     `RunConfig` on launch;
+  - clicking a slot badge and pressing `1`–`4` produce the same binding;
+  - coarse/fine zoom changes the visible column count and keeps the same
+    density totals;
   - weapon detail is non-empty and changes for MG/Laser/Torpedo;
   - locked slots reject assignment.
 - Localization key parity passes for EN/RU.
@@ -256,6 +311,11 @@ Managed/Godot checks:
 Manual checks:
 - 14 tracks searchable; `Foregone.it` loads and previews.
 - Ribbons are legible at 4 minutes and 14 tracks; playhead stays aligned.
+- Coarse/fine zoom keeps order separators aligned and scrolling smooth at
+  fine granularity.
+- Dragging a row to a slot works with the mouse; dropping on a locked slot
+  is rejected; Esc cancels a drag.
+- Exact seek from the scrub bar and ribbons lands on the intended row.
 - Assigning the same instrument to two slots is visible in both the ribbon
   badges and validation.
 - Pausing/resuming does not lose the selected row/slot.
@@ -263,7 +323,6 @@ Manual checks:
 
 ## Out of scope (this pass)
 
-- Drag-and-drop from instrument row to slot (click badges first; drag later).
 - Waveform/sample preview or a real pattern grid with notes/channels.
 - Per-channel mute/solo, BPM/row inspector, exact loop-range editing.
 - Weapon balance changes or new weapon types.
