@@ -63,25 +63,38 @@
   <text x="41" y="70" fill="#4a6182" font-family="Segoe UI, Arial, sans-serif" font-size="11" letter-spacing="1.5">// HARDPOINT LAYOUT v2 — DESIGN MOCK</text>
   <text x="40" y="104" fill="#dbe7f5" font-family="Segoe UI, Arial, sans-serif" font-size="16">5 weapon slots</text>
   <text x="174" y="104" fill="#7d91ad" font-family="Segoe UI, Arial, sans-serif" font-size="13">2 fore · 2 aft · 1 spinal</text>
+  <text x="40" y="126" fill="#4a6182" font-family="Segoe UI, Arial, sans-serif" font-size="10">160° port/starboard fans · 20° overlap at bow and stern · spinal 360°</text>
 
-  <!-- firing arcs (behind hull): front/rear 160° hemispheres -->
+  <!-- firing arcs (behind hull): 160° port/starboard fans, 20° overlap at bow and stern -->
   <g>
-    <path d="M608,301 L639,483 A185,185 0 0 0 639,119 Z" fill="#62fff0" fill-opacity="0.055" stroke="#62fff0" stroke-opacity="0.42" stroke-width="1.1"/>
-    <path d="M608,419 L639,601 A185,185 0 0 0 639,237 Z" fill="#ffb86b" fill-opacity="0.05" stroke="#ffb86b" stroke-opacity="0.4" stroke-width="1.1"/>
-    <path d="M383,301 L348,497 A200,200 0 0 1 348,105 Z" fill="#9dff8a" fill-opacity="0.045" stroke="#9dff8a" stroke-opacity="0.38" stroke-width="1.1"/>
-    <path d="M383,419 L348,615 A200,200 0 0 1 348,223 Z" fill="#c79bff" fill-opacity="0.045" stroke="#c79bff" stroke-opacity="0.38" stroke-width="1.1"/>
+    <!-- front port: centered 20° forward of port -->
+    <path d="M608,301 L448,208 A185,185 0 0 1 790,333 Z" fill="#62fff0" fill-opacity="0.06" stroke="#62fff0" stroke-opacity="0.42" stroke-width="1.1"/>
+    <!-- front starboard -->
+    <path d="M608,419 L790,387 A185,185 0 0 1 448,511 Z" fill="#ffb86b" fill-opacity="0.055" stroke="#ffb86b" stroke-opacity="0.4" stroke-width="1.1"/>
+    <!-- aft port: centered 20° aft of port -->
+    <path d="M383,301 L201,333 A185,185 0 0 1 543,208 Z" fill="#9dff8a" fill-opacity="0.05" stroke="#9dff8a" stroke-opacity="0.38" stroke-width="1.1"/>
+    <!-- aft starboard -->
+    <path d="M383,419 L543,511 A185,185 0 0 1 201,387 Z" fill="#c79bff" fill-opacity="0.05" stroke="#c79bff" stroke-opacity="0.38" stroke-width="1.1"/>
     <!-- spinal 360 ring -->
     <circle cx="518" cy="360" r="206" fill="none" stroke="#ff7ab6" stroke-opacity="0.24" stroke-width="1.2" stroke-dasharray="4 7"/>
     <circle cx="518" cy="360" r="150" fill="none" stroke="#ff7ab6" stroke-opacity="0.12" stroke-width="1" stroke-dasharray="2 9"/>
   </g>
 
   <!-- arc labels -->
-  <g font-family="Segoe UI, Arial, sans-serif" font-size="9" fill="#7d91ad" letter-spacing="1">
-    <text x="690" y="188" fill="#62fff0" opacity="0.8">160° FORE</text>
-    <text x="690" y="548" fill="#ffb86b" opacity="0.8">160° FORE</text>
-    <text x="292" y="188" fill="#9dff8a" opacity="0.8">160° AFT</text>
-    <text x="292" y="548" fill="#c79bff" opacity="0.8">160° AFT</text>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="9" letter-spacing="1">
+    <text x="664" y="164" fill="#62fff0" opacity="0.9">160° PORT</text>
+    <text x="664" y="560" fill="#ffb86b" opacity="0.9">160° STARBOARD</text>
+    <text x="328" y="164" fill="#9dff8a" opacity="0.9" text-anchor="end">160° PORT</text>
+    <text x="328" y="560" fill="#c79bff" opacity="0.9" text-anchor="end">160° STARBOARD</text>
     <text x="518" y="168" text-anchor="middle" fill="#ff7ab6">360° TRACKING</text>
+  </g>
+
+  <!-- bow / stern overlap tags -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="8" fill="#7d91ad">
+    <line x1="806" y1="360" x2="830" y2="360" stroke="#4a6182" stroke-width="1" stroke-dasharray="2 2"/>
+    <text x="826" y="363" text-anchor="end">20° overlap</text>
+    <line x1="194" y1="360" x2="170" y2="360" stroke="#4a6182" stroke-width="1" stroke-dasharray="2 2"/>
+    <text x="166" y="363" text-anchor="end">20° overlap</text>
   </g>
 
   <!-- engine glow / flames -->
@@ -106,36 +119,36 @@
   <g font-family="Segoe UI, Arial, sans-serif" text-anchor="middle" font-weight="700">
     <!-- slot 1 fore port -->
     <g>
-      <line x1="608" y1="301" x2="646" y2="288" stroke="#62fff0" stroke-width="3" stroke-linecap="round"/>
+      <line x1="608" y1="301" x2="618" y2="275" stroke="#62fff0" stroke-width="3" stroke-linecap="round"/>
       <circle cx="608" cy="301" r="15" fill="#07131d" stroke="#62fff0" stroke-width="2.2"/>
       <circle cx="608" cy="301" r="5" fill="#62fff0" opacity="0.9"/>
       <text x="608" y="306" fill="#07131d" font-size="12" display="none">1</text>
       <text x="585" y="278" fill="#62fff0" font-size="12">01</text>
-      <circle cx="646" cy="288" r="2.5" fill="#d8fffb" filter="url(#glow)"/>
+      <circle cx="618" cy="275" r="2.5" fill="#d8fffb" filter="url(#glow)"/>
     </g>
     <!-- slot 2 fore starboard -->
     <g>
-      <line x1="608" y1="419" x2="646" y2="432" stroke="#ffb86b" stroke-width="3" stroke-linecap="round"/>
+      <line x1="608" y1="419" x2="618" y2="445" stroke="#ffb86b" stroke-width="3" stroke-linecap="round"/>
       <circle cx="608" cy="419" r="15" fill="#07131d" stroke="#ffb86b" stroke-width="2.2"/>
       <circle cx="608" cy="419" r="5" fill="#ffb86b" opacity="0.9"/>
       <text x="585" y="452" fill="#ffb86b" font-size="12">02</text>
-      <circle cx="646" cy="432" r="2.5" fill="#ffe4c4" filter="url(#glow)"/>
+      <circle cx="618" cy="445" r="2.5" fill="#ffe4c4" filter="url(#glow)"/>
     </g>
     <!-- slot 3 aft port -->
     <g>
-      <line x1="383" y1="301" x2="345" y2="288" stroke="#9dff8a" stroke-width="3" stroke-linecap="round"/>
+      <line x1="383" y1="301" x2="373" y2="275" stroke="#9dff8a" stroke-width="3" stroke-linecap="round"/>
       <circle cx="383" cy="301" r="15" fill="#07131d" stroke="#9dff8a" stroke-width="2.2"/>
       <circle cx="383" cy="301" r="5" fill="#9dff8a" opacity="0.9"/>
       <text x="383" y="278" fill="#9dff8a" font-size="12">03</text>
-      <circle cx="345" cy="288" r="2.5" fill="#e5ffdf" filter="url(#glow)"/>
+      <circle cx="373" cy="275" r="2.5" fill="#e5ffdf" filter="url(#glow)"/>
     </g>
     <!-- slot 4 aft starboard -->
     <g>
-      <line x1="383" y1="419" x2="345" y2="432" stroke="#c79bff" stroke-width="3" stroke-linecap="round"/>
+      <line x1="383" y1="419" x2="373" y2="445" stroke="#c79bff" stroke-width="3" stroke-linecap="round"/>
       <circle cx="383" cy="419" r="15" fill="#07131d" stroke="#c79bff" stroke-width="2.2"/>
       <circle cx="383" cy="419" r="5" fill="#c79bff" opacity="0.9"/>
       <text x="383" y="452" fill="#c79bff" font-size="12">04</text>
-      <circle cx="345" cy="432" r="2.5" fill="#f0e3ff" filter="url(#glow)"/>
+      <circle cx="373" cy="445" r="2.5" fill="#f0e3ff" filter="url(#glow)"/>
     </g>
     <!-- slot 5 central spinal -->
     <g>
@@ -167,28 +180,28 @@
         <rect x="0" y="-12" width="10" height="34" fill="#62fff0"/>
         <text x="22" y="2" fill="#dbe7f5" font-size="13" font-weight="600">01  FORE PORT</text>
         <text x="22" y="18" fill="#7d91ad" font-size="9" font-family="Consolas, monospace">+12, -6.5  ·  RAIL</text>
-        <text x="300" y="2" fill="#62fff0" font-size="9" text-anchor="end">160° FORE</text>
+        <text x="300" y="2" fill="#62fff0" font-size="9" text-anchor="end">160° PORT</text>
         <text x="300" y="18" fill="#4a6182" font-size="8" text-anchor="end">MUZZLE +12.5, -7.5</text>
       </g>
       <g transform="translate(888, 276)">
         <rect x="0" y="-12" width="10" height="34" fill="#ffb86b"/>
         <text x="22" y="2" fill="#dbe7f5" font-size="13" font-weight="600">02  FORE STARBOARD</text>
         <text x="22" y="18" fill="#7d91ad" font-size="9" font-family="Consolas, monospace">+12, +6.5  ·  RAIL</text>
-        <text x="300" y="2" fill="#ffb86b" font-size="9" text-anchor="end">160° FORE</text>
+        <text x="300" y="2" fill="#ffb86b" font-size="9" text-anchor="end">160° STARBOARD</text>
         <text x="300" y="18" fill="#4a6182" font-size="8" text-anchor="end">MUZZLE +12.5, +7.5</text>
       </g>
       <g transform="translate(888, 332)">
         <rect x="0" y="-12" width="10" height="34" fill="#9dff8a"/>
         <text x="22" y="2" fill="#dbe7f5" font-size="13" font-weight="600">03  AFT PORT</text>
         <text x="22" y="18" fill="#7d91ad" font-size="9" font-family="Consolas, monospace">-13, -6.5  ·  TURRET</text>
-        <text x="300" y="2" fill="#9dff8a" font-size="9" text-anchor="end">160° AFT</text>
+        <text x="300" y="2" fill="#9dff8a" font-size="9" text-anchor="end">160° PORT</text>
         <text x="300" y="18" fill="#4a6182" font-size="8" text-anchor="end">MUZZLE -13.5, -7.5</text>
       </g>
       <g transform="translate(888, 388)">
         <rect x="0" y="-12" width="10" height="34" fill="#c79bff"/>
         <text x="22" y="2" fill="#dbe7f5" font-size="13" font-weight="600">04  AFT STARBOARD</text>
         <text x="22" y="18" fill="#7d91ad" font-size="9" font-family="Consolas, monospace">-13, +6.5  ·  TURRET</text>
-        <text x="300" y="2" fill="#c79bff" font-size="9" text-anchor="end">160° AFT</text>
+        <text x="300" y="2" fill="#c79bff" font-size="9" text-anchor="end">160° STARBOARD</text>
         <text x="300" y="18" fill="#4a6182" font-size="8" text-anchor="end">MUZZLE -13.5, +7.5</text>
       </g>
       <g transform="translate(888, 444)">
@@ -206,7 +219,7 @@
       <text x="888" y="526" fill="#62fff0" font-size="10" letter-spacing="1.4">BEHAVIOUR</text>
       <text x="888" y="546" fill="#b5c6db" font-size="10">• Projectiles spawn at the mount, outside the hull.</text>
       <text x="888" y="564" fill="#b5c6db" font-size="10">• Aim is clamped to the mount arc; reticle dims outside it.</text>
-      <text x="888" y="582" fill="#b5c6db" font-size="10">• Fore/aft mounts cover 160°; spinal mount tracks 360°.</text>
+      <text x="888" y="582" fill="#b5c6db" font-size="10">• Port/starboard mounts cover 160°, overlapping 20° at bow and stern.</text>
       <text x="888" y="600" fill="#b5c6db" font-size="10">• HUD rack order stays 1–5; colours match the loadout.</text>
     </g>
   </g>
