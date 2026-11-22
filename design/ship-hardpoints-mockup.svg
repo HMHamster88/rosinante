@@ -98,22 +98,90 @@
   </g>
 
   <!-- engine glow / flames -->
-  <g filter="url(#softGlow)" opacity="0.9">
-    <ellipse cx="322" cy="360" rx="28" ry="54" fill="#2aa8c4" opacity="0.18"/>
-    <polygon points="324,330 270,348 320,360 270,372 324,390" fill="url(#flame)"/>
+  <g filter="url(#softGlow)" opacity="0.85">
+    <ellipse cx="304" cy="360" rx="34" ry="62" fill="#2aa8c4" opacity="0.12"/>
+    <polygon points="306,330 252,342 300,351" fill="url(#flame)" opacity="0.8"/>
+    <polygon points="306,360 246,360 300,371" fill="url(#flame)" opacity="0.95"/>
+    <polygon points="306,390 252,378 300,369" fill="url(#flame)" opacity="0.8"/>
   </g>
 
-  <!-- hull -->
-  <g filter="url(#glow)">
-    <polygon points="716,360 608,423 410,441 320,414 320,306 410,279 608,297" fill="url(#hullFill)" stroke="#7fe7ff" stroke-width="2.4"/>
+  <!-- engine block -->
+  <g>
+    <rect x="300" y="298" width="82" height="124" rx="20" fill="#101821" stroke="#4d6072" stroke-width="1.4"/>
+    <rect x="318" y="304" width="58" height="112" rx="12" fill="#172330" stroke="#2a3b4d"/>
+    <line x1="332" y1="306" x2="332" y2="414" stroke="#35495d" stroke-width="2"/>
+    <line x1="348" y1="306" x2="348" y2="414" stroke="#263748" stroke-width="1"/>
+    <line x1="364" y1="310" x2="364" y2="410" stroke="#263748" stroke-width="1"/>
+    <circle cx="310" cy="329" r="11" fill="#070b10" stroke="#ff9b4d" stroke-width="1.8"/>
+    <circle cx="310" cy="360" r="12" fill="#070b10" stroke="#ffd166" stroke-width="2"/>
+    <circle cx="310" cy="391" r="11" fill="#070b10" stroke="#ff9b4d" stroke-width="1.8"/>
+    <circle cx="310" cy="360" r="5" fill="#ffd166" opacity="0.9"/>
   </g>
-  <polygon points="716,360 608,423 410,441 320,414 320,306 410,279 608,297" fill="none" stroke="#2aa8c4" stroke-width="1" opacity="0.65"/>
-  <polyline points="640,360 606,414 415,430 334,407" fill="none" stroke="#2aa8c4" stroke-width="1" opacity="0.45"/>
-  <polyline points="640,360 606,306 415,290 334,313" fill="none" stroke="#2aa8c4" stroke-width="1" opacity="0.45"/>
-  <path d="M640 360 L560 372 L470 372 M640 360 L560 348 L470 348" fill="none" stroke="#1c3b55" stroke-width="1"/>
-  <path d="M402 300 L352 318 M402 420 L352 402" stroke="#1c3b55" stroke-width="1"/>
-  <path d="M620 344 L660 352 L660 368 L620 376 Z" fill="#0b2233" stroke="#62fff0" stroke-width="1" opacity="0.9"/>
-  <path d="M668 354 L692 358 L692 362 L668 366 Z" fill="#62fff0" opacity="0.75"/>
+
+  <!-- hull silhouette -->
+  <g filter="url(#glow)">
+    <path d="M716,360 L688,342 L654,330 L610,318 L566,311 L510,308 L460,308 L410,312 L372,322 L344,336 L332,350 L328,360 L332,370 L344,384 L372,398 L410,408 L460,412 L510,412 L566,409 L610,402 L654,390 L688,378 Z"
+          fill="url(#hullFill)" stroke="#7fe7ff" stroke-width="2.2"/>
+  </g>
+  <path d="M716,360 L688,342 L654,330 L610,318 L566,311 L510,308 L460,308 L410,312 L372,322 L344,336 L332,350 L328,360 L332,370 L344,384 L372,398 L410,408 L460,412 L510,412 L566,409 L610,402 L654,390 L688,378 Z"
+        fill="none" stroke="#2aa8c4" stroke-width="1" opacity="0.55"/>
+
+  <!-- side hardpoint sponsons -->
+  <g fill="#1a2837" stroke="#455c72" stroke-width="1.2">
+    <rect x="578" y="278" width="56" height="42" rx="9"/>
+    <rect x="578" y="400" width="56" height="42" rx="9"/>
+    <rect x="352" y="278" width="56" height="42" rx="9"/>
+    <rect x="352" y="400" width="56" height="42" rx="9"/>
+  </g>
+  <g stroke="#6c8094" stroke-width="1" opacity="0.5">
+    <path d="M586 288H626M586 310H626M586 410H626M586 432H626"/>
+    <path d="M360 288H400M360 310H400M360 410H400M360 432H400"/>
+  </g>
+
+  <!-- armored deck plates -->
+  <path d="M646,348 L620,330 L570,322 L510,320 L462,322 L436,334 L446,346 L512,348 L590,350 Z"
+        fill="#c3cad1" opacity="0.9" stroke="#e4e9ed" stroke-width="1"/>
+  <path d="M646,372 L620,390 L570,398 L510,400 L462,398 L436,386 L446,374 L512,372 L590,370 Z"
+        fill="#7f8e9c" opacity="0.75" stroke="#a7b4bf" stroke-width="1"/>
+  <path d="M470,326 L520,324 L552,328 L540,338 L490,340 L462,334 Z"
+        fill="#8e9aa6" opacity="0.55"/>
+  <g fill="#202b38" stroke="#465767" stroke-width="0.8">
+    <rect x="486" y="344" width="26" height="7" rx="2"/>
+    <rect x="486" y="369" width="26" height="7" rx="2"/>
+    <rect x="532" y="344" width="20" height="7" rx="2"/>
+    <rect x="532" y="369" width="20" height="7" rx="2"/>
+  </g>
+
+  <!-- red nacelle stripes and nose wedge -->
+  <path d="M688,378 L650,392 L596,403 L548,408" fill="none" stroke="#b41f2c" stroke-width="3.2" opacity="0.9"/>
+  <path d="M688,342 L650,328 L596,317 L548,312" fill="none" stroke="#b41f2c" stroke-width="2.2" opacity="0.65"/>
+  <path d="M716,360 L676,341 L646,347 L614,356 L646,365 L676,379 Z"
+        fill="#a81f2a" stroke="#ff5a64" stroke-width="1.1"/>
+  <path d="M696,360 L664,352 L650,360 L664,368 Z" fill="#05080d" opacity="0.9"/>
+  <path d="M620,330 L620,390" stroke="#a81f2a" stroke-width="2" opacity="0.7"/>
+
+  <!-- panel seams, vents and small details -->
+  <g fill="none" stroke="#223446" stroke-width="1" opacity="0.8">
+    <path d="M652 360 L620 360 M610 318 L610 402 M566 311 L566 409 M510 308 L510 412 M460 308 L460 412 M410 312 L410 408"/>
+    <path d="M672 336 L672 384 M632 326 L632 394 M588 320 L588 400 M540 312 L540 408 M492 310 L492 410"/>
+  </g>
+  <g fill="#0a1018" stroke="#3d5062" stroke-width="0.8">
+    <rect x="404" y="348" width="18" height="8" rx="2"/>
+    <rect x="404" y="364" width="18" height="8" rx="2"/>
+    <rect x="364" y="348" width="12" height="8" rx="2"/>
+    <rect x="364" y="364" width="12" height="8" rx="2"/>
+  </g>
+  <g fill="#8fa1b2">
+    <circle cx="640" cy="334" r="1.3"/><circle cx="640" cy="386" r="1.3"/>
+    <circle cx="600" cy="324" r="1.3"/><circle cx="600" cy="396" r="1.3"/>
+    <circle cx="550" cy="316" r="1.3"/><circle cx="550" cy="404" r="1.3"/>
+    <circle cx="470" cy="314" r="1.3"/><circle cx="470" cy="406" r="1.3"/>
+  </g>
+
+  <!-- central turret base -->
+  <circle cx="518" cy="360" r="28" fill="#0e1a25" stroke="#3f566b" stroke-width="1.4"/>
+  <circle cx="518" cy="360" r="22" fill="#162635" stroke="#5f7488" stroke-width="1"/>
+  <path d="M500 360H536M518 342V378" stroke="#2b3f52" stroke-width="1"/> 
 
   <!-- hardpoint mounts -->
   <g font-family="Segoe UI, Arial, sans-serif" text-anchor="middle" font-weight="700">
