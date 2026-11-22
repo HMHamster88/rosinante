@@ -110,6 +110,15 @@ public partial class InstrumentRibbonList : Control
     public int Zoom => _zoom;
     public int RowCount => _rows.Count;
 
+    /// <summary>Badge slot (1..4, 0 = unassigned) shown for an instrument.</summary>
+    public int SlotFor(int instrument)
+    {
+        foreach (RibbonInstrument row in _rows)
+            if (row.Index == instrument)
+                return row.Slot;
+        return 0;
+    }
+
     public void SetSelection(int instrument)
     {
         _selected = instrument;

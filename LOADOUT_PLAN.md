@@ -471,10 +471,10 @@ Manual checks:
   opens the same overlay.
 - Verification: 442 managed tests; Godot smoke 192 checks; menu loadout smoke
   covers search, 1024/5220 timeline data, exact seek, 41 ribbon rows, detail
-  text, drag-and-drop on both unlocked slots, dropdown drop pass-through,
-  picker contents, zoom sync and locked-slot rejection; in-run smoke covers
-  open/apply/close, changed weapon+instrument, preserved
-  level/time/music/enemies and updated `RunConfig`.
+  text, drag-and-drop on both unlocked slots, badge-to-slot mapping,
+  dropdown drop pass-through, picker contents, zoom sync and locked-slot
+  rejection; in-run smoke covers open/apply/close, changed weapon+instrument,
+  preserved level/time/music/enemies and updated `RunConfig`.
 
 ## Out of scope (this pass)
 

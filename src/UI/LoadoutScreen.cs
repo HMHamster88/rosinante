@@ -186,6 +186,11 @@ public partial class LoadoutScreen : Control
                 && _zoom.Selected == _ribbons.Zoom;
             _ribbons.AdjustZoom(-1);
 
+            bool badgesOk = _cards.Count > 1
+                && _cards[0].Instrument != _cards[1].Instrument
+                && _ribbons.SlotFor(_cards[0].Instrument) == 1
+                && _ribbons.SlotFor(_cards[1].Instrument) == 2;
+
             bool dropPassthrough = _cards.Count > 1 && _cards[1].View.WeaponPickerPassesDrops;
 
             bool pickerOk = false;
@@ -197,12 +202,13 @@ public partial class LoadoutScreen : Control
             }
 
             if (matches != 1 || _ribbons.RowCount == 0 || !detailOk || !dropped
-                || !secondDropped || !dropPassthrough || !pickerOk || !zoomOk
-                || !lockedRejected)
+                || !secondDropped || !badgesOk || !dropPassthrough || !pickerOk
+                || !zoomOk || !lockedRejected)
             {
                 GD.PushError($"Loadout smoke failed: search={matches}, rows={_ribbons.RowCount}, " +
                              $"detail={detailOk}, dropped={dropped}, second={secondDropped}, " +
-                             $"passthrough={dropPassthrough}, picker={pickerOk}, zoom={zoomOk}, " +
+                             $"badges={badgesOk}, passthrough={dropPassthrough}, " +
+                             $"picker={pickerOk}, zoom={zoomOk}, " +
                              $"lockedRejected={lockedRejected}");
                 GetTree().Quit(1);
                 return;
@@ -211,8 +217,8 @@ public partial class LoadoutScreen : Control
             GD.Print($"Loadout smoke: {_tracks.Count} track(s), {_instruments.Count} instruments, " +
                      $"{_cards.Count} slot cards, {_ribbons.RowCount} ribbon rows, " +
                      $"search(Foregone)={matches}, detail={_detailBody.Text.Length} chars, " +
-                     $"drop={dropped}/{secondDropped}, passthrough={dropPassthrough}, " +
-                     $"picker={pickerOk}, zoom={zoomOk}, " +
+                     $"drop={dropped}/{secondDropped}, badges={badgesOk}, " +
+                     $"passthrough={dropPassthrough}, picker={pickerOk}, zoom={zoomOk}, " +
                      $"timeline {_song?.TimelineBuckets ?? 0} buckets/" +
                      $"{_song?.RowStartSeconds.Length ?? 0} rows, validation='{_validation.Text}'");
             _smokeQuit = true;
@@ -777,15 +783,15 @@ public partial class LoadoutScreen : Control
         var rows = new List<RibbonInstrument>(_instruments.Count);
         foreach (InstrumentInfo info in _instruments)
         {
-            int slot = SlotForInstrument(info.Index);
+            int card = SlotForInstrument(info.Index); // -1 = unassigned, 0-based card
             rows.Add(new RibbonInstrument
             {
                 Index = info.Index,
                 Name = info.Display,
                 Plays = info.Plays,
                 FirstSeconds = info.FirstSeconds,
-                Slot = slot,
-                Accent = slot > 0 ? SlotColor(slot - 1) : UnassignedAccent,
+                Slot = card >= 0 ? card + 1 : 0,
+                Accent = card >= 0 ? SlotColor(card) : UnassignedAccent,
                 Selected = info.Index == _auditionInstrument,
             });
         }
