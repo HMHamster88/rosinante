@@ -407,6 +407,8 @@ public partial class SmokeTests : Node
         world.RebuildGrid();
 
         var launcher = (TorpedoWeapon)WeaponLibrary.Create(WeaponKind.Torpedo);
+        int explosions = 0;
+        projectiles.Explosion += (_, _) => explosions++;
         launcher.Trigger(Note("bass", 1, instrument: 1), ctx);
 
         for (int i = 0; i < 180; i++)
@@ -418,6 +420,7 @@ public partial class SmokeTests : Node
         }
 
         Check("torpedo direct hit lands", primary.Hp < 500f);
+        Check("torpedo explosion fires a visual event", explosions == 1);
         Check("torpedo blast splashes nearby bodies", splash.Hp < 500f);
         Check("torpedo blast pushes nearby bodies",
             splash.ExternalVelocity.LengthSquared() > 0.01f || splash.Position.X != 255f);

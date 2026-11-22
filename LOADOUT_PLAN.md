@@ -410,7 +410,7 @@ labels (`weapon.stat.damage`, `.dps`, `.interval`, `.range`, `.bank`,
 ## Tests and acceptance
 
 Managed/Godot checks:
-- Existing 426 tracker tests and 185 Godot checks stay green.
+- Existing 426 tracker tests and 186 Godot checks stay green.
 - New Godot `--smoke` assertions:
   - search `Foregone` returns exactly one result, selecting it updates
     title/length and reloads the ribbons;
@@ -473,7 +473,7 @@ Manual checks:
   saved **Add folder…** choice, and repeatable `--tracks-dir=PATH`). External
   module files are parsed at runtime, cached by path/size/mtime, and loaded by
   Playground through the same `TrackerSong.FromFile` fallback.
-- Verification: 426 managed tests; Godot smoke 185 checks; menu loadout smoke
+- Verification: 426 managed tests; Godot smoke 186 checks; menu loadout smoke
   covers search, 1024/5220 timeline data, exact seek, 41 ribbon rows, detail
   text, drag-and-drop on both unlocked slots, badge-to-slot mapping,
   dropdown drop pass-through, picker contents, external-folder discovery,

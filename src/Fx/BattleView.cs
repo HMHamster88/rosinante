@@ -54,6 +54,16 @@ public partial class BattleView : Node2D
 
     public float[]? HardpointFlashes;
     public int HardpointCount = Hardpoints.Count;
+
+    private struct ExplosionFx
+    {
+        public Vector2 Position;
+        public float Radius;
+        public float Age;
+        public float Life;
+    }
+
+    private readonly List<ExplosionFx> _explosions = new();
     public float DamageFlash;
     public bool ShipInvulnerable;
 
@@ -71,10 +81,41 @@ public partial class BattleView : Node2D
         return average;
     }
 
+    public override void _Ready()
+    {
+        if (Projectiles is not null)
+            Projectiles.Explosion += AddExplosion;
+    }
+
+    public override void _ExitTree()
+    {
+        if (Projectiles is not null)
+            Projectiles.Explosion -= AddExplosion;
+    }
+
+    /// <summary>Adds a short expanding blast effect at a torpedo detonation.</summary>
+    public void AddExplosion(Vector2 position, float radius)
+    {
+        _explosions.Add(new ExplosionFx
+        {
+            Position = position,
+            Radius = Mathf.Max(8f, radius),
+            Life = 0.38f,
+        });
+    }
+
     public override void _Process(double delta)
     {
         float dt = (float)delta;
         DamageFlash = Mathf.Max(0f, DamageFlash - dt * 3f);
+
+        for (int i = _explosions.Count - 1; i >= 0; i--)
+        {
+            ExplosionFx fx = _explosions[i];
+            fx.Age += dt;
+            if (fx.Age >= fx.Life) _explosions.RemoveAt(i);
+            else _explosions[i] = fx;
+        }
 
         // The spawn ring sits outside the viewport, so culling removes a large
         // share of enemies, rocks and orbs before they cost a draw call.
@@ -107,6 +148,7 @@ public partial class BattleView : Node2D
                 DrawEnemy(enemy);
         }
 
+        DrawExplosions();
         DrawShip();
         DrawReticle();
 
@@ -351,6 +393,37 @@ public partial class BattleView : Node2D
         {
             FillTail(_hostileSegments, hostile);
             DrawMultiline(_hostileSegments, HostileBoltColor, 2f, false);
+        }
+    }
+
+    private void DrawExplosions()
+    {
+        foreach (ExplosionFx fx in _explosions)
+        {
+            float t = Mathf.Clamp(fx.Age / fx.Life, 0f, 1f);
+            float ease = 1f - (1f - t) * (1f - t);
+            float radius = fx.Radius * (0.18f + 0.92f * ease);
+            float fade = 1f - t;
+
+            DrawCircle(fx.Position, radius * 0.55f,
+                new Color(1f, 0.45f, 0.1f, 0.16f * fade));
+            DrawCircle(fx.Position, radius * 0.28f,
+                new Color(1f, 0.9f, 0.55f, 0.22f * fade));
+            DrawArc(fx.Position, radius, 0f, Mathf.Tau, 28,
+                new Color(1f, 0.72f, 0.24f, 0.85f * fade), 2.2f, false);
+            DrawArc(fx.Position, radius * 0.7f, 0f, Mathf.Tau, 22,
+                new Color(1f, 1f, 0.85f, 0.45f * fade), 1.1f, false);
+
+            for (int spark = 0; spark < 8; spark++)
+            {
+                float angle = spark * Mathf.Tau / 8f + fx.Position.X * 0.013f;
+                Vector2 direction = Vector2.FromAngle(angle);
+                float inner = radius * (0.55f + 0.12f * (spark % 3));
+                float outer = radius * (1.05f + 0.12f * ((spark + 1) % 3));
+                DrawLine(fx.Position + direction * inner,
+                    fx.Position + direction * outer,
+                    new Color(1f, 0.62f, 0.2f, 0.7f * fade), 1.5f, true);
+            }
         }
     }
 
