@@ -64,14 +64,12 @@
   <text x="40" y="104" fill="#dbe7f5" font-family="Segoe UI, Arial, sans-serif" font-size="16">5 weapon slots</text>
   <text x="174" y="104" fill="#7d91ad" font-family="Segoe UI, Arial, sans-serif" font-size="13">2 fore · 2 aft · 1 spinal</text>
 
-  <!-- firing arcs (behind hull) -->
+  <!-- firing arcs (behind hull): front/rear 160° hemispheres -->
   <g>
-    <!-- fore port / starboard 60° cones -->
-    <polygon points="608,301 834,191 834,411" fill="url(#arc1)" stroke="#62fff0" stroke-opacity="0.28" stroke-width="1"/>
-    <polygon points="608,419 834,309 834,529" fill="url(#arc2)" stroke="#ffb86b" stroke-opacity="0.26" stroke-width="1"/>
-    <!-- aft port / starboard 60° cones -->
-    <polygon points="383,301 176,200 176,402" fill="url(#arc3)" stroke="#9dff8a" stroke-opacity="0.26" stroke-width="1"/>
-    <polygon points="383,419 176,318 176,520" fill="url(#arc4)" stroke="#c79bff" stroke-opacity="0.26" stroke-width="1"/>
+    <path d="M608,301 L639,483 A185,185 0 0 0 639,119 Z" fill="#62fff0" fill-opacity="0.055" stroke="#62fff0" stroke-opacity="0.42" stroke-width="1.1"/>
+    <path d="M608,419 L639,601 A185,185 0 0 0 639,237 Z" fill="#ffb86b" fill-opacity="0.05" stroke="#ffb86b" stroke-opacity="0.4" stroke-width="1.1"/>
+    <path d="M383,301 L348,497 A200,200 0 0 1 348,105 Z" fill="#9dff8a" fill-opacity="0.045" stroke="#9dff8a" stroke-opacity="0.38" stroke-width="1.1"/>
+    <path d="M383,419 L348,615 A200,200 0 0 1 348,223 Z" fill="#c79bff" fill-opacity="0.045" stroke="#c79bff" stroke-opacity="0.38" stroke-width="1.1"/>
     <!-- spinal 360 ring -->
     <circle cx="518" cy="360" r="206" fill="none" stroke="#ff7ab6" stroke-opacity="0.24" stroke-width="1.2" stroke-dasharray="4 7"/>
     <circle cx="518" cy="360" r="150" fill="none" stroke="#ff7ab6" stroke-opacity="0.12" stroke-width="1" stroke-dasharray="2 9"/>
@@ -79,10 +77,10 @@
 
   <!-- arc labels -->
   <g font-family="Segoe UI, Arial, sans-serif" font-size="9" fill="#7d91ad" letter-spacing="1">
-    <text x="718" y="222" transform="rotate(-26 718 222)">60° FORE</text>
-    <text x="718" y="508" transform="rotate(26 718 508)">60° FORE</text>
-    <text x="226" y="234" transform="rotate(26 226 234)">60° AFT</text>
-    <text x="226" y="498" transform="rotate(-26 226 498)">60° AFT</text>
+    <text x="690" y="188" fill="#62fff0" opacity="0.8">160° FORE</text>
+    <text x="690" y="548" fill="#ffb86b" opacity="0.8">160° FORE</text>
+    <text x="292" y="188" fill="#9dff8a" opacity="0.8">160° AFT</text>
+    <text x="292" y="548" fill="#c79bff" opacity="0.8">160° AFT</text>
     <text x="518" y="168" text-anchor="middle" fill="#ff7ab6">360° TRACKING</text>
   </g>
 
@@ -153,8 +151,6 @@
 
   <!-- hull callout labels -->
   <g font-family="Segoe UI, Arial, sans-serif" font-size="9" fill="#4a6182" letter-spacing="0.6">
-    <text x="690" y="472">NOSE</text>
-    <text x="286" y="458">ENGINE</text>
     <text x="518" y="566" text-anchor="middle">HULL 44 × 18 u · MOUNTS OUTSIDE ARMOR</text>
   </g>
 
@@ -171,28 +167,28 @@
         <rect x="0" y="-12" width="10" height="34" fill="#62fff0"/>
         <text x="22" y="2" fill="#dbe7f5" font-size="13" font-weight="600">01  FORE PORT</text>
         <text x="22" y="18" fill="#7d91ad" font-size="9" font-family="Consolas, monospace">+12, -6.5  ·  RAIL</text>
-        <text x="300" y="2" fill="#62fff0" font-size="9" text-anchor="end">60° FORE</text>
+        <text x="300" y="2" fill="#62fff0" font-size="9" text-anchor="end">160° FORE</text>
         <text x="300" y="18" fill="#4a6182" font-size="8" text-anchor="end">MUZZLE +12.5, -7.5</text>
       </g>
       <g transform="translate(888, 276)">
         <rect x="0" y="-12" width="10" height="34" fill="#ffb86b"/>
         <text x="22" y="2" fill="#dbe7f5" font-size="13" font-weight="600">02  FORE STARBOARD</text>
         <text x="22" y="18" fill="#7d91ad" font-size="9" font-family="Consolas, monospace">+12, +6.5  ·  RAIL</text>
-        <text x="300" y="2" fill="#ffb86b" font-size="9" text-anchor="end">60° FORE</text>
+        <text x="300" y="2" fill="#ffb86b" font-size="9" text-anchor="end">160° FORE</text>
         <text x="300" y="18" fill="#4a6182" font-size="8" text-anchor="end">MUZZLE +12.5, +7.5</text>
       </g>
       <g transform="translate(888, 332)">
         <rect x="0" y="-12" width="10" height="34" fill="#9dff8a"/>
         <text x="22" y="2" fill="#dbe7f5" font-size="13" font-weight="600">03  AFT PORT</text>
         <text x="22" y="18" fill="#7d91ad" font-size="9" font-family="Consolas, monospace">-13, -6.5  ·  TURRET</text>
-        <text x="300" y="2" fill="#9dff8a" font-size="9" text-anchor="end">60° AFT</text>
+        <text x="300" y="2" fill="#9dff8a" font-size="9" text-anchor="end">160° AFT</text>
         <text x="300" y="18" fill="#4a6182" font-size="8" text-anchor="end">MUZZLE -13.5, -7.5</text>
       </g>
       <g transform="translate(888, 388)">
         <rect x="0" y="-12" width="10" height="34" fill="#c79bff"/>
         <text x="22" y="2" fill="#dbe7f5" font-size="13" font-weight="600">04  AFT STARBOARD</text>
         <text x="22" y="18" fill="#7d91ad" font-size="9" font-family="Consolas, monospace">-13, +6.5  ·  TURRET</text>
-        <text x="300" y="2" fill="#c79bff" font-size="9" text-anchor="end">60° AFT</text>
+        <text x="300" y="2" fill="#c79bff" font-size="9" text-anchor="end">160° AFT</text>
         <text x="300" y="18" fill="#4a6182" font-size="8" text-anchor="end">MUZZLE -13.5, +7.5</text>
       </g>
       <g transform="translate(888, 444)">
@@ -210,7 +206,7 @@
       <text x="888" y="526" fill="#62fff0" font-size="10" letter-spacing="1.4">BEHAVIOUR</text>
       <text x="888" y="546" fill="#b5c6db" font-size="10">• Projectiles spawn at the mount, outside the hull.</text>
       <text x="888" y="564" fill="#b5c6db" font-size="10">• Aim is clamped to the mount arc; reticle dims outside it.</text>
-      <text x="888" y="582" fill="#b5c6db" font-size="10">• Fore/aft mounts cover 60°; spinal mount tracks 360°.</text>
+      <text x="888" y="582" fill="#b5c6db" font-size="10">• Fore/aft mounts cover 160°; spinal mount tracks 360°.</text>
       <text x="888" y="600" fill="#b5c6db" font-size="10">• HUD rack order stays 1–5; colours match the loadout.</text>
     </g>
   </g>
