@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Godot;
 using Rosinante.Core.Music;
@@ -35,6 +36,7 @@ public partial class Playground : Node2D
         public int Index;
         public string Name = "";
         public int Plays;
+        public float FirstSeconds = -1f;
 
         public string Display => string.IsNullOrWhiteSpace(Name) ? $"sample {Index}" : Name.Trim();
     }
@@ -445,6 +447,10 @@ public partial class Playground : Node2D
             case Key.V:
                 _view.DebugShapes = !_view.DebugShapes;
                 break;
+            case Key.B:
+                _autopilot = !_autopilot;
+                _autoPick = _autopilot;
+                break;
             case Key.E:
             case Key.Space:
                 TryOpenLevelUp();
@@ -561,8 +567,8 @@ public partial class Playground : Node2D
             return;
         }
 
-        _aimTarget = _world.FindNearest(_ship.Body.Position, 900f,
-            CollisionLayer.Enemy | CollisionLayer.Asteroid);
+        _aimTarget = _world.FindNearest(_ship.Body.Position, 900f, CollisionLayer.Enemy)
+            ?? _world.FindNearest(_ship.Body.Position, 900f, CollisionLayer.Asteroid);
         if (_aimTarget is null) return;
 
         Vector2 toTarget = _aimTarget.Position - _ship.Body.Position;
@@ -921,6 +927,7 @@ public partial class Playground : Node2D
                 Index = entry["index"].AsInt32(),
                 Name = entry["name"].AsString(),
                 Plays = entry["count"].AsInt32(),
+                FirstSeconds = _song is null ? -1f : TrackTimeline.FirstPlay(_song, entry["index"].AsInt32()),
             });
         }
     }
@@ -1040,21 +1047,31 @@ public partial class Playground : Node2D
         }
         if (usable.Count == 0) usable = ranked;
 
+        // Prefer instruments that are already sounding in the intro; otherwise a
+        // direct run can bind the busiest sample and sit unarmed for a minute.
+        var early = new List<InstrumentInfo>();
+        foreach (var instrument in usable)
+        {
+            if (instrument.FirstSeconds >= 0f && instrument.FirstSeconds <= 8f)
+                early.Add(instrument);
+        }
+        var pool = early.Count >= 2 ? early : usable;
+
         _slots.Clear();
         _slots.Add(new WeaponSlot
         {
             Weapon = WeaponLibrary.Create(WeaponKind.MachineGun),
-            Instrument = usable[0].Index,
-            InstrumentName = usable[0].Display,
+            Instrument = pool[0].Index,
+            InstrumentName = pool[0].Display,
         });
 
-        if (usable.Count > 1)
+        if (pool.Count > 1)
         {
             _slots.Add(new WeaponSlot
             {
                 Weapon = WeaponLibrary.Create(WeaponKind.Torpedo),
-                Instrument = usable[1].Index,
-                InstrumentName = usable[1].Display,
+                Instrument = pool[1].Index,
+                InstrumentName = pool[1].Display,
             });
         }
 
@@ -1188,6 +1205,13 @@ public partial class Playground : Node2D
                 continue;
             }
 
+            if (arg == "--bot")
+            {
+                _autopilot = true;
+                _autoPick = true;
+                continue;
+            }
+
             if (arg == "--smoke-loadout")
             {
                 _smokeLoadout = true;
@@ -1268,7 +1292,7 @@ public partial class Playground : Node2D
                  $"lvl {_progress.Level} ({_progress.Xp}/{_progress.XpToNext})  pending {_pendingLevelUps}  " +
                  $"enemies {_director.Enemies.Count}  rocks {_field.Asteroids.Count}  " +
                  $"kills {_director.Kills}  orbs {_pickups.ActiveCount}/{_pickups.Collected}  " +
-                 $"hp {_ship.Body.Hp:F0}  slots {_slots.Count}  bolts {_projectiles.ActiveBolts}  " +
+                 $"hp {_ship.Body.Hp:F0}  slots {_slots.Count}  bot {(_autopilot ? "on" : "off")}  bolts {_projectiles.ActiveBolts}  notes {_notesSeen}  fired {_slots.Sum(s => s.Weapon.Fired)}  " +
                  $"queue {_scheduler.Count}  lead {_scheduler.LastLeadMs:F0}ms  " +
                  $"underruns {_player.UnderrunCount}  fps {Engine.GetFramesPerSecond()}  {PerfSummary()}");
     }
@@ -1288,10 +1312,11 @@ public partial class Playground : Node2D
         };
 
         var text = new StringBuilder(1200);
-        text.AppendLine("M6 · F1 overlay · C calibrate · V hitboxes · E level-up · 1-3 loadout/card · RMB aim · R restart · Esc pause");
+        text.AppendLine("M6 · F1 overlay · C calibrate · V hitboxes · E level-up · 1-3 loadout/card · RMB aim · B bot · R restart · Esc pause");
         text.AppendLine($"State {state}  run {FormatTime(_runTime)}  level {_progress.Level} " +
                         $"({_progress.Xp}/{_progress.XpToNext} xp)  pending {_pendingLevelUps}  magnet {_progress.MagnetRadius:F0}  " +
-                        $"hardpoints {_slots.Count}/{_progress.SlotsUnlocked}");
+                        $"hardpoints {_slots.Count}/{_progress.SlotsUnlocked}  bot {(_autopilot ? "ON" : "off")}  " +
+                        $"autopick {(_autoPick ? "ON" : "off")}");
         text.AppendLine($"Track: {_player.Song?.ModuleTitle} [{_player.Song?.Format}]  " +
                         $"row {_player.CurrentRow}/63  row ≈ {_clock.RowSeconds * 1000.0:F0} ms  " +
                         $"intensity {_clock.Intensity01:F2}");
@@ -1337,70 +1362,90 @@ public partial class Playground : Node2D
     }
 
     /// <summary>
-    /// Crude avoidance pilot for balance sweeps: flee nearby enemies and rocks,
-    /// stay off the barrier. It does not aim (turrets handle that).
+    /// Debug/balance pilot: face the nearest enemy so the front hardpoints can
+    /// fire, reverse away when it gets too close, and otherwise collect XP or
+    /// drift back toward the arena center. It never touches the mouse.
     /// </summary>
     private (float Thrust, float Turn) AutopilotControls()
     {
         Vector2 position = _ship.Body.Position;
-        Vector2 flee = Vector2.Zero;
-        float nearestThreat = float.MaxValue;
+        float edge = position.Length();
 
+        EnemyUnit? nearestEnemy = null;
+        float nearestEnemyDistance = float.MaxValue;
         foreach (var enemy in _director.Enemies)
         {
             if (!enemy.Body.Alive) continue;
-
-            Vector2 away = position - enemy.Body.Position;
-            float distance = away.Length();
-            if (distance < nearestThreat) nearestThreat = distance;
-            if (distance > 440f || distance < 0.01f) continue;
-
-            flee += away / distance * (1f - distance / 440f);
+            float distance = position.DistanceTo(enemy.Body.Position);
+            if (distance >= nearestEnemyDistance) continue;
+            nearestEnemyDistance = distance;
+            nearestEnemy = enemy;
         }
 
+        ArcadeBody? nearestRock = null;
+        float nearestRockDistance = float.MaxValue;
         foreach (var rock in _field.Asteroids)
         {
             if (!rock.Body.Alive) continue;
-
-            Vector2 away = position - rock.Body.Position;
-            float distance = away.Length();
-            float range = 320f + rock.Body.Radius;
-            if (distance < nearestThreat * 1.2f) nearestThreat = distance;
-            if (distance > range || distance < 0.01f) continue;
-
-            flee += away / distance * (1.5f * (1f - distance / range));
+            float distance = position.DistanceTo(rock.Body.Position);
+            if (distance >= nearestRockDistance) continue;
+            nearestRockDistance = distance;
+            nearestRock = rock.Body;
         }
 
-        float edge = position.Length();
-        if (edge > 2400f) flee -= position.Normalized() * ((edge - 2400f) / 300f);
+        Vector2 desired;
+        float thrust;
 
-        Vector2 desired = flee;
-
-        // Safe enough to detour for XP; makes the probe representative of a player.
-        if (nearestThreat > 380f)
+        if (edge > 2400f)
+        {
+            // Do not let the bot pin itself against the arena barrier.
+            desired = -position;
+            thrust = 1f;
+        }
+        else if (nearestRock is not null && nearestRockDistance < 190f)
+        {
+            // Hard avoidance beats target tracking.
+            desired = position - nearestRock.Position;
+            thrust = 1f;
+        }
+        else if (nearestEnemy is not null)
+        {
+            // Keep the nose on the target so the front pair can fire, while
+            // backing off if the enemy is already inside the danger ring.
+            desired = nearestEnemy.Body.Position - position;
+            thrust = nearestEnemyDistance < 260f ? -1f
+                : nearestEnemyDistance > 520f ? 0.8f
+                : 0.15f;
+        }
+        else
         {
             PickupSystem.Orb? target = null;
             float best = 900f;
-
             foreach (var orb in _pickups.Orbs)
             {
                 if (!orb.Active) continue;
-
                 float distance = position.DistanceTo(orb.Position);
                 if (distance >= best) continue;
-
                 best = distance;
                 target = orb;
             }
 
-            if (target.HasValue) desired = target.Value.Position - position;
+            if (target.HasValue)
+            {
+                desired = target.Value.Position - position;
+            }
+            else
+            {
+                desired = -position;
+            }
+            thrust = 1f;
         }
 
         if (desired.LengthSquared() < 0.0001f) return (0f, 0f);
 
         float delta = Mathf.Wrap(desired.Angle() - _ship.Body.Heading, -Mathf.Pi, Mathf.Pi);
         float turn = Mathf.Clamp(delta * 3f, -1f, 1f);
-        float thrust = Mathf.Abs(delta) < 1.1f ? 1f : 0.25f;
+        if (Mathf.Abs(delta) > 1.1f) thrust *= 0.25f;
         return (thrust, turn);
     }
 

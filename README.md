@@ -120,6 +120,23 @@ runtime and don't need to be inside the project or an export.
 - The arena edge is a soft force field with a hard reflective limit.
 - **Death** ends the run with stats; retry, change loadout or quit.
 
+## Debug bot
+
+`--bot` flies the ship automatically for balance sweeps: it avoids enemies and
+asteroids, collects XP, auto-targets enemies, and auto-picks level-up cards.
+`--autopilot` enables flight only; `--autopick` enables card picks only.
+
+```powershell
+# Launch a bot run directly
+& $godot --path . -- --bot
+
+# Headless balance sweep
+& $godot --headless --path . -- --bot --autoquit=300 --stress=60
+```
+
+Press **B** during a run to toggle the bot. The **F1** overlay shows `bot` and
+`autopick` state.
+
 | Control | Action |
 | --- | --- |
 | W / S | thrust forward / reverse |
@@ -132,6 +149,7 @@ runtime and don't need to be inside the project or an export.
 | F1 | debug overlay |
 | **R** | restart the run |
 | **L** | change loadout during a run (overlay; the run pauses and resumes) |
+| **B** | toggle the debug bot (auto-flight + auto-pick) |
 | **Esc** | pause (resume / restart / change loadout / quit) |
 
 ## Export (Windows)
@@ -167,7 +185,7 @@ the run and exits after 5 s. Track discovery in exports goes through
 
 ## Dev flags
 
-`--stress=N`, `--novsync`, `--autoquit=SECONDS`, `--autopick`, `--autopilot`,
+`--stress=N`, `--novsync`, `--autoquit=SECONDS`, `--autopick`, `--autopilot`, `--bot`,
 `--startlevel=N`, `--xpmult=N`, `--play`, `--list-tracks`, `--tracks-dir=PATH`.
 
 ## Performance

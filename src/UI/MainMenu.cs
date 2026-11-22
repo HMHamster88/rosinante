@@ -229,7 +229,8 @@ public partial class MainMenu : Control
         // Exported binaries cannot run a scene path from the command line, so the
         // menu can hand off to the run directly (packaged smoke tests).
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--play") >= 0 ||
-            Array.IndexOf(OS.GetCmdlineUserArgs(), "--smoke-launch") >= 0)
+            Array.IndexOf(OS.GetCmdlineUserArgs(), "--smoke-launch") >= 0 ||
+            Array.IndexOf(OS.GetCmdlineUserArgs(), "--bot") >= 0)
         {
             var tracks = TrackLibrary.Discover();
             if (tracks.Count > 0) RunConfig.UseTrack(tracks[0].Path);
