@@ -107,8 +107,10 @@
 
   <!-- engine block -->
   <g>
-    <rect x="300" y="298" width="82" height="124" rx="20" fill="#101821" stroke="#4d6072" stroke-width="1.4"/>
-    <rect x="318" y="304" width="58" height="112" rx="12" fill="#172330" stroke="#2a3b4d"/>
+    <path d="M300,314 L314,300 L372,300 L382,314 L382,406 L372,420 L314,420 L300,406 Z"
+          fill="#101821" stroke="#4d6072" stroke-width="1.4"/>
+    <path d="M316,306 L366,306 L376,316 L376,404 L366,414 L316,414 L306,404 L306,316 Z"
+          fill="#172330" stroke="#2a3b4d"/>
     <line x1="332" y1="306" x2="332" y2="414" stroke="#35495d" stroke-width="2"/>
     <line x1="348" y1="306" x2="348" y2="414" stroke="#263748" stroke-width="1"/>
     <line x1="364" y1="310" x2="364" y2="410" stroke="#263748" stroke-width="1"/>
@@ -118,58 +120,68 @@
     <circle cx="310" cy="360" r="5" fill="#ffd166" opacity="0.9"/>
   </g>
 
-  <!-- hull silhouette -->
-  <g filter="url(#glow)">
-    <path d="M716,360 L688,342 L654,330 L610,318 L566,311 L510,308 L460,308 L410,312 L372,322 L344,336 L332,350 L328,360 L332,370 L344,384 L372,398 L410,408 L460,412 L510,412 L566,409 L610,402 L654,390 L688,378 Z"
-          fill="url(#hullFill)" stroke="#7fe7ff" stroke-width="2.2"/>
-  </g>
-  <path d="M716,360 L688,342 L654,330 L610,318 L566,311 L510,308 L460,308 L410,312 L372,322 L344,336 L332,350 L328,360 L332,370 L344,384 L372,398 L410,408 L460,412 L510,412 L566,409 L610,402 L654,390 L688,378 Z"
-        fill="none" stroke="#2aa8c4" stroke-width="1" opacity="0.55"/>
+  <!-- hull silhouette: faceted, with hard chines and a flat stern -->
+  <path d="M724,360 L700,348 L686,334 L648,322 L618,312 L610,302 L560,298 L500,296 L450,300 L404,308 L368,320 L340,334 L326,348 L326,372 L340,386 L368,400 L404,412 L450,420 L500,424 L560,422 L610,418 L618,408 L648,398 L686,386 L700,372 Z"
+        fill="none" stroke="#62fff0" stroke-width="6" opacity="0.12"/>
+  <path d="M724,360 L700,348 L686,334 L648,322 L618,312 L610,302 L560,298 L500,296 L450,300 L404,308 L368,320 L340,334 L326,348 L326,372 L340,386 L368,400 L404,412 L450,420 L500,424 L560,422 L610,418 L618,408 L648,398 L686,386 L700,372 Z"
+        fill="url(#hullFill)" stroke="#7fe7ff" stroke-width="2"/>
+  <path d="M724,360 L700,348 L686,334 L648,322 L618,312 L610,302 L560,298 L500,296 L450,300 L404,308 L368,320 L340,334 L326,348 L326,372 L340,386 L368,400 L404,412 L450,420 L500,424 L560,422 L610,418 L618,408 L648,398 L686,386 L700,372 Z"
+        fill="none" stroke="#2aa8c4" stroke-width="1" opacity="0.45"/>
 
-  <!-- side hardpoint sponsons -->
+  <!-- hard-edged side hardpoint sponsons -->
   <g fill="#1a2837" stroke="#455c72" stroke-width="1.2">
-    <rect x="578" y="278" width="56" height="42" rx="9"/>
-    <rect x="578" y="400" width="56" height="42" rx="9"/>
-    <rect x="352" y="278" width="56" height="42" rx="9"/>
-    <rect x="352" y="400" width="56" height="42" rx="9"/>
+    <path d="M578,288 L588,278 L626,278 L634,288 L634,310 L626,320 L588,320 L578,310 Z"/>
+    <path d="M578,400 L588,400 L626,400 L634,408 L634,432 L626,442 L588,442 L578,432 Z"/>
+    <path d="M352,288 L362,278 L400,278 L408,288 L408,310 L400,320 L362,320 L352,310 Z"/>
+    <path d="M352,400 L362,400 L400,400 L408,408 L408,432 L400,442 L362,442 L352,432 Z"/>
   </g>
   <g stroke="#6c8094" stroke-width="1" opacity="0.5">
     <path d="M586 288H626M586 310H626M586 410H626M586 432H626"/>
     <path d="M360 288H400M360 310H400M360 410H400M360 432H400"/>
   </g>
 
-  <!-- armored deck plates -->
-  <path d="M646,348 L620,330 L570,322 L510,320 L462,322 L436,334 L446,346 L512,348 L590,350 Z"
-        fill="#c3cad1" opacity="0.9" stroke="#e4e9ed" stroke-width="1"/>
-  <path d="M646,372 L620,390 L570,398 L510,400 L462,398 L436,386 L446,374 L512,372 L590,370 Z"
-        fill="#7f8e9c" opacity="0.75" stroke="#a7b4bf" stroke-width="1"/>
-  <path d="M470,326 L520,324 L552,328 L540,338 L490,340 L462,334 Z"
-        fill="#8e9aa6" opacity="0.55"/>
+  <!-- stern fins -->
+  <path d="M360,334 L326,312 L340,344 Z" fill="#121d29" stroke="#4d6072" stroke-width="1"/>
+  <path d="M360,386 L326,408 L340,376 Z" fill="#121d29" stroke="#4d6072" stroke-width="1"/>
+  <path d="M352,340 L334,326 L342,344 Z" fill="#a81f2a" opacity="0.7"/>
+  <path d="M352,380 L334,394 L342,376 Z" fill="#a81f2a" opacity="0.7"/>
+
+  <!-- armored deck plates: angular slabs, not one smooth oval -->
+  <path d="M646,346 L618,326 L570,318 L510,316 L468,318 L444,330 L452,342 L516,344 L592,344 Z"
+        fill="#c3cad1" opacity="0.92" stroke="#e4e9ed" stroke-width="1"/>
+  <path d="M646,374 L618,394 L570,402 L510,404 L468,402 L444,390 L452,378 L516,376 L592,376 Z"
+        fill="#74838f" opacity="0.8" stroke="#a7b4bf" stroke-width="1"/>
+  <path d="M474,326 L520,322 L554,326 L540,338 L490,340 L458,334 Z"
+        fill="#e1e6e9" opacity="0.55"/>
+  <path d="M492,344 L548,344 L538,352 L500,352 Z" fill="#232f3c" opacity="0.9"/>
+  <path d="M492,368 L548,368 L538,376 L500,376 Z" fill="#232f3c" opacity="0.9"/>
   <g fill="#202b38" stroke="#465767" stroke-width="0.8">
-    <rect x="486" y="344" width="26" height="7" rx="2"/>
-    <rect x="486" y="369" width="26" height="7" rx="2"/>
-    <rect x="532" y="344" width="20" height="7" rx="2"/>
-    <rect x="532" y="369" width="20" height="7" rx="2"/>
+    <rect x="486" y="352" width="26" height="5" rx="1"/>
+    <rect x="486" y="363" width="26" height="5" rx="1"/>
+    <rect x="532" y="352" width="20" height="5" rx="1"/>
+    <rect x="532" y="363" width="20" height="5" rx="1"/>
   </g>
 
-  <!-- red nacelle stripes and nose wedge -->
-  <path d="M688,378 L650,392 L596,403 L548,408" fill="none" stroke="#b41f2c" stroke-width="3.2" opacity="0.9"/>
-  <path d="M688,342 L650,328 L596,317 L548,312" fill="none" stroke="#b41f2c" stroke-width="2.2" opacity="0.65"/>
-  <path d="M716,360 L676,341 L646,347 L614,356 L646,365 L676,379 Z"
+  <!-- red nacelle stripes and angular nose wedge -->
+  <path d="M688,380 L650,394 L596,405 L548,410" fill="none" stroke="#b41f2c" stroke-width="3.2" opacity="0.9"/>
+  <path d="M688,340 L650,326 L596,315 L548,310" fill="none" stroke="#b41f2c" stroke-width="2.2" opacity="0.65"/>
+  <path d="M724,360 L694,342 L664,340 L646,352 L612,358 L646,368 L664,380 L694,378 Z"
         fill="#a81f2a" stroke="#ff5a64" stroke-width="1.1"/>
-  <path d="M696,360 L664,352 L650,360 L664,368 Z" fill="#05080d" opacity="0.9"/>
-  <path d="M620,330 L620,390" stroke="#a81f2a" stroke-width="2" opacity="0.7"/>
+  <path d="M704,360 L672,350 L656,360 L672,370 Z" fill="#05080d" opacity="0.9"/>
+  <path d="M682,346 L650,336 L634,344" fill="none" stroke="#ff6a73" stroke-width="1.3" opacity="0.8"/>
+  <path d="M682,374 L650,384 L634,376" fill="none" stroke="#ff6a73" stroke-width="1.3" opacity="0.8"/>
+  <path d="M620,326 L620,394" stroke="#a81f2a" stroke-width="2" opacity="0.7"/>
 
   <!-- panel seams, vents and small details -->
-  <g fill="none" stroke="#223446" stroke-width="1" opacity="0.8">
-    <path d="M652 360 L620 360 M610 318 L610 402 M566 311 L566 409 M510 308 L510 412 M460 308 L460 412 M410 312 L410 408"/>
-    <path d="M672 336 L672 384 M632 326 L632 394 M588 320 L588 400 M540 312 L540 408 M492 310 L492 410"/>
+  <g fill="none" stroke="#223446" stroke-width="1" opacity="0.85">
+    <path d="M652 360 L620 360 M610 302 L610 418 M560 298 L560 422 M500 296 L500 424 M450 300 L450 420 M404 308 L404 412 L368 320 L368 400"/>
+    <path d="M672 336 L672 384 M632 326 L632 394 M588 318 L588 402 M540 308 L540 412 M492 298 L492 422"/>
   </g>
   <g fill="#0a1018" stroke="#3d5062" stroke-width="0.8">
-    <rect x="404" y="348" width="18" height="8" rx="2"/>
-    <rect x="404" y="364" width="18" height="8" rx="2"/>
-    <rect x="364" y="348" width="12" height="8" rx="2"/>
-    <rect x="364" y="364" width="12" height="8" rx="2"/>
+    <rect x="404" y="348" width="18" height="8" rx="1"/>
+    <rect x="404" y="364" width="18" height="8" rx="1"/>
+    <rect x="364" y="348" width="12" height="8" rx="1"/>
+    <rect x="364" y="364" width="12" height="8" rx="1"/>
   </g>
   <g fill="#8fa1b2">
     <circle cx="640" cy="334" r="1.3"/><circle cx="640" cy="386" r="1.3"/>
@@ -179,9 +191,11 @@
   </g>
 
   <!-- central turret base -->
-  <circle cx="518" cy="360" r="28" fill="#0e1a25" stroke="#3f566b" stroke-width="1.4"/>
-  <circle cx="518" cy="360" r="22" fill="#162635" stroke="#5f7488" stroke-width="1"/>
-  <path d="M500 360H536M518 342V378" stroke="#2b3f52" stroke-width="1"/> 
+  <path d="M500,360 L510,346 L526,346 L536,360 L526,374 L510,374 Z"
+        fill="#0e1a25" stroke="#3f566b" stroke-width="1.4"/>
+  <path d="M507,360 L514,352 L522,352 L529,360 L522,368 L514,368 Z"
+        fill="#162635" stroke="#5f7488" stroke-width="1"/>
+  <path d="M500 360H536M518 342V378" stroke="#2b3f52" stroke-width="1"/>
 
   <!-- hardpoint mounts -->
   <g font-family="Segoe UI, Arial, sans-serif" text-anchor="middle" font-weight="700">
