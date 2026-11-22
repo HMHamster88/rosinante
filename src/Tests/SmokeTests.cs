@@ -41,6 +41,7 @@ public partial class SmokeTests : Node
         TestLaser();
         TestLaserCharge();
         TestTorpedoHoming();
+        TestTorpedoRetarget();
         TestTorpedoAoe();
         TestTorpedoInFlightCap();
         TestShipSteering();
@@ -386,6 +387,61 @@ public partial class SmokeTests : Node
         }
 
         Check($"torpedo homes to the target (hp {target.Hp:F0})", target.Hp < 200f);
+    }
+
+    private void TestTorpedoRetarget()
+    {
+        var world = new CollisionWorld();
+        var projectiles = new ProjectileSystem();
+        var ctx = MakeContext(world, projectiles);
+
+        var primary = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(0f, 220f), Radius = 16f, Mass = 1f,
+            Layer = CollisionLayer.Enemy, Hp = 200f, MaxHp = 200f,
+        });
+        var secondary = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(0f, 420f), Radius = 16f, Mass = 1f,
+            Layer = CollisionLayer.Enemy, Hp = 200f, MaxHp = 200f,
+        });
+        world.Add(new ArcadeBody
+        {
+            Position = new Vector2(60f, 80f), Radius = 12f, Mass = 1f,
+            Layer = CollisionLayer.Asteroid, Hp = 100f, MaxHp = 100f,
+        });
+        world.RebuildGrid();
+
+        var launcher = (TorpedoWeapon)WeaponLibrary.Create(WeaponKind.Torpedo);
+        launcher.Trigger(Note("bass", 1, instrument: 1), ctx);
+
+        ProjectileSystem.Missile initial = default;
+        bool found = false;
+        foreach (var missile in projectiles.Missiles)
+        {
+            if (!missile.Active) continue;
+            initial = missile;
+            found = true;
+            break;
+        }
+
+        Check("torpedo prefers an enemy over a closer asteroid",
+            found && ReferenceEquals(initial.Target, primary));
+
+        primary.Damage(1000f);
+        ctx.Now += 1.0 / 60.0;
+        projectiles.Step(1.0 / 60.0, world);
+
+        ArcadeBody? retargeted = null;
+        foreach (var missile in projectiles.Missiles)
+        {
+            if (!missile.Active) continue;
+            retargeted = missile.Target;
+            break;
+        }
+
+        Check("destroyed torpedo target is replaced by the next enemy",
+            ReferenceEquals(retargeted, secondary));
     }
 
     private void TestTorpedoAoe()

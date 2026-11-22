@@ -38,6 +38,7 @@ public sealed class ProjectileSystem
         public float AoeRadius;
         public float Speed;
         public float TurnRate;
+        public float RetargetRange;
         public ArcadeBody? Target;
         public object? Owner;
         public bool Active;
@@ -99,7 +100,7 @@ public sealed class ProjectileSystem
 
     public void FireMissile(Vector2 position, Vector2 direction, ArcadeBody? target,
         float speed, float turnRate, float damage, float aoeDamage, float aoeRadius,
-        float life, float radius, object? owner)
+        float life, float radius, float retargetRange, object? owner)
     {
         int index = FindFreeMissile();
         Missiles[index] = new Missile
@@ -113,6 +114,7 @@ public sealed class ProjectileSystem
             AoeRadius = aoeRadius,
             Speed = speed,
             TurnRate = turnRate,
+            RetargetRange = retargetRange,
             Target = target,
             Owner = owner,
             Active = true,
@@ -226,6 +228,13 @@ public sealed class ProjectileSystem
             ref Missile missile = ref Missiles[i];
             if (!missile.Active) continue;
 
+            if (missile.Target is not { Alive: true })
+            {
+                // The original target died: prefer the closest enemy, then fall
+                // back to asteroids only if no enemy is in range.
+                missile.Target = FindMissileTarget(world, missile.Position, missile.RetargetRange);
+            }
+
             if (missile.Target is { Alive: true })
             {
                 Vector2 toTarget = missile.Target.Position - missile.Position;
@@ -280,6 +289,12 @@ public sealed class ProjectileSystem
 
             ActiveMissiles++;
         }
+    }
+
+    private static ArcadeBody? FindMissileTarget(CollisionWorld world, Vector2 from, float range)
+    {
+        return world.FindNearest(from, range, CollisionLayer.Enemy)
+            ?? world.FindNearest(from, range, CollisionLayer.Asteroid);
     }
 
     private void Explode(ref Missile missile, CollisionWorld world, ArcadeBody? direct)

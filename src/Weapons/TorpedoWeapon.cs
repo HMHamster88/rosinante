@@ -59,9 +59,9 @@ public sealed class TorpedoWeapon : WeaponRuntime
 
     private void Fire(WeaponContext ctx)
     {
-        ArcadeBody? target = ctx.World.FindNearest(ctx.Muzzle, Def.Range,
-            CollisionLayer.Enemy | CollisionLayer.Asteroid,
-            body => ctx.InArc(body.Position - ctx.Muzzle));
+        // Enemies are the primary torpedo target; asteroids are only a fallback.
+        ArcadeBody? target = FindTarget(ctx, CollisionLayer.Enemy)
+            ?? FindTarget(ctx, CollisionLayer.Asteroid);
         Vector2 direction = target is not null
             ? (target.Position - ctx.Muzzle).Normalized()
             : ctx.Aim;
@@ -77,10 +77,15 @@ public sealed class TorpedoWeapon : WeaponRuntime
             Def.AoeRadius,
             Def.Life,
             Def.ProjectileRadius,
+            Def.Range,
             this);
 
         Fired++;
         ctx.Recoil?.Invoke(Def.RecoilImpulse);
         ctx.OnShot?.Invoke(ctx.Hardpoint);
     }
+
+    private ArcadeBody? FindTarget(WeaponContext ctx, CollisionLayer layer) =>
+        ctx.World.FindNearest(ctx.Muzzle, Def.Range, layer,
+            body => ctx.InArc(body.Position - ctx.Muzzle));
 }
