@@ -59,6 +59,7 @@ public partial class SmokeTests : Node
         TestPickups();
         TestUpgradePool();
         TestLocalization();
+        TestControlBindings();
         TestTrackTimelineCoverage();
         TestInstrumentNaming();
         TestManagedTrackerEngine();
@@ -946,6 +947,32 @@ public partial class SmokeTests : Node
             Math.Abs(TrackTimeline.Coverage(song, Array.Empty<int>())) < 0.001f);
         Check("timeline clock formats minutes", TrackTimeline.Clock(65f) == "1:05");
         Check("timeline clock handles never-played", TrackTimeline.Clock(-1f) == "—");
+    }
+
+    private void TestControlBindings()
+    {
+        ControlBindings.ResetDefaults();
+        Check("controls default to WASD",
+            ControlBindings.Get(ControlAction.Thrust) == Key.W &&
+            ControlBindings.Get(ControlAction.TurnRight) == Key.D);
+
+        ControlBindings.Assign(ControlAction.Loadout, Key.B);
+        Check("rebinding a used key swaps the other action",
+            ControlBindings.Get(ControlAction.Loadout) == Key.B &&
+            ControlBindings.Get(ControlAction.Bot) == Key.R);
+        Check("control labels stay compact", ControlBindings.Display(Key.Escape) == "Esc");
+
+        var config = new ConfigFile();
+        ControlBindings.Save(config);
+        ControlBindings.ResetDefaults();
+        ControlBindings.Load(config);
+        Check("control bindings survive a settings round-trip",
+            ControlBindings.Get(ControlAction.Loadout) == Key.B);
+
+        ControlBindings.ResetDefaults();
+        Check("reset restores the default bindings",
+            ControlBindings.Get(ControlAction.Loadout) == Key.R &&
+            ControlBindings.Get(ControlAction.Bot) == Key.B);
     }
 
     private void TestLocalization()

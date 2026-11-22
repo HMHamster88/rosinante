@@ -315,7 +315,8 @@ public partial class LoadoutScreen : Control
             }
         }
 
-        if (key.Keycode != Key.Escape && key.Keycode != Key.L) return;
+        bool closeFromRun = InRun && ControlBindings.Matches(key, ControlAction.Loadout);
+        if (key.Keycode != Key.Escape && !closeFromRun) return;
 
         if (InRun)
         {

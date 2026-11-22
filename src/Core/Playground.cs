@@ -428,52 +428,61 @@ public partial class Playground : Node2D
         if (_loadoutOverlay is not null) return;
         if (@event is not InputEventKey key || !key.Pressed || key.Echo) return;
 
-        switch (key.Keycode)
+        if (ControlBindings.Matches(key, ControlAction.Pause))
         {
-            case Key.Escape:
-                if (_state == RunState.Running) PauseGame();
-                else if (_state == RunState.Paused) ResumeGame();
-                else return;
-                break;
-            case Key.R:
-                if (_state == RunState.Running) OpenLoadoutOverlay(fromPause: false);
-                else if (_state == RunState.Paused) OpenLoadoutOverlay(fromPause: true);
-                break;
-            case Key.F1:
-                GameSettings.ShowDebugOverlay = !GameSettings.ShowDebugOverlay;
-                GameSettings.Save();
-                break;
-            case Key.C:
-                ToggleCalibration();
-                break;
-            case Key.V:
-                _view.DebugShapes = !_view.DebugShapes;
-                break;
-            case Key.B:
-                _autopilot = !_autopilot;
-                _autoPick = _autopilot;
-                break;
-            case Key.E:
-            case Key.Space:
-                TryOpenLevelUp();
-                break;
-            case Key.Key1:
-                HandleNumberKey(0);
-                break;
-            case Key.Key2:
-                HandleNumberKey(1);
-                break;
-            case Key.Key3:
-                HandleNumberKey(2);
-                break;
-            case Key.Left when _calibrationMode && _state == RunState.Running:
-                AdjustOffset(-5.0);
-                break;
-            case Key.Right when _calibrationMode && _state == RunState.Running:
-                AdjustOffset(5.0);
-                break;
-            default:
-                return;
+            if (_state == RunState.Running) PauseGame();
+            else if (_state == RunState.Paused) ResumeGame();
+            else return;
+        }
+        else if (ControlBindings.Matches(key, ControlAction.Loadout))
+        {
+            if (_state == RunState.Running) OpenLoadoutOverlay(fromPause: false);
+            else if (_state == RunState.Paused) OpenLoadoutOverlay(fromPause: true);
+        }
+        else if (ControlBindings.Matches(key, ControlAction.DebugOverlay))
+        {
+            GameSettings.ShowDebugOverlay = !GameSettings.ShowDebugOverlay;
+            GameSettings.Save();
+        }
+        else if (ControlBindings.Matches(key, ControlAction.Calibration))
+        {
+            ToggleCalibration();
+        }
+        else if (ControlBindings.Matches(key, ControlAction.Hitboxes))
+        {
+            _view.DebugShapes = !_view.DebugShapes;
+        }
+        else if (ControlBindings.Matches(key, ControlAction.Bot))
+        {
+            _autopilot = !_autopilot;
+            _autoPick = _autopilot;
+        }
+        else if (ControlBindings.Matches(key, ControlAction.LevelUp))
+        {
+            TryOpenLevelUp();
+        }
+        else
+        {
+            switch (key.Keycode)
+            {
+                case Key.Key1:
+                    HandleNumberKey(0);
+                    break;
+                case Key.Key2:
+                    HandleNumberKey(1);
+                    break;
+                case Key.Key3:
+                    HandleNumberKey(2);
+                    break;
+                case Key.Left when _calibrationMode && _state == RunState.Running:
+                    AdjustOffset(-5.0);
+                    break;
+                case Key.Right when _calibrationMode && _state == RunState.Running:
+                    AdjustOffset(5.0);
+                    break;
+                default:
+                    return;
+            }
         }
 
         GetViewport().SetInputAsHandled();
@@ -1284,6 +1293,9 @@ public partial class Playground : Node2D
         _hud.SetLevelUpPrompt(_state == RunState.Running && _pendingLevelUps > 0, _pendingLevelUps);
     }
 
+    private static string Hint(ControlAction action) =>
+        ControlBindings.Display(ControlBindings.Get(action));
+
     private string PerfSummary()
     {
         double simMs = _simFrames == 0 ? 0.0 : _simUsec / 1000.0 / _simFrames;
@@ -1328,7 +1340,10 @@ public partial class Playground : Node2D
         };
 
         var text = new StringBuilder(1200);
-        text.AppendLine("M6 · F1 overlay · C calibrate · V hitboxes · E level-up · 1-3 loadout/card · RMB aim · B bot · R loadout · Esc pause");
+        text.AppendLine($"M6 · {Hint(ControlAction.DebugOverlay)} overlay · {Hint(ControlAction.Calibration)} calibrate · " +
+                        $"{Hint(ControlAction.Hitboxes)} hitboxes · {Hint(ControlAction.LevelUp)} level-up · RMB aim");
+        text.AppendLine($"1-3 loadout/card · {Hint(ControlAction.Bot)} bot · {Hint(ControlAction.Loadout)} loadout · " +
+                        $"{Hint(ControlAction.Pause)} pause");
         text.AppendLine($"State {state}  run {FormatTime(_runTime)}  level {_progress.Level} " +
                         $"({_progress.Xp}/{_progress.XpToNext} xp)  pending {_pendingLevelUps}  magnet {_progress.MagnetRadius:F0}  " +
                         $"hardpoints {_slots.Count}/{_progress.SlotsUnlocked}  bot {(_autopilot ? "ON" : "off")}  " +
@@ -1465,14 +1480,15 @@ public partial class Playground : Node2D
         return (thrust, turn);
     }
 
-    private static (float Thrust, float Turn) ReadControls()    {
+    private static (float Thrust, float Turn) ReadControls()
+    {
         float thrust = 0f;
         float turn = 0f;
 
-        if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up)) thrust += 1f;
-        if (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down)) thrust -= 1f;
-        if (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.Left)) turn -= 1f;
-        if (Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.Right)) turn += 1f;
+        if (ControlBindings.IsDown(ControlAction.Thrust)) thrust += 1f;
+        if (ControlBindings.IsDown(ControlAction.Reverse)) thrust -= 1f;
+        if (ControlBindings.IsDown(ControlAction.TurnLeft)) turn -= 1f;
+        if (ControlBindings.IsDown(ControlAction.TurnRight)) turn += 1f;
 
         return (thrust, turn);
     }

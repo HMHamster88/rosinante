@@ -59,8 +59,8 @@ the instrument list, whole-track play counts and the first note events.
 
 Boot → **main menu** → **loadout** → run. **Esc** pauses a run; **R** reopens
 the loadout as an overlay without resetting the run (the HUD also has a
-**LOADOUT** button). Language, music volume and sync offset live in Settings;
-**F1** toggles the debug overlay in-game.
+**LOADOUT** button). Language, music volume, sync offset and key bindings live
+in Settings; **F1** toggles the debug overlay in-game.
 
 The run (`scenes/Playground.tscn`) is a full loop: four enemy types, a splitting
 asteroid field, music-driven spawning, XP orbs, level-up cards, mid-run hardpoint
@@ -118,9 +118,9 @@ runtime and don't need to be inside the project or an export.
   ones escalate.
 - **XP orbs** drop from kills and are pulled in by a magnet. A level-up queues a
   **LEVEL UP [E]** button in the HUD; play continues until you click it or press
-  **E/Space**, which pauses the music and opens three cards: weapon tiers or ship
-  upgrades. Levels 5, 8 and 12 offer a new hardpoint instead (choose its weapon; it
-  binds to a free instrument).
+  **E** (the binding is rebindable), which pauses the music and opens three
+  cards: weapon tiers or ship upgrades. Levels 5, 8 and 12 offer a new hardpoint
+  instead (choose its weapon; it binds to a free instrument).
 - The arena edge is a soft force field with a hard reflective limit.
 - **Death** ends the run with stats; retry, change loadout or quit.
 
@@ -147,13 +147,17 @@ Press **B** during a run to toggle the bot. The **F1** overlay shows `bot` and
 | A / D | rotate the hull |
 | RMB (hold) | manual weapon aim at cursor (the turret tracks independently otherwise) |
 | 1 / 2 / 3 | loadout preset; during a level-up, pick that card |
-| **E / Space** | open a pending level-up (pauses the music) |
+| **E** | open a pending level-up (pauses the music) |
 | C | calibration mode (flash on each shot; ←/→ offset ±5 ms, saved) |
 | V | toggle hitbox debug drawing |
 | F1 | debug overlay |
 | **R** | open the in-run loadout overlay (pauses the run and resumes on close) |
 | **B** | toggle the debug bot (auto-flight + auto-pick) |
 | **Esc** | pause (resume / restart / quit) |
+
+Every key in this table is rebindable from **Settings → Controls**. Click a
+binding, press the new key, and it saves immediately; the HUD hints follow the
+new bindings. Keys 1–3 and the right mouse button stay fixed.
 
 ## Export (Windows)
 

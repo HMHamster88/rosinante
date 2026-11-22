@@ -159,7 +159,7 @@ public partial class Hud : CanvasLayer
         {
             Position = new Vector2(1064f, 36f),
             Size = new Vector2(160f, 30f),
-            Text = $"{Loc.T("hud.loadout")}  [R]",
+            Text = $"{Loc.T("hud.loadout")}  [{ControlBindings.Display(ControlBindings.Get(ControlAction.Loadout))}]",
             FocusMode = Control.FocusModeEnum.None,
         };
         _loadout.AddThemeFontSizeOverride("font_size", 12);
@@ -261,7 +261,7 @@ public partial class Hud : CanvasLayer
         if (!visible) return;
 
         string label = pending <= 1 ? Loc.T("hud.levelup") : Loc.T("hud.levelupCount", pending);
-        _levelUp.Text = $"{label}  [E]";
+        _levelUp.Text = $"{label}  [{ControlBindings.Display(ControlBindings.Get(ControlAction.LevelUp))}]";
     }
 
     private static Label AddLabel(Control parent, string text, Vector2 position, int fontSize, Color color)

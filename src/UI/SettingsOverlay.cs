@@ -23,6 +23,8 @@ public partial class SettingsOverlay : CanvasLayer
     private HSlider _music = null!;
     private HSlider _sync = null!;
     private Button _back = null!;
+    private Button _controlsButton = null!;
+    private ControlsOverlay _controls = null!;
 
     public bool IsShown => Visible;
 
@@ -131,9 +133,33 @@ public partial class SettingsOverlay : CanvasLayer
         _note.AddThemeColorOverride("font_color", new Color("6f89a8"));
         box.AddChild(_note);
 
-        _back = new Button { CustomMinimumSize = new Vector2(0f, 46f) };
+        var actions = new HBoxContainer();
+        actions.AddThemeConstantOverride("separation", 12);
+        box.AddChild(actions);
+
+        _controlsButton = new Button
+        {
+            CustomMinimumSize = new Vector2(0f, 46f),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        _controlsButton.Pressed += OpenControls;
+        actions.AddChild(_controlsButton);
+
+        _back = new Button
+        {
+            CustomMinimumSize = new Vector2(0f, 46f),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
         _back.Pressed += HidePanel;
-        box.AddChild(_back);
+        actions.AddChild(_back);
+
+        _controls = new ControlsOverlay { Name = "Controls" };
+        (GetParent() ?? this).AddChild(_controls);
+        _controls.Closed += () =>
+        {
+            Visible = true;
+            _controlsButton.GrabFocus();
+        };
 
         Visible = false;
     }
@@ -161,6 +187,7 @@ public partial class SettingsOverlay : CanvasLayer
         _musicLabel.Text = Loc.T("settings.music");
         _syncLabel.Text = Loc.T("settings.sync");
         _back.Text = Loc.T("settings.back");
+        _controlsButton.Text = Loc.T("settings.controls");
         _note.Text = Loc.T("settings.note");
 
         _language.SetItemText(0, Loc.T("settings.language.system"));
@@ -180,6 +207,12 @@ public partial class SettingsOverlay : CanvasLayer
         _music.Value = GameSettings.MusicVolume * 100f;
         _sync.Value = GameSettings.SyncOffsetMs;
         _syncValue.Text = $"{GameSettings.SyncOffsetMs:+0;-0;0} ms";
+    }
+
+    private void OpenControls()
+    {
+        Visible = false;
+        _controls.ShowPanel();
     }
 
     private void OnLanguageSelected(long index)
