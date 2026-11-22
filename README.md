@@ -27,6 +27,28 @@ dotnet build Rosinante.sln
 & "C:\Program Files\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64.exe" --path .
 ```
 
+## Build script
+
+The manual steps are wrapped by `tools/build.ps1`:
+
+```powershell
+# Debug game + tracker artifact + Godot import
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1
+
+# Run both test suites after building
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1 -Test
+
+# Export the Windows build
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1 -Export
+
+# Release game configuration
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1 -Configuration Release
+```
+
+Options: `-GodotPath`, `-SkipTracker`, `-SkipImport`, `-Test`, `-Export`.
+The script always builds the tracker in **Release** because that is the only
+configuration that refreshes `tracker/artifacts/Rosinante.Tracker.dll`.
+
 M0 scene (`scenes/Boot.tscn`, optional) plays `tests/music/rosinante_test.mod` and prints
 the instrument list, whole-track play counts and the first note events.
 
