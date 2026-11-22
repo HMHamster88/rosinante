@@ -44,10 +44,14 @@ public partial class Hud : CanvasLayer
     private Label _hullText = null!;
     private Label _status = null!;
     private Button _levelUp = null!;
+    private Button _loadout = null!;
     private readonly SlotRow[] _rows = new SlotRow[5];
 
     /// <summary>Raised when the player clicks the pending level-up prompt.</summary>
     public Action? LevelUpPressed;
+
+    /// <summary>Raised when the player clicks the in-run loadout button.</summary>
+    public Action? LoadoutPressed;
 
     public override void _Ready()
     {
@@ -150,6 +154,23 @@ public partial class Hud : CanvasLayer
         });
         _levelUp.Pressed += () => LevelUpPressed?.Invoke();
         canvas.AddChild(_levelUp);
+
+        _loadout = new Button
+        {
+            Position = new Vector2(1064f, 36f),
+            Size = new Vector2(160f, 30f),
+            Text = $"{Loc.T("hud.loadout")}  [R]",
+            FocusMode = Control.FocusModeEnum.None,
+        };
+        _loadout.AddThemeFontSizeOverride("font_size", 12);
+        _loadout.AddThemeColorOverride("font_color", new Color("9ff5ff"));
+        _loadout.AddThemeColorOverride("font_hover_color", new Color("e8ffff"));
+        _loadout.AddThemeColorOverride("font_pressed_color", new Color("ffffff"));
+        _loadout.AddThemeStyleboxOverride("normal", HudButtonStyle(new Color("0a1322"), new Color("2aa8c4")));
+        _loadout.AddThemeStyleboxOverride("hover", HudButtonStyle(new Color("10243a"), new Color("62fff0")));
+        _loadout.AddThemeStyleboxOverride("pressed", HudButtonStyle(new Color("142c44"), new Color("62fff0")));
+        _loadout.Pressed += () => LoadoutPressed?.Invoke();
+        canvas.AddChild(_loadout);
     }
 
     public void UpdateValues(float hp, float maxHp, int level, int xp, int xpNext,
@@ -251,6 +272,22 @@ public partial class Hud : CanvasLayer
         parent.AddChild(label);
         return label;
     }
+
+    private static StyleBoxFlat HudButtonStyle(Color fill, Color border) => new()
+    {
+        BgColor = fill,
+        BorderColor = border,
+        BorderWidthLeft = 1,
+        BorderWidthTop = 1,
+        BorderWidthRight = 1,
+        BorderWidthBottom = 1,
+        CornerRadiusTopLeft = 4,
+        CornerRadiusTopRight = 4,
+        CornerRadiusBottomLeft = 4,
+        CornerRadiusBottomRight = 4,
+        ContentMarginLeft = 6,
+        ContentMarginRight = 6,
+    };
 
     private static string FormatTime(double seconds)
     {

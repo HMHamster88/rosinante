@@ -107,6 +107,7 @@
     "hud.intensity": "intensity",
     "hud.levelup": "LEVEL UP",
     "hud.levelupCount": "LEVEL UP ×{0}",
+    "hud.loadout": "LOADOUT",
 
     "pause.title": "PAUSED",
     "pause.resume": "Resume",
@@ -250,6 +251,7 @@
     "hud.intensity": "интенсивность",
     "hud.levelup": "НОВЫЙ УРОВЕНЬ",
     "hud.levelupCount": "НОВЫЙ УРОВЕНЬ ×{0}",
+    "hud.loadout": "ЗАГРУЗКА",
 
     "pause.title": "ПАУЗА",
     "pause.resume": "Продолжить",

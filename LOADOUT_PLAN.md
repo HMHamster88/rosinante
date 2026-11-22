@@ -48,10 +48,9 @@ Shipped implementation: `src/UI/LoadoutScreen.cs` (Menu + InRun coordinator),
 The loadout must be reachable during a run without destroying it. This is a
 hard requirement, not a menu shortcut.
 
-- **Entry points:** press `L` while running or paused, or choose
-  “Change loadout” in the pause modal. The existing pause-menu item currently
-  changes scenes and resets the run; it will open the overlay instead.
-  `L` is ignored during level-up cards and death/results.
+- **Entry points:** press `R` while running or paused, or click the **LOADOUT**
+  button in the HUD. The pause modal no longer carries a loadout item.
+  `R` is ignored during level-up cards and death/results.
 - **Overlay, not a scene change:** instantiate the loadout panel as a hidden
   child of a `CanvasLayer` in `Playground`. No
   `ChangeSceneToFile`/`ReloadCurrentScene`, no track reload, no player
@@ -425,13 +424,13 @@ Managed/Godot checks:
     density totals;
   - weapon detail is non-empty and changes for MG/Laser/Torpedo;
   - locked slots reject assignment;
-  - in-run `L` opens the overlay, pauses the game/music and leaves level, run
+  - in-run `R` opens the overlay, pauses the game/music and leaves level, run
     time, enemy count and playback position unchanged;
   - applying an in-run binding closes/resumes and changes the live slot
     without a scene reload; `RunConfig.Loadout` matches the edit and
     `TrackPath` is unchanged;
-  - the in-run track header is read-only and the pause-menu “Change loadout”
-    no longer calls `ChangeSceneToFile`.
+  - the in-run track header is read-only, and both `R` and the HUD **LOADOUT**
+    button open the overlay.
 - Localization key parity passes for EN/RU.
 - Loadout smoke line kept/expanded:
   `Loadout smoke: 10 tracks, N ribbon rows, 5 slot cards, ...`.
@@ -467,8 +466,8 @@ Manual checks:
 - In-run overlay: Playground instantiates `Loadout.tscn` inside a `CanvasLayer`
   with `InRun`/song/player/slot properties set before `AddChild`, pauses
   music/simulation, applies live slots, flushes the scheduler, and restores the
-  prior running/paused state. `L` toggles it; the pause-menu “Change loadout”
-  opens the same overlay.
+  prior running/paused state. `R` opens it; the HUD **LOADOUT** button opens the
+  same overlay.
 - Track sources: packaged resources plus external folders (`user://tracks`, the
   saved **Add folder…** choice, and repeatable `--tracks-dir=PATH`). External
   module files are parsed at runtime, cached by path/size/mtime, and loaded by

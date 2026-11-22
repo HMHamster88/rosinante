@@ -189,6 +189,7 @@ public partial class Playground : Node2D
         _hud = new Hud { Name = "Hud" };
         AddChild(_hud);
         _hud.LevelUpPressed += TryOpenLevelUp;
+        _hud.LoadoutPressed += () => OpenLoadoutOverlay(fromPause: _state == RunState.Paused);
 
         _overlay = new DebugOverlay { Name = "DebugOverlay" };
         AddChild(_overlay);
@@ -434,12 +435,9 @@ public partial class Playground : Node2D
                 else if (_state == RunState.Paused) ResumeGame();
                 else return;
                 break;
-            case Key.L:
+            case Key.R:
                 if (_state == RunState.Running) OpenLoadoutOverlay(fromPause: false);
                 else if (_state == RunState.Paused) OpenLoadoutOverlay(fromPause: true);
-                break;
-            case Key.R:
-                GetTree().ReloadCurrentScene();
                 break;
             case Key.F1:
                 GameSettings.ShowDebugOverlay = !GameSettings.ShowDebugOverlay;
@@ -794,7 +792,6 @@ public partial class Playground : Node2D
             Loc.T("pause.subtitle", FormatTime(_runTime), _progress.Level),
             (Loc.T("pause.resume"), ResumeGame),
             (Loc.T("pause.restart"), () => GetTree().ReloadCurrentScene()),
-            (Loc.T("pause.loadout"), () => OpenLoadoutOverlay(fromPause: true)),
             (Loc.T("pause.quit"), () => GetTree().Quit()));
     }
 
@@ -1331,7 +1328,7 @@ public partial class Playground : Node2D
         };
 
         var text = new StringBuilder(1200);
-        text.AppendLine("M6 · F1 overlay · C calibrate · V hitboxes · E level-up · 1-3 loadout/card · RMB aim · B bot · R restart · Esc pause");
+        text.AppendLine("M6 · F1 overlay · C calibrate · V hitboxes · E level-up · 1-3 loadout/card · RMB aim · B bot · R loadout · Esc pause");
         text.AppendLine($"State {state}  run {FormatTime(_runTime)}  level {_progress.Level} " +
                         $"({_progress.Xp}/{_progress.XpToNext} xp)  pending {_pendingLevelUps}  magnet {_progress.MagnetRadius:F0}  " +
                         $"hardpoints {_slots.Count}/{_progress.SlotsUnlocked}  bot {(_autopilot ? "ON" : "off")}  " +

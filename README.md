@@ -57,9 +57,10 @@ the instrument list, whole-track play counts and the first note events.
 
 ## Flow
 
-Boot → **main menu** → **loadout** → run. **Esc** pauses a run; **L** reopens
-the loadout as an overlay without resetting the run. Language, music volume and
-sync offset live in Settings; **F1** toggles the debug overlay in-game.
+Boot → **main menu** → **loadout** → run. **Esc** pauses a run; **R** reopens
+the loadout as an overlay without resetting the run (the HUD also has a
+**LOADOUT** button). Language, music volume and sync offset live in Settings;
+**F1** toggles the debug overlay in-game.
 
 The run (`scenes/Playground.tscn`) is a full loop: four enemy types, a splitting
 asteroid field, music-driven spawning, XP orbs, level-up cards, mid-run hardpoint
@@ -76,10 +77,10 @@ to pick from a list. Coarse / Auto / Fine zoom (`+`/`−`,
 point; the playhead follows the preview. The selected weapon's role, description
 and stats sit below the slot strip.
 
-In a run, **L** (or pause → *Change loadout*) opens the same panel as an overlay:
-the track and transport are locked, only owned hardpoints appear, and **APPLY**
-swaps bindings while the run, music position and enemies stay exactly where they
-were.
+In a run, **R** (or the **LOADOUT** button in the HUD) opens the same panel as an
+overlay: the track and transport are locked, only owned hardpoints appear, and
+**APPLY** swaps bindings while the run, music position and enemies stay exactly
+where they were.
 
 ## Music
 
@@ -150,10 +151,9 @@ Press **B** during a run to toggle the bot. The **F1** overlay shows `bot` and
 | C | calibration mode (flash on each shot; ←/→ offset ±5 ms, saved) |
 | V | toggle hitbox debug drawing |
 | F1 | debug overlay |
-| **R** | restart the run |
-| **L** | change loadout during a run (overlay; the run pauses and resumes) |
+| **R** | open the in-run loadout overlay (pauses the run and resumes on close) |
 | **B** | toggle the debug bot (auto-flight + auto-pick) |
-| **Esc** | pause (resume / restart / change loadout / quit) |
+| **Esc** | pause (resume / restart / quit) |
 
 ## Export (Windows)
 
