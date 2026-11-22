@@ -104,6 +104,9 @@ runtime and don't need to be inside the project or an export.
 - **Drone** — chases; **Spitter** — keeps a firing ring; **Rammer** — telegraphs
   then dashes; **Elite** — three-shot spread, spawns every 60 s after 3:00.
 - **Weapons** — machine gun, laser, torpedo, each bound to an instrument.
+- **Aiming** - without RMB, each mount tracks the nearest enemy (then asteroid)
+  inside its own fan; a mount with no target holds its fan centre. RMB clamps
+  manual aim to that mount's fan.
 - **Laser charge:** each laser recovers charge while idle and drains while
   beaming. Damage scales 35 % → 100 %, the beam thins to 40 % width when drained
   and shifts blue → red, and the HUD shows a charge bar per laser; multiple lasers

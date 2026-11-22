@@ -46,6 +46,7 @@ public partial class SmokeTests : Node
         TestTorpedoInFlightCap();
         TestShipSteering();
         TestHardpoints();
+        TestHardpointAutoAim();
         TestEnemyBehaviours();
         TestHostileBolts();
         TestAsteroidSplitting();
@@ -596,6 +597,68 @@ public partial class SmokeTests : Node
             if (bolt.Position.DistanceTo(ctx.Muzzle) < 8f) muzzleShot = true;
         }
         Check("machine-gun bolts spawn at the hardpoint muzzle", muzzleShot);
+    }
+
+    private void TestHardpointAutoAim()
+    {
+        Vector2 muzzle = new(12.5f, -7.5f);
+        Vector2 center = Vector2.FromAngle(Mathf.DegToRad(-70f));
+        float half = Mathf.DegToRad(Hardpoints.HalfAngleDegrees);
+
+        var world = new CollisionWorld();
+        var enemy = world.Add(new ArcadeBody
+        {
+            Position = muzzle + Vector2.FromAngle(Mathf.DegToRad(-60f)) * 300f,
+            Radius = 12f, Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
+        });
+        world.Add(new ArcadeBody
+        {
+            Position = muzzle + Vector2.FromAngle(Mathf.DegToRad(-75f)) * 80f,
+            Radius = 10f, Layer = CollisionLayer.Asteroid, Hp = 50f, MaxHp = 50f,
+        });
+        world.Add(new ArcadeBody
+        {
+            Position = muzzle + Vector2.FromAngle(Mathf.DegToRad(120f)) * 120f,
+            Radius = 12f, Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
+        });
+        world.RebuildGrid();
+
+        Check("mount auto-aim prefers an enemy over a closer asteroid",
+            ReferenceEquals(HardpointAim.FindTarget(world, muzzle, 900f, center, half), enemy));
+
+        var rockOnly = new CollisionWorld();
+        var rock = rockOnly.Add(new ArcadeBody
+        {
+            Position = muzzle + Vector2.FromAngle(Mathf.DegToRad(-80f)) * 90f,
+            Radius = 10f, Layer = CollisionLayer.Asteroid, Hp = 50f, MaxHp = 50f,
+        });
+        rockOnly.Add(new ArcadeBody
+        {
+            Position = muzzle + Vector2.FromAngle(Mathf.DegToRad(130f)) * 200f,
+            Radius = 12f, Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
+        });
+        rockOnly.RebuildGrid();
+
+        Check("mount auto-aim falls back to an in-arc asteroid",
+            ReferenceEquals(HardpointAim.FindTarget(rockOnly, muzzle, 900f, center, half), rock));
+
+        var blocked = new CollisionWorld();
+        blocked.Add(new ArcadeBody
+        {
+            Position = muzzle + Vector2.FromAngle(Mathf.DegToRad(115f)) * 150f,
+            Radius = 12f, Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
+        });
+        blocked.RebuildGrid();
+
+        Check("mount auto-aim ignores a target behind the fan",
+            HardpointAim.FindTarget(blocked, muzzle, 900f, center, half) is null);
+
+        var aimed = HardpointAim.Resolve(world, muzzle, 900f, center, half);
+        Check("mount auto-aim points at the chosen target",
+            aimed.Dot((enemy.Position - muzzle).Normalized()) > 0.999f);
+
+        Vector2 idle = HardpointAim.Resolve(blocked, muzzle, 900f, center, half);
+        Check("blocked mount holds its fan centre", idle.Dot(center) > 0.999f);
     }
 
     private void TestEnemyBehaviours()

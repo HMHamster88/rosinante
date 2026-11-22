@@ -52,6 +52,7 @@ public partial class BattleView : Node2D
     public double Now;
 
     public float[]? HardpointFlashes;
+    public Vector2[]? HardpointAims;
     public int HardpointCount = Hardpoints.Count;
 
     private struct ExplosionFx
@@ -244,8 +245,11 @@ public partial class BattleView : Node2D
                 continue;
             }
 
-            Vector2 localAim = Ship.ClampAimToHardpoint(i, Ship.AimDirection)
-                .Rotated(-body.Heading);
+            Vector2 worldAim = HardpointAims is not null && i < HardpointAims.Length &&
+                               HardpointAims[i].LengthSquared() > 1e-6f
+                ? HardpointAims[i]
+                : Ship.ClampAimToHardpoint(i, Ship.AimDirection);
+            Vector2 localAim = worldAim.Rotated(-body.Heading);
             Color accent = Hardpoints.Accents[i];
             DrawLine(mount, mount + localAim * 3.6f, accent, 1.2f, true);
             DrawCircle(mount, 1.7f, accent);

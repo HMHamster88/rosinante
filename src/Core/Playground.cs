@@ -89,6 +89,8 @@ public partial class Playground : Node2D
     private int _preset;
     private bool _calibrationMode;
     private ArcadeBody? _aimTarget;
+    private bool _manualAim;
+    private readonly Vector2[] _slotAim = new Vector2[Hardpoints.Count];
     private double _now;
     private double _runTime;
     private double _overlayTimer;
@@ -322,6 +324,7 @@ public partial class Playground : Node2D
         for (int i = 0; i < _hardpointFlash.Length; i++)
             _hardpointFlash[i] = Mathf.Max(0f, _hardpointFlash[i] - (float)delta * 8f);
         _view.HardpointFlashes = _hardpointFlash;
+        _view.HardpointAims = _slotAim;
         _view.HardpointCount = _slots.Count;
         _view.ShipInvulnerable = _ship.IsInvulnerable(_now);
         _view.ViewCenter = _camera.Position;
@@ -547,7 +550,21 @@ public partial class Playground : Node2D
         _ctx.Muzzle = _ship.HardpointMuzzle(hardpoint);
         _ctx.ArcCenter = _ship.HardpointArcDirection(hardpoint);
         _ctx.ArcHalfAngle = Hardpoints.HalfAngleRadians(hardpoint);
-        _ctx.Aim = _ship.ClampAimToHardpoint(hardpoint, _ship.AimDirection);
+
+        if (_manualAim)
+        {
+            _ctx.Aim = _ship.ClampAimToHardpoint(hardpoint, _ship.AimDirection);
+        }
+        else
+        {
+            // Auto-aim per mount. Using the ship-wide aim here would clamp a
+            // blocked mount to an arc edge, which flips 160 degrees when the hull
+            // rotates the target past the back of the fan.
+            _ctx.Aim = HardpointAim.Resolve(_world, _ctx.Muzzle,
+                _slots[slot].Weapon.Def.Range, _ctx.ArcCenter, _ctx.ArcHalfAngle);
+        }
+
+        _slotAim[hardpoint] = _ctx.Aim;
     }
 
     private void UpdateContext()
@@ -560,7 +577,8 @@ public partial class Playground : Node2D
 
     private void UpdateAim()
     {
-        if (Input.IsMouseButtonPressed(MouseButton.Right))
+        _manualAim = Input.IsMouseButtonPressed(MouseButton.Right);
+        if (_manualAim)
         {
             _aimTarget = null;
             Vector2 manual = GetGlobalMousePosition() - _ship.Body.Position;
