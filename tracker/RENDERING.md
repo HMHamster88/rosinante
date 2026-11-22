@@ -15,6 +15,12 @@ With no file arguments the tool renders every `.mod` / `.s3m` / `.xm` / `.it`
 under
 `assets/music`. The default output is `build/renders/ours` (git-ignored).
 
+`build/` carries a committed `.gdignore`, so Godot never imports these
+multi-hundred-MB test renders as audio resources; the export preset also
+excludes `build/*`, `tracker/*`, `design/*` and `tools/*`. Keep the ignore file
+if you clean the directory — otherwise the next editor scan will import the
+renders and they will be packed into `Rosinante.pck`.
+
 Single files and options:
 
 ```powershell

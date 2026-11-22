@@ -130,6 +130,13 @@ Packaged smoke checks:
 & .\build\windows\Rosinante.exe --headless -- --smoke-launch --autoquit=5
 ```
 
+The PCK should be roughly the size of the packaged tracks (about 6 MB with the
+ten-track library). `export_presets.cfg` excludes `tests/*`, `build/*`,
+`tracker/*`, `design/*` and `tools/*`; `build/.gdignore` stops Godot from
+importing full-length render WAVs in the first place. If the PCK suddenly grows
+to hundreds of MB, check `build/renders` and refresh the import cache
+(`.godot/imported`).
+
 The second command boots the menu, picks the first library track, hands off to
 the run and exits after 5 s. Track discovery in exports goes through
 `assets/music/tracks.txt`; regenerate it with

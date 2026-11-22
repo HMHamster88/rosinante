@@ -10,7 +10,8 @@ obj/
 .idea/
 
 # Builds
-build/
+build/*
+!build/.gdignore
 dist/
 
 # OS
