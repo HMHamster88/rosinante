@@ -21,7 +21,6 @@ public sealed class XmLoaderTests
     [InlineData("DEADLOCK.XM")]
     [InlineData("elw-sick.xm")]
     [InlineData("external.xm")]
-    [InlineData("Godown.xm")]
     public void LibraryModulesMatchTheOpenMptReferenceMetadata(string name)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -43,7 +42,6 @@ public sealed class XmLoaderTests
     [InlineData("DEADLOCK.XM")]
     [InlineData("elw-sick.xm")]
     [InlineData("external.xm")]
-    [InlineData("Godown.xm")]
     public void LibraryModulesHaveSaneCellsAndSamples(string name)
     {
         TrackerModule module = TrackerLoader.Load(
@@ -82,7 +80,6 @@ public sealed class XmLoaderTests
     [InlineData("DEADLOCK.XM")]
     [InlineData("elw-sick.xm")]
     [InlineData("external.xm")]
-    [InlineData("Godown.xm")]
     public void DurationMatchesTheReferenceWithinHalfASecond(string name)
     {
         ReferenceTrack reference = ReferenceJson.Read(
@@ -111,7 +108,6 @@ public sealed class XmLoaderTests
     [InlineData("DEADLOCK.XM", 0.955)]
     [InlineData("elw-sick.xm", 0.965)]
     [InlineData("external.xm", 0.960)]
-    [InlineData("Godown.xm", 0.980)]
     public void LibraryModulesTrackTheOpenMptEnvelope(string name, double threshold)
     {
         ReferenceTrack reference = ReferenceJson.Read(

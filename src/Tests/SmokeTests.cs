@@ -646,14 +646,14 @@ public partial class SmokeTests : Node
         Check("track library discovers modules", tracks.Count >= 1);
 
         bool hasCronolog = false;
-        bool hasGodown = false;
+        bool hasForegone = false;
         foreach (var track in tracks)
         {
             if (track.Path.EndsWith("CRONOLOG.S3M", StringComparison.OrdinalIgnoreCase)) hasCronolog = true;
-            if (track.Path.EndsWith("Godown.xm", StringComparison.OrdinalIgnoreCase)) hasGodown = true;
+            if (track.Path.EndsWith("Foregone.it", StringComparison.OrdinalIgnoreCase)) hasForegone = true;
         }
         Check("library lists CRONOLOG.S3M", hasCronolog);
-        Check("library lists Godown.xm", hasGodown);
+        Check("library lists Foregone.it", hasForegone);
         Check("library has the ten curated tracks", tracks.Count >= 10);
 
         int withInstruments = 0;

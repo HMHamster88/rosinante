@@ -13,8 +13,7 @@ public sealed class ReferencePackTests
     private static readonly string[] LibraryTracks =
     {
         "2nd_pm.s3m", "aryx.s3m", "CRONOLOG.S3M", "DEADLOCK.XM", "elw-sick.xm",
-        "ELYSIUM.MOD", "external.xm", "Godown.xm", "space_debris.mod", "stardstm.mod",
-        "Run.it", "Organic.it", "Uttitle.it",
+        "ELYSIUM.MOD", "external.xm", "space_debris.mod", "stardstm.mod",
         "Foregone.it",
     };
 

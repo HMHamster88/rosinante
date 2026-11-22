@@ -60,11 +60,10 @@ were.
 
 ## Music
 
-The loadout library (`assets/music`) ships fourteen modules: `CRONOLOG.S3M`,
-`Godown.xm`, eight project tracks (`2nd_pm.s3m`, `aryx.s3m`, `DEADLOCK.XM`,
-`elw-sick.xm`, `ELYSIUM.MOD`, `external.xm`, `space_debris.mod`, `stardstm.mod`)
-and four Impulse Tracker tracks (`Run.it`, `Organic.it`, `Uttitle.it`,
-`Foregone.it`). The generated
+The loadout library (`assets/music`) ships ten modules: `CRONOLOG.S3M`, eight
+project tracks (`2nd_pm.s3m`, `aryx.s3m`, `DEADLOCK.XM`, `elw-sick.xm`,
+`ELYSIUM.MOD`, `external.xm`, `space_debris.mod`, `stardstm.mod`) and the
+Impulse Tracker track `Foregone.it`. The generated
 Rosinante Test fixture lives in `tests/music` and is used by the pipeline tests,
 not the loadout. Provenance and licensing: [THIRD_PARTY.md](THIRD_PARTY.md).
 

@@ -26,7 +26,7 @@ public sealed class TrackerLoaderTests
         Assert.Equal("XM", TrackerLoader.DetectFormat(File.ReadAllBytes(
             Path.Combine(RepoPaths.Corpus, "test.xm"))));
         Assert.Equal("IT", TrackerLoader.DetectFormat(File.ReadAllBytes(
-            Path.Combine(RepoPaths.Music, "Organic.it"))));
+            Path.Combine(RepoPaths.Music, "Foregone.it"))));
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class TrackerLoaderTests
     [Fact]
     public void LoadsItFiles()
     {
-        byte[] bytes = File.ReadAllBytes(Path.Combine(RepoPaths.Music, "Organic.it"));
+        byte[] bytes = File.ReadAllBytes(Path.Combine(RepoPaths.Music, "Foregone.it"));
         TrackerModule module = TrackerLoader.Load(bytes);
         Assert.Equal("IT", module.Info.Format);
         Assert.True(module.ChannelCount > 0);

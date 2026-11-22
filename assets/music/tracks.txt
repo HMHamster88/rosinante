@@ -6,9 +6,5 @@ res://assets/music/elw-sick.xm
 res://assets/music/ELYSIUM.MOD
 res://assets/music/external.xm
 res://assets/music/Foregone.it
-res://assets/music/Godown.xm
-res://assets/music/Organic.it
-res://assets/music/Run.it
 res://assets/music/space_debris.mod
 res://assets/music/stardstm.mod
-res://assets/music/Uttitle.it

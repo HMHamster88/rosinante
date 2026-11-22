@@ -24,9 +24,9 @@ public sealed class LoaderRobustnessTests
         foreach (string name in new[]
         {
             "CRONOLOG.S3M", "2nd_pm.s3m", "aryx.s3m",
-            "DEADLOCK.XM", "elw-sick.xm", "external.xm", "Godown.xm",
+            "DEADLOCK.XM", "elw-sick.xm", "external.xm",
             "ELYSIUM.MOD", "space_debris.mod", "stardstm.mod",
-            "Run.it", "Organic.it", "Uttitle.it", "Foregone.it",
+            "Foregone.it",
         })
         {
             yield return new object[] { Path.Combine(RepoPaths.Music, name) };

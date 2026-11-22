@@ -17,7 +17,7 @@ renders through `TrackerEngine.Read` with repeat disabled, reporting `ENDAT` or
 ```powershell
 $godot = "C:\Program Files\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
 & $godot --headless --path . -- --track-info
-& $godot --headless --path . -- --render-one=Godown.xm --render-limit=300
+& $godot --headless --path . -- --render-one=elw-sick.xm --render-limit=300
 ```
 
 ## Results
@@ -31,21 +31,17 @@ $godot = "C:\Program Files\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mo
 | elw-sick.xm | 280.0 s | ends 281 s | 280.0 s | 0.0 % | match |
 | ELYSIUM.MOD | 222.7 s | loops at 223 s (order 28→9) | 222.7 s | 0.0 % | match |
 | external.xm | 140.3 s | ends 141 s | 140.3 s | 0.0 % | match |
-| Godown.xm | 180.9 s | loops at 181 s (order 50→4) | 180.8 s | +0.1 % | match |
 | space_debris.mod | 305.9 s | ends 306 s | 305.9 s | 0.0 % | match |
 | stardstm.mod | 240.0 s | ends 240 s | 240.0 s | 0.0 % | match |
-| Run.it | 273.23 s | ends 273.23 s | 273.25 s | 0.0 % | match |
-| Organic.it | 183.08 s | ends 183.08 s | 183.20 s | −0.1 % | match |
-| Uttitle.it | 86.81 s | ends 86.81 s | 86.84 s | 0.0 % | match |
 | Foregone.it | 251.27 s | ends 251.27 s | 251.37 s | 0.0 % | match |
 
 The openmpt123 duration is the length of its render, which keeps going for a
 couple of seconds after the last audible note on some tracks (e.g. `CRONOLOG`
 ends with ~3 s of silence); the order/row traversal matches exactly.
 
-The two loop points are the modules' own design: OpenMPT's reported duration is
-the first pass, and our engine wraps at the same order/pattern the reference
-does.
+The one remaining loop point is the module's own design: OpenMPT's reported
+duration is the first pass, and our engine wraps at the same order/pattern the
+reference does.
 
 ## Engine fixes found by this comparison
 
@@ -57,8 +53,8 @@ does.
    simulator now carry the break row into the next order, with MOD BCD
    conversion (`D32` = row 32, not row 50).
 3. **The length simulator ignored the header speed/tempo.** It hardcoded
-   6 ticks / 125 BPM while playback seeds from the file (`Godown.xm` starts at
-   3 ticks / 134 BPM). That alone made `Godown` report 395 s and `elw-sick`
+   6 ticks / 125 BPM while playback seeds from the file (some modules start at
+   3 ticks / 134 BPM). That alone made one XM track report 395 s and `elw-sick`
    344 s; they now report 181 s and 280 s.
 4. **The length simulator started at row 0**, playing one extra partial pattern
    before order 0 — a systematic +3 % on every module. It now starts at row 63

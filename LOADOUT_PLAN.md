@@ -410,7 +410,7 @@ labels (`weapon.stat.damage`, `.dps`, `.interval`, `.range`, `.bank`,
 ## Tests and acceptance
 
 Managed/Godot checks:
-- Existing 442 tracker tests and 192 Godot checks stay green.
+- Existing 410 tracker tests and 176 Godot checks stay green.
 - New Godot `--smoke` assertions:
   - search `Foregone` returns exactly one result, selecting it updates
     title/length and reloads the ribbons;
@@ -434,12 +434,12 @@ Managed/Godot checks:
     no longer calls `ChangeSceneToFile`.
 - Localization key parity passes for EN/RU.
 - Loadout smoke line kept/expanded:
-  `Loadout smoke: 14 tracks, N ribbon rows, 4 slot cards, ...`.
+  `Loadout smoke: 10 tracks, N ribbon rows, 4 slot cards, ...`.
 - `--smoke-launch` still builds a valid loadout and starts `Playground`.
 
 Manual checks:
-- 14 tracks searchable; `Foregone.it` loads and previews.
-- Ribbons are legible at 4 minutes and 14 tracks; playhead stays aligned.
+- 10 tracks searchable; `Foregone.it` loads and previews.
+- Ribbons are legible at 4 minutes and 10 tracks; playhead stays aligned.
 - Coarse/fine zoom keeps order separators aligned and scrolling smooth at
   fine granularity.
 - Dragging a row to a slot works with the mouse; dropping on a locked slot
@@ -473,7 +473,7 @@ Manual checks:
   saved **Add folder…** choice, and repeatable `--tracks-dir=PATH`). External
   module files are parsed at runtime, cached by path/size/mtime, and loaded by
   Playground through the same `TrackerSong.FromFile` fallback.
-- Verification: 442 managed tests; Godot smoke 192 checks; menu loadout smoke
+- Verification: 410 managed tests; Godot smoke 176 checks; menu loadout smoke
   covers search, 1024/5220 timeline data, exact seek, 41 ribbon rows, detail
   text, drag-and-drop on both unlocked slots, badge-to-slot mapping,
   dropdown drop pass-through, picker contents, external-folder discovery,

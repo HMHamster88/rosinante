@@ -1,5 +1,11 @@
 # M8 — Impulse Tracker (`.it`)
 
+> **Fixture note (current):** `Run.it`, `Organic.it`, `Uttitle.it` and
+> `Godown.xm` were removed from the repository because their distribution rights
+> were unclear. Scores and comparisons that mention them below are a historical
+> record; current CI runs the remaining packaged tracks plus the synthetic IT
+> fixtures. `Foregone.it` remains the real-world IT sample-mode validation track.
+
 Status: **M8.7 real-world validation done** — a full-size external IT module
 (`Foregone.it`, user-supplied, sample mode) was validated end-to-end; its
 ping-pong loop intro exposed and fixed a real bug. Custom MIDI macros and a
@@ -27,8 +33,8 @@ real instrument-mode IT remain the only known gaps.
   `DEADLOCK` **0.96330**.
 - `Foregone.it` is in `assets/music` and `tracks.txt`; `ItLoaderTests` gates
   its metadata/duration/envelope (0.99) and `ReferencePackTests` covers its
-  reference pack. The game smoke suite runs **192 checks** across 14 tracks
-  and the packaged `--track-info` lists all fourteen.
+  reference pack. The game smoke suite runs **176 checks** across 10 tracks
+  and the packaged `--track-info` lists all ten.
 - 442 managed tests green. Custom/embedded MIDI macros and a real
   instrument-mode IT remain untested.
 

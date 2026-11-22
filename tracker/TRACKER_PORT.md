@@ -1,5 +1,11 @@
 # Managed OpenMPT port (`tracker/`)
 
+> **Fixture note (current):** `Godown.xm`, `Run.it`, `Organic.it` and
+> `Uttitle.it` were removed from the repository because their distribution rights
+> were unclear. Comparison scores below that mention them are a historical
+> record; current CI runs the remaining packaged tracks and the synthetic
+> fixtures.
+
 Goal: **replace the vendored SharpMod engine** with a **pure C#** translation of
 OpenMPT's playback core, so playback and song lengths match OpenMPT exactly
 instead of "close enough". No P/Invoke, no native libraries, no native test
@@ -386,9 +392,9 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 - Library scores after the fix: IT `Run` **0.99009**, `Uttitle` **0.98728**,
   `Organic` **0.98868**; XM `elw-sick` **0.97301**, `Godown` **0.98923**,
   `DEADLOCK` **0.96330**. 442 managed tests green.
-- `Foregone.it` is imported and listed by `--track-info`; the manifest is 14
-  tracks, the Godot smoke suite is **192 checks**, and the loadout validation
-  sees 14 tracks. Distribution rights remain to be confirmed.
+- `Foregone.it` is imported and listed by `--track-info`; the manifest is 10
+  tracks, the Godot smoke suite is **176 checks**, and the loadout validation
+  sees 10 tracks. The remaining packaged tracks are confirmed free for use.
 
 ## Repository layout
 
