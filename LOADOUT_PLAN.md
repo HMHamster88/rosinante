@@ -1,11 +1,10 @@
 # Loadout screen redesign — plan
 
-Status: **approved direction, implementation not started**. Decisions locked:
+Status: **approved direction with mockup**. Decisions locked:
 zoomable coarse/fine ribbon grid, drag-and-drop binding with badge/keyboard
-fallbacks, and exact row-level seek from day one. This document plans the next
-Loadout UI pass: searchable track selection with transport controls, a
-per-instrument track ribbon, weapon slot assignment from the instrument rows,
-and a weapon description panel.
+fallbacks, and exact row-level seek from day one. The mockup lives in
+`design/loadout-mockup.png` (source SVG beside it); this document plans the
+next Loadout UI pass.
 
 Current implementation: `src/UI/LoadoutScreen.cs` (fixed 1280×720 absolute
 positions), `src/UI/TimelineBar.cs` (one whole-track summary bar),
@@ -41,11 +40,61 @@ positions), `src/UI/TimelineBar.cs` (one whole-track summary bar),
   and seek to the row containing the requested time, not a proportional order
   jump.
 
+## Mockup
+
+![Loadout screen mockup](design/loadout-mockup.png)
+
+Source: [`design/loadout-mockup.svg`](design/loadout-mockup.svg). The state shown
+is: `Foregone Destruction`, 1:23 / 4:11, Hi-hat selected and bound to slot 1,
+Foregone bass bound to slot 2, slot 1 selected, Machine gun detail, and two
+locked slots. The playhead, order separators, first-play ticks and slot badges
+are all visible.
+
+## Design reasoning
+
+- **Search and transport share the top strip.** The track is the difficulty
+  dial; finding it and hearing it must be the first, cheapest actions. Keeping
+  the search result, title/format/length and transport together means a player
+  can audition a candidate without moving the pointer across the screen.
+- **The information hierarchy follows the loadout decision order:** choose a
+  track → see when its instruments play → assign an instrument to a slot →
+  choose/understand the weapon. The vertical stack mirrors that sequence and
+  keeps the full track width available at every step.
+- **Ribbons, not a play-count table.** A count hides the two things that decide
+  a loadout: when the instrument enters and whether it covers the gaps. A
+  full-width ribbon makes intro silence, dead sections and dense passages
+  visible at a glance, and the tracker-like density grid matches the game's
+  mental model of “the pattern is the weapon”.
+- **Coarse/fine zoom is a deliberate two-scale tool.** Coarse gives the
+  four-minute shape; fine gives the local trigger rhythm. Auto picks a readable
+  middle so the first view is useful without configuration.
+- **Slot badges on every row make the mapping bidirectional.** The player can
+  see “Hi-hat feeds slot 1” without reading the slot strip, and selecting a
+  slot can highlight its row. Drag-and-drop is the fast path; badges and
+  `1`–`4` are the precise/keyboard path.
+- **A horizontal slot strip keeps all four hardpoints comparable.** Four
+  compact cards fit at 1280×720 without scrolling, so the cost of moving a
+  binding from slot 1 to slot 2 is immediately visible. Locked cards reserve
+  space for progression without pretending to be interactive.
+- **The weapon detail sits directly under the selected slot.** Prose, numbers
+  and the trigger estimate explain the choice where it was made; pushing it to
+  a side column would steal ribbon width and break the “track is the main
+  object” hierarchy.
+- **Colour is reserved for slot identity.** Ribbon density stays blue so two
+  instruments on the same slot are still distinguishable by their data; only
+  the frame, badge and slot card carry the cyan/amber accent.
+- **The mockup demonstrates the cross-highlighting state.** Hi-hat, slot 1 and
+  the detail panel are selected together, and the playhead crosses all ribbons,
+  so the screen can be read as one system rather than three lists.
+
 ## Screen layout (1280×720 reference)
+
+The mockup is the visual source of truth; the wireframe below stays as the
+structural checklist for implementation.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ ROSINANTE // LOADOUT                                  [Menu] [Auto] [LAUNCH] │ 48
+│ ROSINANTE // LOADOUT                              [Menu] [Auto-suggest]     │ 48
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ [/ Search tracks………………] [Foregone Destruction · IT · 4:11 ▾]  [▶/❚❚] [■] [↻] [loop]  1:23 / 4:11 │ 44
 │ [──────────────────────────────────── scrub ────────────────────────────────] │ 14
