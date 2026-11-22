@@ -87,7 +87,7 @@ hard requirement, not a menu shortcut.
 
 ## Mockup
 
-![Loadout screen mockup](design/loadout-mockup.png)
+![Loadout screen mockup](design/loadout-mockup.svg)
 
 Source: [`design/loadout-mockup.svg`](design/loadout-mockup.svg). The state shown
 is: `Foregone Destruction`, 1:23 / 4:11, Hi-hat selected and bound to slot 1,

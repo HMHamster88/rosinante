@@ -20,3 +20,7 @@ Thumbs.db
 
 # Standalone tracker solution artifacts (built from tracker/Rosinante.Tracker.sln)
 tracker/artifacts/
+
+# Design mock renders stay local; commit the SVG sources only.
+design/*.png
+design/*.png.import
