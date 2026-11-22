@@ -29,6 +29,9 @@ public sealed class RammerEnemy : EnemyUnit
         ? 1f - Mathf.Clamp(_timer / TelegraphTime, 0f, 1f)
         : 0f;
 
+    /// <summary>The heading locked in at the end of the telegraph.</summary>
+    public Vector2 DashDirection => _dashDirection;
+
     public override EnemyKind Kind => EnemyKind.Rammer;
     public override float ContactDamage => 18f;
     public override int Xp => 3;

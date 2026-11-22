@@ -620,10 +620,14 @@ public partial class SmokeTests : Node
         spitter.Update(1.0 / 60.0, new EnemyContext(Vector2.Zero, world, shots, 1.0));
         Check("spitter backs off inside its ring", spitter.Body.Velocity.X > 10f);
         Check("spitter fires hostile plasma", CountHostileBolts(shots) > 0);
+        Check("spitter core charges before a shot", spitter.Charge01(2.7) > 0.4f);
+        Check("spitter core is dark after firing", spitter.Charge01(1.0) <= 0f);
 
         var rammer = new RammerEnemy(world, new Vector2(300f, 0f));
         rammer.Update(1.0 / 60.0, ctx);
         Check("rammer telegraphs before dashing", rammer.State == RammerState.Telegraph);
+        Check("rammer locks its dash line during the tell",
+            Mathf.Abs(rammer.DashDirection.X + 1f) < 0.01f && Mathf.Abs(rammer.DashDirection.Y) < 0.01f);
 
         for (int i = 0; i < 45; i++) rammer.Update(1.0 / 60.0, ctx);
         Check("rammer dashes after the telegraph",
@@ -633,6 +637,8 @@ public partial class SmokeTests : Node
         var elite = new EliteEnemy(world, new Vector2(300f, 0f), 0f);
         elite.Update(1.0 / 60.0, new EnemyContext(Vector2.Zero, world, shots, 5.0));
         Check("elite fires a three-shot spread", CountHostileBolts(shots) == 3);
+        Check("elite pods charge before a volley", elite.Charge01(7.2) > 0.5f);
+        Check("elite pods are dark after firing", elite.Charge01(5.0) <= 0f);
     }
 
     private void TestHostileBolts()

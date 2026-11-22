@@ -6,6 +6,7 @@ namespace Rosinante.Enemies;
 public sealed class EliteEnemy : EnemyUnit
 {
     private const double ShotInterval = 2.5;
+    private const double ChargeSeconds = 0.7;
     private const float OrbitRadius = 340f;
 
     private double _nextShot;
@@ -13,6 +14,14 @@ public sealed class EliteEnemy : EnemyUnit
     public override EnemyKind Kind => EnemyKind.Elite;
     public override float ContactDamage => 10f;
     public override int Xp => 12;
+
+    /// <summary>0..1 pod glow ramp before the three-shot spread leaves the ship.</summary>
+    public float Charge01(double now)
+    {
+        double remaining = _nextShot - now;
+        if (remaining < 0.0 || remaining > ChargeSeconds) return 0f;
+        return Mathf.Clamp(1f - (float)(remaining / ChargeSeconds), 0f, 1f);
+    }
 
     public EliteEnemy(Core.Physics.CollisionWorld world, Vector2 position, float firstShotDelay)
         : base(world, position, radius: 26f, hp: 220f, mass: 3.2f, speed: 90f)

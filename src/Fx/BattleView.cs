@@ -34,10 +34,7 @@ public partial class BattleView : Node2D
     private readonly Vector2[] _hostileSegments = new Vector2[ProjectileSystem.MaxBolts * 2];
 
     private readonly Vector2[] _flame = new Vector2[3];
-    private readonly Vector2[] _shape3 = new Vector2[3];
-    private readonly Vector2[] _shape4 = new Vector2[4];
-    private readonly Vector2[] _shape6 = new Vector2[6];
-    private readonly Vector2[] _shapeOutline6 = new Vector2[7];
+    private readonly Vector2[] _chevron = new Vector2[3];
     private readonly Vector2[] _rockPoints = new Vector2[9];
     private readonly Vector2[] _rockOutline = new Vector2[10];
     private readonly Vector2[] _missileBody = new Vector2[6];
@@ -52,6 +49,7 @@ public partial class BattleView : Node2D
     public ArcadeBody? AimTarget;
     public bool DebugShapes;
     public Vector2 ViewCenter;
+    public double Now;
 
     public float[]? HardpointFlashes;
     public int HardpointCount = Hardpoints.Count;
@@ -266,54 +264,196 @@ public partial class BattleView : Node2D
         DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
+    /// <summary>
+    /// Draws a hull from the approved roster mock. The art is authored nose +X, so
+    /// the whole shape is rotated once toward the enemy's facing instead of
+    /// rebuilding world-space points per frame.
+    /// </summary>
     private void DrawEnemy(EnemyUnit enemy)
     {
         var body = enemy.Body;
-        Color color = KindColor(enemy.Kind).Lerp(Colors.White, enemy.Flash);
-        Vector2 forward = body.TotalVelocity.LengthSquared() > 4f
-            ? body.TotalVelocity.Normalized()
-            : Vector2.Right;
+        float flash = enemy.Flash;
+        float facing = EnemyFacing(enemy);
+        Color rim = KindColor(enemy.Kind).Lerp(Colors.White, flash);
+
+        // The tell has to read before the dash, so the ring sits in world space.
+        if (enemy is RammerEnemy { State: RammerState.Telegraph } tell)
+        {
+            float progress = tell.TelegraphProgress;
+            float warn = body.Radius + 34f - 26f * progress;
+            DrawArc(body.Position, warn, 0f, Mathf.Tau, 24,
+                new Color(1f, 0.32f, 0.24f, 0.55f + 0.35f * progress), 1.8f, false);
+            DrawArc(body.Position, warn + 6f, 0f, Mathf.Tau, 24,
+                new Color(1f, 0.32f, 0.24f, 0.16f + 0.18f * progress), 1f, false);
+        }
+
+        DrawSetTransform(body.Position, facing, Vector2.One);
 
         switch (enemy.Kind)
         {
             case EnemyKind.Drone:
-                _shape3[0] = body.Position + forward * body.Radius;
-                _shape3[1] = body.Position + forward.Rotated(2.4f) * body.Radius;
-                _shape3[2] = body.Position + forward.Rotated(-2.4f) * body.Radius;
-                DrawColoredPolygon(_shape3, color);
+            {
+                Color fill = EnemyArt.DroneFill.Lerp(Colors.White, flash * 0.85f);
+                Color detail = EnemyArt.DroneDetail.Lerp(Colors.White, flash);
+
+                DrawColoredPolygon(EnemyArt.DroneHull, fill);
+                DrawClosed(EnemyArt.DroneHull, rim, 1.4f);
+                DrawPolyline(EnemyArt.DroneSpine, detail, 0.7f, false);
+                DrawPolyline(EnemyArt.DroneCanopy, detail, 0.7f, false);
+                DrawColoredPolygon(EnemyArt.DroneThruster, new Color(rim, 0.55f));
+                DrawCircle(new Vector2(1.6f, 0f), 1.5f,
+                    EnemyArt.DroneCore.Lerp(Colors.White, flash));
                 break;
+            }
 
             case EnemyKind.Spitter:
-                BuildPolygon(body.Position, body.Radius, 6, body.Heading, _shape6);
-                DrawColoredPolygon(_shape6, new Color(color, 0.35f));
-                BuildOutline(_shape6, _shapeOutline6);
-                DrawPolyline(_shapeOutline6, color, 1.5f, false);
+            {
+                float charge = (enemy as SpitterEnemy)?.Charge01(Now) ?? 0f;
+                Color fill = EnemyArt.SpitterFill.Lerp(Colors.White, flash * 0.85f);
+                Color detail = EnemyArt.SpitterDetail.Lerp(Colors.White, flash);
+                Color core = EnemyArt.SpitterCore.Lerp(Colors.White, flash);
+
+                DrawColoredPolygon(EnemyArt.SpitterBarrelPort, fill);
+                DrawClosed(EnemyArt.SpitterBarrelPort, rim, 1.1f);
+                DrawColoredPolygon(EnemyArt.SpitterBarrelStarboard, fill);
+                DrawClosed(EnemyArt.SpitterBarrelStarboard, rim, 1.1f);
+                DrawColoredPolygon(EnemyArt.SpitterHull, fill);
+                DrawClosed(EnemyArt.SpitterHull, rim, 1.4f);
+                DrawColoredPolygon(EnemyArt.SpitterBarrel, fill);
+                DrawClosed(EnemyArt.SpitterBarrel, rim, 1.1f);
+
+                // Three rotor ticks make the pod read as armed even at 1:1.
+                float spin = (float)Now * 1.4f;
+                for (int i = 0; i < 3; i++)
+                {
+                    float start = spin + i * Mathf.Tau / 3f;
+                    DrawArc(Vector2.Zero, 6.4f, start, start + 0.7f, 4, detail, 0.9f, false);
+                }
+
+                if (charge > 0f)
+                {
+                    DrawCircle(Vector2.Zero, 7f + 3f * charge,
+                        new Color(rim, 0.12f + 0.2f * charge));
+                    DrawCircle(new Vector2(18.4f, 0f), 1.6f + 2.2f * charge,
+                        new Color(core, 0.45f + 0.55f * charge));
+                }
+
+                DrawCircle(Vector2.Zero, 2.6f + 1.2f * charge, rim);
+                DrawCircle(Vector2.Zero, 1.2f, core);
                 break;
+            }
 
             case EnemyKind.Rammer:
-                BuildPolygon(body.Position, body.Radius, 4, body.Heading + Mathf.Pi * 0.25f, _shape4);
-                DrawColoredPolygon(_shape4, new Color(color, 0.35f));
-                if (enemy is RammerEnemy rammer && rammer.State == RammerState.Telegraph)
+            {
+                Color fill = EnemyArt.RammerFill.Lerp(Colors.White, flash * 0.85f);
+                Color detail = EnemyArt.RammerDetail.Lerp(Colors.White, flash);
+                Color hot = EnemyArt.RammerHot.Lerp(Colors.White, flash);
+
+                DrawColoredPolygon(EnemyArt.RammerHull, fill);
+                DrawClosed(EnemyArt.RammerHull, rim, 1.5f);
+                DrawPolyline(EnemyArt.RammerSpine, hot, 0.8f, false);
+                DrawPolyline(EnemyArt.RammerPlate, detail, 0.8f, false);
+                DrawMultiline(EnemyArt.RammerNozzles, hot, 1.1f, false);
+                DrawCircle(new Vector2(16.6f, 0f), 1.7f,
+                    EnemyArt.RammerCore.Lerp(Colors.White, flash));
+
+                if (enemy is RammerEnemy { State: RammerState.Telegraph } rammerTell)
                 {
-                    float progress = rammer.TelegraphProgress;
-                    DrawArc(body.Position, body.Radius + 8f + 26f * progress, 0f, Mathf.Tau, 20,
-                        new Color(1f, 0.35f, 0.25f, 0.8f * (1f - progress)), 2f, false);
+                    // Chevrons converge on the locked dash line as the tell runs out.
+                    float progress = rammerTell.TelegraphProgress;
+                    float reach = body.Radius + 40f - 14f * progress;
+                    _chevron[0] = new Vector2(reach, -5f);
+                    _chevron[1] = new Vector2(reach + 5f, 0f);
+                    _chevron[2] = new Vector2(reach, 5f);
+                    DrawPolyline(_chevron, new Color(1f, 0.35f, 0.28f, 0.5f + 0.45f * progress), 1.4f, true);
+
+                    _chevron[0] = new Vector2(reach + 9f, -5f);
+                    _chevron[1] = new Vector2(reach + 14f, 0f);
+                    _chevron[2] = new Vector2(reach + 9f, 5f);
+                    DrawPolyline(_chevron, new Color(1f, 0.35f, 0.28f, 0.35f + 0.35f * progress), 1.2f, true);
                 }
                 break;
+            }
 
             case EnemyKind.Elite:
-                DrawArc(body.Position, body.Radius, 0f, Mathf.Tau, 28, color, 3f, false);
-                DrawArc(body.Position, body.Radius * 0.55f, 0f, Mathf.Tau, 20, new Color(color, 0.7f), 2f, false);
-                DrawCircle(body.Position, 3f, color);
+            {
+                float charge = (enemy as EliteEnemy)?.Charge01(Now) ?? 0f;
+                Color fill = EnemyArt.EliteFill.Lerp(Colors.White, flash * 0.85f);
+                Color detail = EnemyArt.EliteDetail.Lerp(Colors.White, flash);
+                Color core = EnemyArt.EliteCore.Lerp(Colors.White, flash);
+
+                DrawColoredPolygon(EnemyArt.EliteBarrelPort, fill);
+                DrawClosed(EnemyArt.EliteBarrelPort, rim, 1.1f);
+                DrawColoredPolygon(EnemyArt.EliteBarrelStarboard, fill);
+                DrawClosed(EnemyArt.EliteBarrelStarboard, rim, 1.1f);
+                DrawColoredPolygon(EnemyArt.EliteHull, fill);
+                DrawClosed(EnemyArt.EliteHull, rim, 1.6f);
+                DrawColoredPolygon(EnemyArt.EliteBarrel, fill);
+                DrawClosed(EnemyArt.EliteBarrel, rim, 1.1f);
+
+                DrawPolyline(EnemyArt.EliteSpine, detail, 0.8f, false);
+                DrawPolyline(EnemyArt.EliteBracePort, detail, 0.8f, false);
+                DrawPolyline(EnemyArt.EliteBraceStarboard, detail, 0.8f, false);
+
+                Color pod = charge > 0f ? fill.Lerp(core, 0.3f + 0.3f * charge) : fill;
+                DrawCircle(EnemyArt.ElitePodPort, 3.4f, pod);
+                DrawArc(EnemyArt.ElitePodPort, 3.4f, 0f, Mathf.Tau, 12, rim, 1f, false);
+                DrawCircle(EnemyArt.ElitePodStarboard, 3.4f, pod);
+                DrawArc(EnemyArt.ElitePodStarboard, 3.4f, 0f, Mathf.Tau, 12, rim, 1f, false);
+
+                DrawArc(Vector2.Zero, 9f, 0f, Mathf.Tau, 24, new Color(rim, 0.22f), 0.8f, false);
+                float spin = (float)Now * 0.7f;
+                for (int i = 0; i < 3; i++)
+                {
+                    float start = spin + i * Mathf.Tau / 3f;
+                    DrawArc(Vector2.Zero, 9f, start, start + 0.5f, 5, new Color(rim, 0.85f), 1f, false);
+                }
+
+                DrawColoredPolygon(EnemyArt.EliteCoreHex,
+                    EnemyArt.ElitePlate.Lerp(Colors.White, flash * 0.5f));
+                DrawClosed(EnemyArt.EliteCoreHex, core, 1f);
+                DrawCircle(Vector2.Zero, 2f + 0.8f * charge, core);
                 break;
+            }
         }
+
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 
         float health = body.MaxHp > 0f ? body.Hp / body.MaxHp : 0f;
         if (health < 0.999f)
         {
+            DrawArc(body.Position, body.Radius + 5f, 0f, Mathf.Tau, 28,
+                new Color(rim, 0.14f), 2f, false);
             DrawArc(body.Position, body.Radius + 5f, -Mathf.Pi * 0.5f,
-                -Mathf.Pi * 0.5f + Mathf.Tau * health, 20, new Color(color, 0.85f), 2f, false);
+                -Mathf.Pi * 0.5f + Mathf.Tau * health, 24, new Color(rim, 0.9f), 2f, false);
         }
+    }
+
+    /// <summary>
+    /// Drone chases with its nose into its velocity; the shooters and orbiters aim
+    /// their hulls at the ship so their barrels line up with their shots. A rammer
+    /// holds the locked dash line through the tell.
+    /// </summary>
+    private float EnemyFacing(EnemyUnit enemy)
+    {
+        var body = enemy.Body;
+
+        if (enemy is RammerEnemy rammer)
+        {
+            if (rammer.State == RammerState.Telegraph) return rammer.DashDirection.Angle();
+            if (rammer.State == RammerState.Dash && body.TotalVelocity.LengthSquared() > 4f)
+                return body.TotalVelocity.Angle();
+        }
+
+        if (enemy.Kind == EnemyKind.Drone)
+        {
+            return body.TotalVelocity.LengthSquared() > 4f
+                ? body.TotalVelocity.Angle()
+                : body.Heading;
+        }
+
+        Vector2 toShip = Ship.Body.Position - body.Position;
+        return toShip.LengthSquared() > 0.01f ? toShip.Angle() : body.Heading;
     }
 
     private void DrawAsteroid(Asteroid asteroid)
@@ -539,26 +679,10 @@ public partial class BattleView : Node2D
         }
     }
 
-    private static void BuildPolygon(Vector2 center, float radius, int sides, float rotation, Vector2[] buffer)
-    {
-        for (int i = 0; i < sides && i < buffer.Length; i++)
-        {
-            float angle = rotation + i * Mathf.Tau / sides;
-            buffer[i] = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-        }
-    }
-
     private void DrawClosed(Vector2[] points, Color color, float width)
     {
         DrawPolyline(points, color, width, true);
         DrawLine(points[^1], points[0], color, width, true);
-    }
-
-    private static void BuildOutline(Vector2[] points, Vector2[] outline)
-    {
-        int count = outline.Length - 1;
-        for (int i = 0; i < count; i++) outline[i] = points[i];
-        outline[count] = points[0];
     }
 
     /// <summary>

@@ -325,6 +325,7 @@ public partial class Playground : Node2D
         _view.HardpointCount = _slots.Count;
         _view.ShipInvulnerable = _ship.IsInvulnerable(_now);
         _view.ViewCenter = _camera.Position;
+        _view.Now = _now;
 
         _overlayTimer += delta;
         if (_overlayTimer >= 0.1)
