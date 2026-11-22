@@ -78,6 +78,7 @@ public partial class LoadoutScreen : Control
     private CheckButton _audibleOnly = null!;
     private OptionButton _zoom = null!;
     private PopupMenu _instrumentMenu = null!;
+    private FileDialog? _folderDialog;
 
     private int _trackIndex;
     private bool _updatingTrack;
@@ -156,6 +157,19 @@ public partial class LoadoutScreen : Control
         if (smoke)
         {
             int matches = _trackBar.MatchCount("Foregone");
+            int external = 0;
+            string? externalDir = null;
+            foreach (string arg in OS.GetCmdlineUserArgs())
+            {
+                if (arg.StartsWith("--tracks-dir=", StringComparison.Ordinal))
+                    externalDir = arg["--tracks-dir=".Length..];
+            }
+            foreach (TrackEntry track in _tracks)
+                if (!track.Path.StartsWith("res://", StringComparison.Ordinal))
+                    external++;
+            bool externalOk = externalDir is null
+                || _tracks.Exists(track => track.Path.StartsWith(externalDir,
+                    StringComparison.OrdinalIgnoreCase));
             int beforeLocked = _cards.Count > 2 ? _cards[2].Instrument : 0;
             if (_cards.Count > 2 && _instruments.Count > 0)
                 AssignInstrument(2, _instruments[0].Index);
@@ -201,20 +215,37 @@ public partial class LoadoutScreen : Control
                 _instrumentMenu.Hide();
             }
 
+            bool externalPlayable = true;
+            if (external > 0)
+            {
+                int externalIndex = _tracks.FindIndex(track =>
+                    !track.Path.StartsWith("res://", StringComparison.Ordinal));
+                externalPlayable = externalIndex >= 0;
+                if (externalPlayable)
+                {
+                    SelectTrack(externalIndex);
+                    externalPlayable = _song is not null && _player is not null
+                        && _player.Song == _song && _player.SongLength > 0;
+                }
+            }
+            externalOk &= externalPlayable;
+
             if (matches != 1 || _ribbons.RowCount == 0 || !detailOk || !dropped
                 || !secondDropped || !badgesOk || !dropPassthrough || !pickerOk
-                || !zoomOk || !lockedRejected)
+                || !zoomOk || !lockedRejected || !externalOk)
             {
                 GD.PushError($"Loadout smoke failed: search={matches}, rows={_ribbons.RowCount}, " +
                              $"detail={detailOk}, dropped={dropped}, second={secondDropped}, " +
                              $"badges={badgesOk}, passthrough={dropPassthrough}, " +
-                             $"picker={pickerOk}, zoom={zoomOk}, " +
+                             $"picker={pickerOk}, zoom={zoomOk}, external={externalOk}, " +
                              $"lockedRejected={lockedRejected}");
                 GetTree().Quit(1);
                 return;
             }
 
-            GD.Print($"Loadout smoke: {_tracks.Count} track(s), {_instruments.Count} instruments, " +
+            GD.Print($"Loadout smoke: {_tracks.Count} track(s), {external} external, " +
+                     $"externalPlayable={(external > 0 ? externalPlayable.ToString() : "n/a")}, " +
+                     $"{_instruments.Count} instruments, " +
                      $"{_cards.Count} slot cards, {_ribbons.RowCount} ribbon rows, " +
                      $"search(Foregone)={matches}, detail={_detailBody.Text.Length} chars, " +
                      $"drop={dropped}/{secondDropped}, badges={badgesOk}, " +
@@ -382,6 +413,15 @@ public partial class LoadoutScreen : Control
 
         _transport = new TransportBar();
         trackRow.AddChild(_transport);
+
+        if (!InRun)
+        {
+            Button folder = MakeButton(Loc.T("loadout.tracksFolder"), new Vector2(160, 34));
+            folder.AddThemeFontSizeOverride("font_size", 12);
+            folder.TooltipText = Loc.T("loadout.tracksFolderTooltip");
+            folder.Pressed += OpenTracksFolderDialog;
+            trackRow.AddChild(folder);
+        }
 
         // Instruments header
         var instrumentHeader = new HBoxContainer();
@@ -676,6 +716,64 @@ public partial class LoadoutScreen : Control
         UpdateValidation();
         SelectSlot(_selectedSlot);
         _updatingTrack = false;
+    }
+
+    private void OpenTracksFolderDialog()
+    {
+        if (_folderDialog is null)
+        {
+            _folderDialog = new FileDialog
+            {
+                FileMode = FileDialog.FileModeEnum.OpenDir,
+                Access = FileDialog.AccessEnum.Filesystem,
+                Title = Loc.T("loadout.tracksFolder"),
+                UseNativeDialog = true,
+            };
+            _folderDialog.DirSelected += path =>
+            {
+                GameSettings.TracksFolder = path;
+                GameSettings.Save();
+                ReloadTracks(_trackPath);
+            };
+            AddChild(_folderDialog);
+        }
+
+        string start = string.IsNullOrWhiteSpace(GameSettings.TracksFolder)
+            ? ProjectSettings.GlobalizePath(TrackLibrary.UserFolder)
+            : GameSettings.TracksFolder;
+        if (DirAccess.DirExistsAbsolute(ProjectSettings.GlobalizePath(start)))
+            _folderDialog.CurrentDir = start;
+
+        _folderDialog.PopupCentered(new Vector2I(920, 560));
+    }
+
+    private void ReloadTracks(string? preferredPath)
+    {
+        _tracks.Clear();
+        _tracks.AddRange(TrackLibrary.Discover());
+
+        if (_tracks.Count == 0)
+        {
+            _trackBar.SetTracks(_tracks, 0);
+            _validation.Text = Loc.T("loadout.noModules");
+            return;
+        }
+
+        int index = 0;
+        if (!string.IsNullOrEmpty(preferredPath))
+        {
+            int found = _tracks.FindIndex(track =>
+                string.Equals(track.Path, preferredPath, StringComparison.OrdinalIgnoreCase));
+            if (found >= 0) index = found;
+        }
+
+        _trackBar.SetTracks(_tracks, index);
+        bool sameTrack = string.Equals(_tracks[index].Path, _trackPath,
+            StringComparison.OrdinalIgnoreCase);
+        _trackIndex = index;
+
+        if (!sameTrack)
+            SelectTrack(index);
     }
 
     private void ConfigureInRun()

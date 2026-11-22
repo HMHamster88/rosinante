@@ -68,6 +68,14 @@ and four Impulse Tracker tracks (`Run.it`, `Organic.it`, `Uttitle.it`,
 Rosinante Test fixture lives in `tests/music` and is used by the pipeline tests,
 not the loadout. Provenance and licensing: [THIRD_PARTY.md](THIRD_PARTY.md).
 
+**External tracks.** The loadout can also read module files from folders at
+runtime. **Add folder…** in the loadout scans a folder (and its subfolders) and
+remembers the choice in `user://settings.cfg`; `user://tracks` is always scanned
+(on Windows that is `%APPDATA%\Godot\app_userdata\Rosinante\tracks`), and
+`--tracks-dir=PATH` adds more folders for a session. Supported extensions are
+`.mod`, `.s3m`, `.xm`, `.it`, `.stm` and `.669`. External files are parsed at
+runtime and don't need to be inside the project or an export.
+
 **In the run**
 
 - **Drone** — chases; **Spitter** — keeps a firing ring; **Rammer** — telegraphs
@@ -130,7 +138,7 @@ the run and exits after 5 s. Track discovery in exports goes through
 ## Dev flags
 
 `--stress=N`, `--novsync`, `--autoquit=SECONDS`, `--autopick`, `--autopilot`,
-`--startlevel=N`, `--xpmult=N`, `--play`, `--list-tracks`.
+`--startlevel=N`, `--xpmult=N`, `--play`, `--list-tracks`, `--tracks-dir=PATH`.
 
 ## Performance
 

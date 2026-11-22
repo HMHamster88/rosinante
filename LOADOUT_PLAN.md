@@ -469,12 +469,17 @@ Manual checks:
   music/simulation, applies live slots, flushes the scheduler, and restores the
   prior running/paused state. `L` toggles it; the pause-menu “Change loadout”
   opens the same overlay.
+- Track sources: packaged resources plus external folders (`user://tracks`, the
+  saved **Add folder…** choice, and repeatable `--tracks-dir=PATH`). External
+  module files are parsed at runtime, cached by path/size/mtime, and loaded by
+  Playground through the same `TrackerSong.FromFile` fallback.
 - Verification: 442 managed tests; Godot smoke 192 checks; menu loadout smoke
   covers search, 1024/5220 timeline data, exact seek, 41 ribbon rows, detail
   text, drag-and-drop on both unlocked slots, badge-to-slot mapping,
-  dropdown drop pass-through, picker contents, zoom sync and locked-slot
-  rejection; in-run smoke covers open/apply/close, changed weapon+instrument,
-  preserved level/time/music/enemies and updated `RunConfig`.
+  dropdown drop pass-through, picker contents, external-folder discovery,
+  external track playback, zoom sync and locked-slot rejection; in-run smoke
+  covers open/apply/close, changed weapon+instrument, preserved
+  level/time/music/enemies and updated `RunConfig`.
 
 ## Out of scope (this pass)
 

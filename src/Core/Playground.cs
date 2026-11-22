@@ -139,7 +139,10 @@ public partial class Playground : Node2D
         };
         AddChild(_camera);
 
-        var song = GD.Load<TrackerSong>(RunConfig.TrackPath) ?? TrackerSong.FromFile(RunConfig.TrackPath);
+        var song = RunConfig.TrackPath.StartsWith("res://", StringComparison.Ordinal)
+            ? GD.Load<TrackerSong>(RunConfig.TrackPath)
+            : null;
+        song ??= TrackerSong.FromFile(RunConfig.TrackPath);
         if (song is null)
         {
             GD.PushError($"M6: could not load '{RunConfig.TrackPath}'. Run tools/make_test_mod.ps1.");
