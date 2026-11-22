@@ -60,7 +60,7 @@ Boot → MainMenu ─┬─ Play → LoadoutScreen → Run ⇄ Loadout overlay �
 **LoadoutScreen (the heart of the game)**
 1. Search and pick a module from the library (`TrackerSong` resources in `assets/music/`).
 2. Preview it: transport (play/pause, stop, restart, loop, seek), then one full-track ribbon per instrument with a live playhead; click a ribbon to seek.
-3. For each unlocked slot (2/3/4): pick a weapon, then bind an **instrument** by dragging its row onto the card (or via the 1–4 badge / number key). Weapon description and stats show under the slot strip.
+3. For each unlocked slot (2/3/4): pick a weapon, then bind an **instrument** by dragging its row onto the card, clicking the instrument line to open a picker, or via the 1–4 badge / number key. Weapon description and stats show under the slot strip.
 4. Validation: a slot with no instrument never fires → warn, allow anyway.
 5. "Auto-suggest" fills empty slots from instrument-name heuristics (`hat`→MG, `bass`/`kick`→torpedo, `lead`/`pad`→laser) so a new player can hit Play in one click.
 6. Launch.

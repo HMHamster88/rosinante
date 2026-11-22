@@ -47,7 +47,8 @@ by the slot they feed (`[1]` cyan, `[2]` amber, `[1+2]` when shared). Search the
 track picker at the top, then preview with play/pause, stop, restart, loop and a
 seek slider. Each instrument gets a full-track ribbon (tracker-pattern style)
 showing density, first play, order boundaries and a live playhead; **1–4** badges
-bind it, or drag the row onto a slot card. Coarse / Auto / Fine zoom (`+`/`−`,
+bind it, drag the row onto a slot card, or click the instrument line under a slot
+to pick from a list. Coarse / Auto / Fine zoom (`+`/`−`,
 `Ctrl`+wheel) and `Shift`+wheel pan the grid. Click a ribbon to seek to that
 point; the playhead follows the preview. The selected weapon's role, description
 and stats sit below the slot strip.

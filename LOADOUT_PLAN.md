@@ -21,9 +21,9 @@ Shipped implementation: `src/UI/LoadoutScreen.cs` (Menu + InRun coordinator),
    visually close to a tracker pattern view but spanning the full track:
    note density over time, first-play marker, order boundaries, shared
    playhead, click/drag to seek.
-3. **Assign slots from instruments.** Drag an instrument row onto a slot card
-   (badges and `1`–`4` work too). Selecting a row or a slot keeps both views in
-   sync.
+3. **Assign slots from instruments.** Drag an instrument row onto a slot card,
+   click the instrument line on a card to pick from the audible list, or use the
+   badges / `1`–`4`. Selecting a row or a slot keeps both views in sync.
 4. **Explain every weapon.** A detail panel below the slot strip shows the
    selected weapon's role, behaviour, stats, bound instrument, trigger rate
    and validation warnings.
@@ -457,7 +457,9 @@ Manual checks:
 
 - Components: `TrackSearchBar`, `TransportBar`, `InstrumentRibbonList`,
   `WeaponSlotCard`, and the rewritten `LoadoutScreen`; the old `TimelineBar`
-  was removed.
+  was removed. Slot cards accept drops over the whole card (the weapon dropdown
+  uses mouse-filter pass-through) and expose an instrument picker on their
+  bound-instrument line.
 - Timeline: `TrackerTimeline.BucketCount` is 1024, `TrackerSong` stores
   order/row start arrays, and the importer format version is 9 (all tracks
   re-imported). `TrackerPlayer.SeekToSeconds` binary-searches the row map;
@@ -469,8 +471,9 @@ Manual checks:
   opens the same overlay.
 - Verification: 442 managed tests; Godot smoke 192 checks; menu loadout smoke
   covers search, 1024/5220 timeline data, exact seek, 41 ribbon rows, detail
-  text, drag-and-drop binding, zoom sync and locked-slot rejection; in-run smoke
-  covers open/apply/close, changed weapon+instrument, preserved
+  text, drag-and-drop on both unlocked slots, dropdown drop pass-through,
+  picker contents, zoom sync and locked-slot rejection; in-run smoke covers
+  open/apply/close, changed weapon+instrument, preserved
   level/time/music/enemies and updated `RunConfig`.
 
 ## Out of scope (this pass)

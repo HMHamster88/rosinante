@@ -20,12 +20,16 @@ public partial class WeaponSlotCard : PanelContainer
     private StyleBoxFlat _style = null!;
     private Label _slotLabel = null!;
     private OptionButton _weapon = null!;
-    private Label _bound = null!;
+    private Button _bound = null!;
     private Label _locked = null!;
 
     public event Action<int>? Selected;
     public event Action<int, WeaponKind>? WeaponChanged;
     public event Action<int, int>? InstrumentDropped;
+    public event Action<int>? InstrumentPickRequested;
+
+    /// <summary>Test hook: the weapon dropdown must not swallow drags.</summary>
+    public bool WeaponPickerPassesDrops => _weapon.MouseFilter == MouseFilterEnum.Pass;
 
     public override void _Ready()
     {
@@ -57,6 +61,9 @@ public partial class WeaponSlotCard : PanelContainer
         {
             CustomMinimumSize = new Vector2(170, 26),
             Visible = false,
+            // Pass (not Stop) so a drag dropped over the dropdown still walks up
+            // to the card's drop handler instead of being rejected here.
+            MouseFilter = MouseFilterEnum.Pass,
         };
         _weapon.AddThemeFontSizeOverride("font_size", 12);
         _weapon.AddItem(Loc.T("weapon.mg"), (int)WeaponKind.MachineGun);
@@ -69,8 +76,22 @@ public partial class WeaponSlotCard : PanelContainer
         };
         column.AddChild(_weapon);
 
-        _bound = new Label { MouseFilter = MouseFilterEnum.Ignore };
+        _bound = new Button
+        {
+            Flat = true,
+            Alignment = HorizontalAlignment.Left,
+            MouseFilter = MouseFilterEnum.Pass,
+            FocusMode = FocusModeEnum.None,
+            CustomMinimumSize = new Vector2(0, 18),
+            ClipText = true,
+            TooltipText = Loc.T("loadout.pickInstrument"),
+        };
         _bound.AddThemeFontSizeOverride("font_size", 10);
+        _bound.Pressed += () =>
+        {
+            if (_unlocked)
+                InstrumentPickRequested?.Invoke(_index);
+        };
         column.AddChild(_bound);
 
         _locked = new Label { MouseFilter = MouseFilterEnum.Ignore };
@@ -98,10 +119,14 @@ public partial class WeaponSlotCard : PanelContainer
         if (unlocked)
         {
             _bound.Text = string.IsNullOrEmpty(instrumentName)
-                ? Loc.T("loadout.unbound")
-                : $"← {instrumentName} · {plays}×";
-            _bound.AddThemeColorOverride("font_color",
-                string.IsNullOrEmpty(instrumentName) ? new Color("#ff8a8a") : accent);
+                ? Loc.T("loadout.unbound") + "  ·  " + Loc.T("loadout.pickShort")
+                : $"← {instrumentName} · {plays}×  ·  {Loc.T("loadout.pickShort")}";
+            Color boundColor = string.IsNullOrEmpty(instrumentName)
+                ? new Color("#ff8a8a")
+                : accent;
+            _bound.AddThemeColorOverride("font_color", boundColor);
+            _bound.AddThemeColorOverride("font_hover_color", boundColor.Lightened(0.25f));
+            _bound.AddThemeColorOverride("font_pressed_color", boundColor);
             _locked.Visible = false;
             _bound.Visible = true;
             TooltipText = Loc.T("loadout.dropTooltip");

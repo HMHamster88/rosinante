@@ -77,11 +77,13 @@ public partial class LoadoutScreen : Control
     private Button _close = null!;
     private CheckButton _audibleOnly = null!;
     private OptionButton _zoom = null!;
+    private PopupMenu _instrumentMenu = null!;
 
     private int _trackIndex;
     private bool _updatingTrack;
     private int _auditionInstrument;
     private int _selectedSlot;
+    private int _pickSlot;
     private bool _smokeQuit;
     private bool _smokeLaunch;
     private string _trackPath = "";
@@ -169,17 +171,38 @@ public partial class LoadoutScreen : Control
                     && _cards[0].Instrument == target;
             }
 
+            bool secondDropped = false;
+            if (_cards.Count > 1 && _instruments.Count > 0)
+            {
+                int target = _instruments[^1].Index;
+                var data = new Godot.Collections.Dictionary { { "instrument", target } };
+                secondDropped = _cards[1].View.TryDropInstrument(data)
+                    && _cards[1].Instrument == target;
+            }
+
             int zoomBefore = _ribbons.Zoom;
             _ribbons.AdjustZoom(1);
             bool zoomOk = _ribbons.Zoom == Math.Min(2, zoomBefore + 1)
                 && _zoom.Selected == _ribbons.Zoom;
             _ribbons.AdjustZoom(-1);
 
+            bool dropPassthrough = _cards.Count > 1 && _cards[1].View.WeaponPickerPassesDrops;
+
+            bool pickerOk = false;
+            if (_cards.Count > 1)
+            {
+                ShowInstrumentPicker(1);
+                pickerOk = _instrumentMenu.ItemCount == _instruments.Count;
+                _instrumentMenu.Hide();
+            }
+
             if (matches != 1 || _ribbons.RowCount == 0 || !detailOk || !dropped
-                || !zoomOk || !lockedRejected)
+                || !secondDropped || !dropPassthrough || !pickerOk || !zoomOk
+                || !lockedRejected)
             {
                 GD.PushError($"Loadout smoke failed: search={matches}, rows={_ribbons.RowCount}, " +
-                             $"detail={detailOk}, dropped={dropped}, zoom={zoomOk}, " +
+                             $"detail={detailOk}, dropped={dropped}, second={secondDropped}, " +
+                             $"passthrough={dropPassthrough}, picker={pickerOk}, zoom={zoomOk}, " +
                              $"lockedRejected={lockedRejected}");
                 GetTree().Quit(1);
                 return;
@@ -188,7 +211,8 @@ public partial class LoadoutScreen : Control
             GD.Print($"Loadout smoke: {_tracks.Count} track(s), {_instruments.Count} instruments, " +
                      $"{_cards.Count} slot cards, {_ribbons.RowCount} ribbon rows, " +
                      $"search(Foregone)={matches}, detail={_detailBody.Text.Length} chars, " +
-                     $"drop={dropped}, zoom={zoomOk}, " +
+                     $"drop={dropped}/{secondDropped}, passthrough={dropPassthrough}, " +
+                     $"picker={pickerOk}, zoom={zoomOk}, " +
                      $"timeline {_song?.TimelineBuckets ?? 0} buckets/" +
                      $"{_song?.RowStartSeconds.Length ?? 0} rows, validation='{_validation.Text}'");
             _smokeQuit = true;
@@ -408,6 +432,10 @@ public partial class LoadoutScreen : Control
         _ribbons.SetZoom(1);
         root.AddChild(_ribbons);
 
+        _instrumentMenu = new PopupMenu();
+        _instrumentMenu.IdPressed += id => AssignInstrument(_pickSlot, (int)id);
+        AddChild(_instrumentMenu);
+
         // Slots
         var slotsHeader = new HBoxContainer();
         slotsHeader.AddThemeConstantOverride("separation", 8);
@@ -551,6 +579,7 @@ public partial class LoadoutScreen : Control
                 }
             };
             card.InstrumentDropped += (slot, instrument) => AssignInstrument(slot, instrument);
+            card.InstrumentPickRequested += ShowInstrumentPicker;
 
             _cards.Add(new SlotCardModel
             {
@@ -820,6 +849,46 @@ public partial class LoadoutScreen : Control
         UpdateSlotCards();
         RefreshDetail();
         UpdateValidation();
+    }
+
+    /// <summary>
+    /// Click fallback for binding: the instrument line on a slot card opens a
+    /// picker with every audible instrument.
+    /// </summary>
+    private void ShowInstrumentPicker(int slot)
+    {
+        if (slot < 0 || slot >= _cards.Count || !_cards[slot].Unlocked) return;
+        if (_instruments.Count == 0) return;
+
+        _pickSlot = slot;
+        _selectedSlot = slot;
+        UpdateSlotCards();
+        RefreshDetail();
+
+        _instrumentMenu.Clear();
+        int current = _cards[slot].Instrument;
+        foreach (InstrumentInfo info in _instruments)
+        {
+            int item = _instrumentMenu.ItemCount;
+            _instrumentMenu.AddRadioCheckItem($"{info.Display}  ·  {info.Plays}×", info.Index);
+            if (info.Index == current)
+                _instrumentMenu.SetItemChecked(item, true);
+        }
+
+        int width = 360;
+        int height = Math.Min(340, 20 + _instrumentMenu.ItemCount * 24);
+        Vector2 card = _cards[slot].View.GlobalPosition;
+        Rect2 visible = GetViewport().GetVisibleRect();
+        int x = Mathf.RoundToInt(card.X);
+        int y = Mathf.RoundToInt(card.Y + _cards[slot].View.Size.Y + 4f);
+        if (y + height > visible.End.Y)
+            y = Mathf.RoundToInt(Math.Max(visible.Position.Y, card.Y - height - 4f));
+        if (x + width > visible.End.X)
+            x = Mathf.RoundToInt(Math.Max(visible.Position.X, visible.End.X - width));
+
+        _instrumentMenu.Position = new Vector2I(x, y);
+        _instrumentMenu.Size = new Vector2I(width, height);
+        _instrumentMenu.Popup();
     }
 
     private void UpdateSlotCards()
