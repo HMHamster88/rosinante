@@ -29,7 +29,7 @@ public partial class BattleView : Node2D
     private static readonly Color DebugColor = new(0.2f, 1f, 0.6f, 0.55f);
     private static readonly Vector2 Offscreen = new(-100000f, -100000f);
 
-    private readonly Vector2[] _orbSegments = new Vector2[PickupSystem.MaxOrbs * 2];
+    private readonly Vector2[] _orbSegments = new Vector2[PickupSystem.MaxOrbs * 8];
     private readonly Vector2[] _boltSegments = new Vector2[ProjectileSystem.MaxBolts * 2];
     private readonly Vector2[] _hostileSegments = new Vector2[ProjectileSystem.MaxBolts * 2];
 
@@ -345,17 +345,34 @@ public partial class BattleView : Node2D
         {
             if (!orb.Active) continue;
             if (!_viewBounds.HasPoint(orb.Position)) continue;
-            if (used >= _orbSegments.Length - 2) break;
+            if (used >= _orbSegments.Length - 8) break;
 
+            // Small spinning gem rather than a flat dash.
+            float angle = orb.Age * 1.6f;
+            float cos = Mathf.Cos(angle);
+            float sin = Mathf.Sin(angle);
+            var axisX = new Vector2(cos, sin) * 4.2f;
+            var axisY = new Vector2(-sin, cos) * 4.2f;
             Vector2 p = orb.Position;
-            _orbSegments[used++] = p + new Vector2(0f, -3f);
-            _orbSegments[used++] = p + new Vector2(0f, 3f);
+            Vector2 top = p - axisY;
+            Vector2 right = p + axisX;
+            Vector2 bottom = p + axisY;
+            Vector2 left = p - axisX;
+
+            _orbSegments[used++] = top;
+            _orbSegments[used++] = right;
+            _orbSegments[used++] = right;
+            _orbSegments[used++] = bottom;
+            _orbSegments[used++] = bottom;
+            _orbSegments[used++] = left;
+            _orbSegments[used++] = left;
+            _orbSegments[used++] = top;
         }
 
         if (used == 0) return;
 
         FillTail(_orbSegments, used);
-        DrawMultiline(_orbSegments, new Color("8dffb0"), 2f, false);
+        DrawMultiline(_orbSegments, new Color("8dffb0"), 1.8f, false);
     }
 
     private void DrawBolts()
