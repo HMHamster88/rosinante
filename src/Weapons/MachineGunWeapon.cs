@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using Rosinante.Core.Notes;
 
@@ -11,6 +12,7 @@ namespace Rosinante.Weapons;
 public sealed class MachineGunWeapon : WeaponRuntime
 {
     private double _nextFire = double.NegativeInfinity;
+    private readonly Random _spreadRandom = new();
 
     public MachineGunWeapon(WeaponDef def) : base(def)
     {
@@ -57,7 +59,9 @@ public sealed class MachineGunWeapon : WeaponRuntime
 
         for (int round = 0; round < Def.RoundsPerShot; round++)
         {
-            float angle = (round % 2 == 0 ? -1f : 1f) * spread;
+            // Randomize each round inside the cone instead of alternating
+            // between two fixed left/right angles.
+            float angle = ((float)_spreadRandom.NextDouble() * 2f - 1f) * spread;
             Vector2 direction = ctx.Aim.Rotated(angle);
             Vector2 origin = ctx.Muzzle + direction * 4f;
             ctx.Projectiles.FireBolt(origin, direction, Def.Speed, Def.Damage,
