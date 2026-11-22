@@ -13,6 +13,13 @@ public static class TrackerLoader
 {
     public static TrackerModule Load(ReadOnlySpan<byte> data)
     {
+        if (UmxUnpacker.LooksLikeUmx(data))
+        {
+            if (!UmxUnpacker.TryUnpack(data, out byte[] module))
+                throw new UnsupportedModuleException("UMX package contains no tracker module");
+            return Load(module);
+        }
+
         if (XmLoader.LooksLikeXm(data))
             return Run(XmLoader.Load, data, "XM");
 
@@ -31,6 +38,13 @@ public static class TrackerLoader
 
     public static string DetectFormat(ReadOnlySpan<byte> data)
     {
+        if (UmxUnpacker.LooksLikeUmx(data))
+        {
+            if (!UmxUnpacker.TryUnpack(data, out byte[] module))
+                return "UMX";
+            return DetectFormat(module);
+        }
+
         if (XmLoader.LooksLikeXm(data)) return "XM";
         if (S3MLoader.LooksLikeS3M(data)) return "S3M";
         if (ItLoader.LooksLikeIt(data)) return "IT";

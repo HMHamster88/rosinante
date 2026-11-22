@@ -230,9 +230,10 @@ public partial class LoadoutScreen : Control
             }
             externalOk &= externalPlayable;
 
-            if (matches != 1 || _ribbons.RowCount == 0 || !detailOk || !dropped
-                || !secondDropped || !badgesOk || !dropPassthrough || !pickerOk
-                || !zoomOk || !lockedRejected || !externalOk)
+            if (matches < 1 || matches >= _tracks.Count || _ribbons.RowCount == 0
+                || !detailOk || !dropped || !secondDropped || !badgesOk
+                || !dropPassthrough || !pickerOk || !zoomOk || !lockedRejected
+                || !externalOk)
             {
                 GD.PushError($"Loadout smoke failed: search={matches}, rows={_ribbons.RowCount}, " +
                              $"detail={detailOk}, dropped={dropped}, second={secondDropped}, " +

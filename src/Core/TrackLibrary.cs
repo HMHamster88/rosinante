@@ -28,7 +28,7 @@ public static class TrackLibrary
     private const string ManifestPath = "res://assets/music/tracks.txt";
     private const string UserTracksFolder = "user://tracks";
 
-    private static readonly string[] Extensions = { ".mod", ".s3m", ".xm", ".it", ".stm", ".669" };
+    private static readonly string[] Extensions = { ".mod", ".s3m", ".xm", ".it", ".stm", ".669", ".umx" };
 
     private sealed class CachedSong
     {

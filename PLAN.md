@@ -28,7 +28,7 @@ You fly the **Rosinante**, a near-future gunship, through an asteroid field swar
 | Engine | **Godot 4.7.2 .NET (mono)** — verified installed | `Godot.NET.Sdk 4.7.2`, `net8.0` |
 | Language | **C#** only | The tracker port is C#; mixing GDScript would double the interop noise |
 | Runtime | .NET SDK 8+ | Machine has SDK 9.0.318 / 10.0.402 — fine, `net8.0` targeting works |
-| Music | **Managed OpenMPT port** (`tracker/`) | `MOD/S3M/XM/IT`, pure C#, BSD-3-Clause translation |
+| Music | **Managed OpenMPT port** (`tracker/`) | `MOD/S3M/XM/IT` plus Unreal `.umx` containers, pure C#, BSD-3-Clause translation |
 | Physics | **Custom arcade physics** (§7) | Circles + one oriented ship capsule, fixed 60 Hz, deterministic |
 | Tooling | **Godot MCP** (`godot` server) | Version check, scene create/edit, headless project runs, debug output |
 | VCS | git + GitHub Actions (Windows) | repo is not initialized yet |

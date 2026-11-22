@@ -43,6 +43,17 @@ The one remaining loop point is the module's own design: OpenMPT's reported
 duration is the first pass, and our engine wraps at the same order/pattern the
 reference does.
 
+## Unreal UMX packages
+
+Unreal Engine 1 stores soundtrack modules inside `.umx` packages. `TrackerLoader`
+unwraps them before the normal MOD/S3M/XM/IT loaders run: it walks the package
+header, name and export tables (FCompactIndex encoded, with both pre-v64 and
+v64+ name tables) and extracts the embedded module. The same loader handles
+files that mislabel an IT payload as S3M, and falls back to a signature scan if
+the package tables are damaged. Validated against a local Unreal Tournament
+(1999) corpus of 29 packages — IT, S3M and XM payloads — through
+`--track-info` and the full Godot smoke suite.
+
 ## Engine fixes found by this comparison
 
 1. **S3M `0xFE` order entries mean "skip this slot"**, not end-of-song.

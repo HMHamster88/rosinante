@@ -35,10 +35,13 @@ translated; they are never vendored or compiled here.
 | **M8.6** | Deterministic IT swing, XM extra-fine portamento | **done** |
 | **M8.7** | Real-world IT validation, ping-pong loop fix | **done** |
 
-M8 is scoped in [`IT_PLAN.md`](IT_PLAN.md). The three IT modules are now in
-`assets/music/` and `tracks.txt`; all thirteen library tracks play in the game.
+M8 is scoped in [`IT_PLAN.md`](IT_PLAN.md). The remaining IT module is in
+`assets/music/` and `tracks.txt`; all ten library tracks play in the game.
 
-MPTM and other formats are explicitly out of scope for v1.
+MPTM and other module formats are explicitly out of scope for v1. Unreal `.umx`
+packages are supported as a container: `Loaders/UmxUnpacker.cs` walks the
+Unreal package tables and hands the embedded MOD/S3M/XM/IT payload to the normal
+loaders, so `.umx` files work everywhere a module does.
 
 ## M1 notes
 

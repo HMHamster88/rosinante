@@ -72,7 +72,8 @@ runtime. **Add folder…** in the loadout scans a folder (and its subfolders) an
 remembers the choice in `user://settings.cfg`; `user://tracks` is always scanned
 (on Windows that is `%APPDATA%\Godot\app_userdata\Rosinante\tracks`), and
 `--tracks-dir=PATH` adds more folders for a session. Supported extensions are
-`.mod`, `.s3m`, `.xm`, `.it`, `.stm` and `.669`. External files are parsed at
+`.mod`, `.s3m`, `.xm`, `.it`, `.stm`, `.669` and Unreal's `.umx` music packages
+(the embedded module is unwrapped automatically). External files are parsed at
 runtime and don't need to be inside the project or an export.
 
 **In the run**
