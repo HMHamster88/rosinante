@@ -4,18 +4,18 @@ using Godot;
 namespace Rosinante.Progression;
 
 /// <summary>
-/// XP orbs (PLAN §6): drift, then accelerate toward the ship inside the magnet
-/// radius. No physics bodies — they only need distance checks.
+/// XP orbs (PLAN §6): drift briefly, then fly straight into the ship once inside
+/// the magnet radius. Homing has no sideways inertia, so orbs cannot loop around
+/// the hull or take several seconds to close.
 /// </summary>
 public sealed class PickupSystem
 {
     public const int MaxOrbs = 600;
-    public const float CollectRadius = 22f;
-    public const float MagnetAcceleration = 1400f;
-    public const float MagnetMaxSpeed = 700f;
+    public const float CollectRadius = 28f;
+    public const float MagnetMaxSpeed = 900f;
 
     /// <summary>After this long, an orb homes in regardless of magnet radius.</summary>
-    public const float HomingDelaySeconds = 6f;
+    public const float HomingDelaySeconds = 3f;
 
     public struct Orb
     {
@@ -71,16 +71,15 @@ public sealed class PickupSystem
 
             if ((distance < magnetRadius || homing) && distance > 0.01f)
             {
-                orb.Velocity += toShip / distance * (MagnetAcceleration * dt);
-                if (orb.Velocity.Length() > MagnetMaxSpeed)
-                    orb.Velocity = orb.Velocity.Normalized() * MagnetMaxSpeed;
+                // No lateral inertia in the magnet: fly straight at the ship.
+                orb.Velocity = toShip / distance * MagnetMaxSpeed;
+                orb.Position = orb.Position.MoveToward(shipPosition, MagnetMaxSpeed * dt);
             }
             else
             {
                 orb.Velocity *= Mathf.Exp(-2f * dt);
+                orb.Position += orb.Velocity * dt;
             }
-
-            orb.Position += orb.Velocity * dt;
 
             if (orb.Position.DistanceSquaredTo(shipPosition) <= CollectRadius * CollectRadius)
             {
