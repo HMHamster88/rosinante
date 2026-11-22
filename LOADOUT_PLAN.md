@@ -27,6 +27,9 @@ positions), `src/UI/TimelineBar.cs` (one whole-track summary bar),
 4. **Explain every weapon.** A detail panel below the slot strip shows the
    selected weapon's role, behaviour, stats, bound instrument, trigger rate
    and validation warnings.
+5. **Reach it mid-run without losing the run.** `L` / pause-menu “Change
+   loadout” opens the panel as an overlay over the paused game; only owned
+   slots and bindings can change, and the run state is preserved.
 
 ## Confirmed decisions
 
@@ -39,6 +42,48 @@ positions), `src/UI/TimelineBar.cs` (one whole-track summary bar),
 - **Exact seek from day one.** Store row/order start times in the song resource
   and seek to the row containing the requested time, not a proportional order
   jump.
+
+## In-run access (no reset)
+
+The loadout must be reachable during a run without destroying it. This is a
+hard requirement, not a menu shortcut.
+
+- **Entry points:** press `L` while running or paused, or choose
+  “Change loadout” in the pause modal. The existing pause-menu item currently
+  changes scenes and resets the run; it will open the overlay instead.
+  `L` is ignored during level-up cards and death/results.
+- **Overlay, not a scene change:** instantiate the loadout panel as a hidden
+  child of a `CanvasLayer` in `Playground`. No
+  `ChangeSceneToFile`/`ReloadCurrentScene`, no track reload, no player
+  recreation.
+- **Preserve the live run:** keep `_runTime`, `_progress`, enemies, pickups,
+  projectiles, camera, `_player` and its playback position untouched. Opening
+  the panel pauses the simulation and music exactly like the pause menu;
+  closing restores the previous running/paused state.
+- **Track is read-only in-run.** Hide/disable the track search, track picker
+  and transport/seek controls; the header shows the current track, format,
+  length and frozen play position. Changing track remains a menu/restart
+  action, since it would invalidate the run.
+- **Edit only owned slots.** Show one card per current hardpoint
+  (`_slots.Count`, 2–4); do not show the menu's fixed 2-unlocked placeholder
+  state and do not unlock hardpoints from this panel. Level-up still owns
+  hardpoint progression.
+- **Apply live:** `APPLY` rebuilds `_slots` for the current hardpoint count:
+  - same weapon kind keeps the existing `WeaponRuntime` (preserves charge and
+    cooldown);
+  - a changed weapon gets a fresh runtime (charge resets, by design);
+  - changed instruments rebind `Instrument`/`InstrumentName`;
+  - `_scheduler.Flush()` and `_hud.UpdateWeapons(...)` run before resuming so
+    stale queued notes cannot fire an old slot.
+- **Validation is the same**, but `LAUNCH` becomes `APPLY`; apply is blocked
+  while any owned slot has no instrument. Multiple slots sharing an instrument
+  is allowed with the usual warning.
+- **Return path:** if opened from the pause modal, closing returns to the pause
+  modal (still paused and still playing from the same position); if opened with
+  `L` while running, closing resumes the run.
+- **Persistence:** applying also updates `RunConfig.Loadout` (with the same
+  track path) so a retry after death starts with the edited bindings. It never
+  changes `RunConfig.TrackPath`.
 
 ## Mockup
 
@@ -86,11 +131,22 @@ are all visible.
 - **The mockup demonstrates the cross-highlighting state.** Hi-hat, slot 1 and
   the detail panel are selected together, and the playhead crosses all ribbons,
   so the screen can be read as one system rather than three lists.
+- **In-run access reuses the same body.** Removing the track/transport strip is
+  deliberate: swapping tracks or seeking would desync the run, so the overlay
+  keeps only what can safely change live (owned slots and bindings) and
+  replaces `LAUNCH` with `APPLY`.
 
 ## Screen layout (1280×720 reference)
 
 The mockup is the visual source of truth; the wireframe below stays as the
 structural checklist for implementation.
+
+The **InRun** variant keeps the instrument ribbons, owned slot cards and weapon
+detail unchanged. The top strip becomes a read-only track chip (`Foregone
+Destruction · IT · 4:11 · TRACK LOCKED`) plus `PAUSED · 3:12 / 4:11`; the
+search, transport and scrub are removed. The footer reads “Changes apply
+immediately. Run state is preserved.” with `CLOSE` and `APPLY`, and there are
+no locked-slot placeholders beyond the hardpoints already owned.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -137,7 +193,9 @@ the coordinator/state owner.
 | `InstrumentRibbonList` | custom-drawn scrollable rows: label, slot badges, per-instrument ribbon, playhead, order separators. |
 | `WeaponSlotStrip` | four compact slot cards, weapon chooser, bound instrument, lock state, selection. |
 | `WeaponDetailPanel` | selected weapon description/stats, trigger estimate, validation warnings. |
-| `LoadoutScreen` | track list, selection state, auto-suggest, validation, `RunConfig` save/launch, smoke hooks. |
+| `LoadoutPanel` | reusable content root with `Menu`/`InRun` modes. Owns selection, ribbons, slots and detail; signals `CloseRequested` and `Applied`. |
+| `LoadoutScreen` | menu-scene wrapper: finds tracks, hosts `LoadoutPanel` in `Menu` mode, saves `RunConfig` and launches. |
+| `Playground` overlay | hosts a hidden `LoadoutPanel` in a `CanvasLayer`; pauses the run, supplies the live song/slots, applies edits and restores the previous state. |
 
 `TimelineBar` can be retired after `TransportBar` + `InstrumentRibbonList` are
 in place; `TrackTimeline` query methods stay for coverage, auto-suggest and
@@ -242,14 +300,17 @@ Rules:
 ## Interactions
 
 ### Track selection and transport
-- `/` focuses the search field; typing filters by title, filename or format.
+- `/` focuses the search field in **Menu** mode; typing filters by title,
+  filename or format. In **InRun** mode the search/picker and transport are
+  hidden or read-only, and the header shows the live track and frozen time.
 - `Up`/`Down` move through results, `Enter` selects, `Esc` closes.
 - The selected title always shows format and duration.
 - `Space` play/pause, `Left`/`Right` seek ±5 s, `L` loop, `R` restart.
-- Scrub/ribbon click calls the exact `TrackerPlayer.SeekToSeconds` (row map),
-  then shows the current time and total.
+- Scrub/ribbon click calls the exact `TrackerPlayer.SeekToSeconds` in **Menu**
+  mode only; the in-run header is read-only.
 - The playhead is drawn once across all ribbons and updates from
-  `TrackerPlayer.PlaybackSeconds`.
+  `TrackerPlayer.PlaybackSeconds`; in **InRun** it stays at the paused
+  position.
 
 ### Instrument ribbons
 - One row per instrument with `Plays > 0` by default; “audible only” toggle.
@@ -258,22 +319,24 @@ Rules:
   tints the row border and badge, not the data (density stays readable).
 - First-play tick and order separators are drawn per row; hover shows a
   tooltip with time and note count.
-- Clicking a ribbon seeks to that fraction; clicking the row outside the
-  ribbon selects only.
+- Clicking a ribbon seeks to that fraction in **Menu** mode; in **InRun** mode
+  it selects the row only (seeking would desync the run).
 - Dragging a row starts the slot-binding drag; the drag preview shows the
   instrument name, plays and first-play clock.
 - Wheel scrolls the list; `Ctrl+wheel` zooms; the playhead stays fixed while
   the ribbon scrolls under it.
 
 ### Slot strip and weapon detail
-- Four cards in a row; locked cards show level requirement and are not
-  focusable for assignment.
-- Each unlocked card has a weapon selector (MG/Laser/Torpedo) and shows the
-  bound instrument (`← Name · plays`). It is a drop target for instrument
-  rows; locked cards reject drops with a tooltip.
+- Menu mode: four cards in a row, two unlocked; locked cards show level
+  requirement. In-run mode: one card per owned hardpoint (`_slots.Count`), no
+  locked placeholders and no unlocking.
+- Each card has a weapon selector (MG/Laser/Torpedo) and shows the bound
+  instrument (`← Name · plays`). It is a drop target for instrument rows.
 - Selecting a card highlights its bound row and fills the detail panel.
 - Changing the weapon updates the detail immediately; an unbound slot shows
   the weapon description plus “no instrument — this weapon will never fire.”
+- In-run, the primary button is `APPLY`; it is disabled while an owned slot is
+  empty and applies the bindings without touching the track or run state.
 - Detail panel lines: role, prose, stat row, trigger estimate
   (`plays / length × 60` triggers/min), first play, and validation warnings.
   Bound shared instruments and late first plays reuse existing validation text.
@@ -303,6 +366,8 @@ same key set):
 `loadout.loop`, `loadout.audibleOnly`, `loadout.sortPlays`,
 `loadout.sortFirst`, `loadout.sortName`, `loadout.ribbonAria`,
 `loadout.slotBind`, `loadout.triggerEstimate`, `loadout.unbound`,
+`loadout.inRunTitle`, `loadout.trackLocked`, `loadout.apply`,
+`loadout.resume`, `loadout.close`, `loadout.inRunHint`,
 `weapon.mg.role`, `weapon.mg.desc`, `weapon.laser.role`,
 `weapon.laser.desc`, `weapon.torpedo.role`, `weapon.torpedo.desc`, and stat
 labels (`weapon.stat.damage`, `.dps`, `.interval`, `.range`, `.bank`,
@@ -330,7 +395,14 @@ labels (`weapon.stat.damage`, `.dps`, `.interval`, `.range`, `.bank`,
 4. **Weapon detail (S/M).**
    - Presentation catalog, descriptions/stats/trigger estimate, warnings,
      localized strings.
-5. **Polish + gates (S).**
+5. **In-run overlay (M).**
+   - Extract `LoadoutPanel` from the scene wrapper and add `Menu`/`InRun`
+     modes; wire `Playground` `CanvasLayer`, `L` and the pause-menu button.
+   - Implement pause/restore, owned-slot filtering, live `_slots` apply,
+     scheduler flush, `RunConfig` update and the read-only track header.
+   - Add smoke coverage that entering and leaving the overlay preserves level,
+     run time, enemy count and playback position.
+6. **Polish + gates (S).**
    - Keyboard shortcuts, tooltips, layout at 1280×720 and 1920×1080, smoke
      assertions, docs.
 
@@ -351,7 +423,14 @@ Managed/Godot checks:
   - coarse/fine zoom changes the visible column count and keeps the same
     density totals;
   - weapon detail is non-empty and changes for MG/Laser/Torpedo;
-  - locked slots reject assignment.
+  - locked slots reject assignment;
+  - in-run `L` opens the overlay, pauses the game/music and leaves level, run
+    time, enemy count and playback position unchanged;
+  - applying an in-run binding closes/resumes and changes the live slot
+    without a scene reload; `RunConfig.Loadout` matches the edit and
+    `TrackPath` is unchanged;
+  - the in-run track header is read-only and the pause-menu “Change loadout”
+    no longer calls `ChangeSceneToFile`.
 - Localization key parity passes for EN/RU.
 - Loadout smoke line kept/expanded:
   `Loadout smoke: 14 tracks, N ribbon rows, 4 slot cards, ...`.
@@ -367,6 +446,9 @@ Manual checks:
 - Exact seek from the scrub bar and ribbons lands on the intended row.
 - Assigning the same instrument to two slots is visible in both the ribbon
   badges and validation.
+- Opening the in-run overlay during a fight and closing it resumes at the same
+  music position with the same enemies, pickups and run timer; editing a slot
+  fires the new weapon on the next matching note.
 - Pausing/resuming does not lose the selected row/slot.
 - No noticeable frame-time regression from ribbons (draw only visible rows).
 
@@ -376,3 +458,6 @@ Manual checks:
 - Per-channel mute/solo, BPM/row inspector, exact loop-range editing.
 - Weapon balance changes or new weapon types.
 - Persisting search/sort preferences between sessions.
+- Changing the track or seeking the song from inside an active run (the run
+  would desync; return to the menu/restart for that).
+- Hot-swapping a weapon without pausing the simulation.
