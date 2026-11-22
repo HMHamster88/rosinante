@@ -7,7 +7,8 @@ param(
     [switch]$SkipTracker,
     [switch]$SkipImport,
     [switch]$Test,
-    [switch]$Export
+    [switch]$Export,
+    [switch]$Windows
 )
 
 $ErrorActionPreference = "Stop"
@@ -81,12 +82,12 @@ try {
         }
     }
 
-    if ($Export) {
+    if ($Export -or $Windows) {
         if (-not (Test-Path -LiteralPath $exportDir)) {
             New-Item -ItemType Directory -Path $exportDir -Force | Out-Null
         }
 
-        Invoke-Step "Export Windows release" {
+        Invoke-Step "Export Windows release to build/windows" {
             & $GodotPath --headless --path $root --export-release "Windows Desktop" $exportExe
         }
 
@@ -95,6 +96,7 @@ try {
             if (Test-Path -LiteralPath $pck) {
                 $pckMb = [Math]::Round((Get-Item -LiteralPath $pck).Length / 1MB, 2)
                 Write-Host ""
+                Write-Host "Windows build: $exportExe" -ForegroundColor Green
                 Write-Host "PCK: $pck ($pckMb MB)" -ForegroundColor Green
             }
         }

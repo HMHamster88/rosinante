@@ -38,16 +38,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1
 # Run both test suites after building
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1 -Test
 
-# Export the Windows build
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1 -Export
+# Export the Windows build to build/windows/
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1 -Windows
 
 # Release game configuration
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1 -Configuration Release
 ```
 
-Options: `-GodotPath`, `-SkipTracker`, `-SkipImport`, `-Test`, `-Export`.
-The script always builds the tracker in **Release** because that is the only
-configuration that refreshes `tracker/artifacts/Rosinante.Tracker.dll`.
+Options: `-GodotPath`, `-SkipTracker`, `-SkipImport`, `-Test`, `-Export`, `-Windows`.
+`-Windows` and `-Export` are aliases; both refresh `build/windows/`.
+The script always builds the tracker in **Release**, because only that
+configuration refreshes `tracker/artifacts/Rosinante.Tracker.dll`.
 
 M0 scene (`scenes/Boot.tscn`, optional) plays `tests/music/rosinante_test.mod` and prints
 the instrument list, whole-track play counts and the first note events.
