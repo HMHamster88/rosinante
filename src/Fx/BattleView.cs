@@ -40,7 +40,8 @@ public partial class BattleView : Node2D
     private readonly Vector2[] _shapeOutline6 = new Vector2[7];
     private readonly Vector2[] _rockPoints = new Vector2[9];
     private readonly Vector2[] _rockOutline = new Vector2[10];
-    private readonly Vector2[] _missile = new Vector2[3];
+    private readonly Vector2[] _missileBody = new Vector2[6];
+    private readonly Vector2[] _missileFin = new Vector2[3];
 
     public CollisionWorld World = null!;
     public ProjectileSystem Projectiles = null!;
@@ -434,16 +435,47 @@ public partial class BattleView : Node2D
             if (!missile.Active) continue;
             if (!_viewBounds.HasPoint(missile.Position)) continue;
 
-            Vector2 forward = missile.Velocity.Normalized();
+            Vector2 forward = missile.Velocity.LengthSquared() > 1e-4f
+                ? missile.Velocity.Normalized()
+                : Vector2.Right;
             Vector2 side = forward.Orthogonal();
+            Vector2 tail = missile.Position - forward * 6f;
 
-            _missile[0] = missile.Position + forward * 7f;
-            _missile[1] = missile.Position - forward * 4f + side * 4f;
-            _missile[2] = missile.Position - forward * 4f - side * 4f;
+            // Swept space-torpedo hull: long body, pointed warhead, rear fins.
+            _missileBody[0] = missile.Position + forward * 9f;
+            _missileBody[1] = missile.Position + forward * 5f + side * 2.4f;
+            _missileBody[2] = missile.Position - forward * 3f + side * 2.8f;
+            _missileBody[3] = tail;
+            _missileBody[4] = missile.Position - forward * 3f - side * 2.8f;
+            _missileBody[5] = missile.Position + forward * 5f - side * 2.4f;
+            DrawColoredPolygon(_missileBody, new Color("5f7180"));
+            DrawClosed(_missileBody, new Color("c5d2dc"), 0.9f);
+            DrawLine(_missileBody[0], _missileBody[3], new Color("9fb0bd"), 0.8f);
 
-            DrawColoredPolygon(_missile, new Color(1f, 0.72f, 0.3f));
-            DrawLine(missile.Position - forward * 14f, missile.Position - forward * 4f,
-                new Color(1f, 0.55f, 0.2f, 0.5f), 3f, false);
+            // Red warhead tip.
+            _missileFin[0] = missile.Position + forward * 9.2f;
+            _missileFin[1] = missile.Position + forward * 5.2f + side * 2.15f;
+            _missileFin[2] = missile.Position + forward * 5.2f - side * 2.15f;
+            DrawColoredPolygon(_missileFin, new Color("e54b3f"));
+            DrawClosed(_missileFin, new Color("ffb09a"), 0.8f);
+            DrawCircle(missile.Position + forward * 7.6f, 1.1f, new Color("bff7ff"));
+
+            // Rear stabilizer fins.
+            _missileFin[0] = tail + side * 1.8f;
+            _missileFin[1] = tail + side * 5.8f - forward * 1.8f;
+            _missileFin[2] = tail + side * 1.8f + forward * 2.0f;
+            DrawColoredPolygon(_missileFin, new Color("9dacb8"));
+            _missileFin[0] = tail - side * 1.8f;
+            _missileFin[1] = tail - side * 5.8f - forward * 1.8f;
+            _missileFin[2] = tail - side * 1.8f + forward * 2.0f;
+            DrawColoredPolygon(_missileFin, new Color("9dacb8"));
+
+            // Single rocket exhaust: bright nozzle plus a short fading plume.
+            DrawLine(tail, tail - forward * 10f,
+                new Color(1f, 0.48f, 0.16f, 0.28f), 3.5f, false);
+            DrawLine(tail - forward * 1f, tail - forward * 7f,
+                new Color(1f, 0.78f, 0.32f, 0.7f), 1.8f, false);
+            DrawCircle(tail, 2.2f, new Color("ffb45c"));
         }
     }
 
