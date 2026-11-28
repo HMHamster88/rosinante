@@ -675,6 +675,36 @@ public partial class SmokeTests : Node
 
         Vector2 idle = HardpointAim.Resolve(blocked, muzzle, 900f, center, half);
         Check("blocked mount holds its fan centre", idle.Dot(center) > 0.999f);
+
+        var crowd = new CollisionWorld();
+        var crowdEnemies = new List<ArcadeBody>();
+        for (int i = 0; i < 7; i++)
+        {
+            crowdEnemies.Add(crowd.Add(new ArcadeBody
+            {
+                Position = muzzle + center * (100f + i * 100f),
+                Radius = 8f, Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
+            }));
+        }
+        crowd.Add(new ArcadeBody
+        {
+            Position = muzzle + center * 40f,
+            Radius = 8f, Layer = CollisionLayer.Asteroid, Hp = 50f, MaxHp = 50f,
+        });
+        crowd.RebuildGrid();
+
+        var targets = new List<ArcadeBody>();
+        HardpointAim.FindTargets(crowd, muzzle, 900f, center, half, 5, targets);
+        Check("auto-aim collects the five closest enemies", targets.Count == 5);
+        Check("auto-aim keeps the closest five in order",
+            ReferenceEquals(targets[0], crowdEnemies[0]) &&
+            ReferenceEquals(targets[4], crowdEnemies[4]));
+        Check("auto-aim does not mix asteroids into an enemy fan",
+            targets.TrueForAll(target => target.Layer == CollisionLayer.Enemy));
+
+        ArcadeBody? picked = HardpointAim.PickTarget(crowd, muzzle, 900f, center, half,
+            5, targets, new Random(7));
+        Check("auto-aim picks one of the five closest", targets.Contains(picked));
     }
 
     private void TestEnemyBehaviours()

@@ -91,6 +91,11 @@ public partial class Playground : Node2D
     private ArcadeBody? _aimTarget;
     private bool _manualAim;
     private readonly Vector2[] _slotAim = new Vector2[Hardpoints.Count];
+    private readonly ArcadeBody?[] _slotTarget = new ArcadeBody?[Hardpoints.Count];
+    private readonly double[] _slotTargetUntil = new double[Hardpoints.Count];
+    private readonly List<ArcadeBody> _aimBuffer = new(8);
+    private readonly Random _aimRandom = new(20261122);
+    private const double TargetHoldSeconds = 1.2;
     private double _now;
     private double _runTime;
     private double _overlayTimer;
@@ -534,7 +539,7 @@ public partial class Playground : Node2D
         for (int i = 0; i < _slots.Count; i++)
         {
             if (_slots[i].Instrument != note.InstrumentIndex) continue;
-            ConfigureSlotContext(i);
+            ConfigureSlotContext(i, pickTarget: true);
             _slots[i].Weapon.Trigger(note, _ctx);
         }
     }
@@ -550,7 +555,7 @@ public partial class Playground : Node2D
 
     private bool IsInstrumentAudible(int instrumentIndex) => Array.IndexOf(_audible, instrumentIndex) >= 0;
 
-    private void ConfigureSlotContext(int slot)
+    private void ConfigureSlotContext(int slot, bool pickTarget = false)
     {
         int hardpoint = Hardpoints.Clamp(slot);
         _ctx.Hardpoint = hardpoint;
@@ -560,6 +565,7 @@ public partial class Playground : Node2D
 
         if (_manualAim)
         {
+            _slotTarget[hardpoint] = null;
             _ctx.Aim = _ship.ClampAimToHardpoint(hardpoint, _ship.AimDirection);
         }
         else
@@ -567,8 +573,32 @@ public partial class Playground : Node2D
             // Auto-aim per mount. Using the ship-wide aim here would clamp a
             // blocked mount to an arc edge, which flips 160 degrees when the hull
             // rotates the target past the back of the fan.
-            _ctx.Aim = HardpointAim.Resolve(_world, _ctx.Muzzle,
-                _slots[slot].Weapon.Def.Range, _ctx.ArcCenter, _ctx.ArcHalfAngle);
+            float range = _slots[slot].Weapon.Def.Range;
+
+            if (pickTarget)
+            {
+                // Spread fire: each shot picks one of the five closest in-fan
+                // targets instead of always the nearest one.
+                _slotTarget[hardpoint] = HardpointAim.PickTarget(_world, _ctx.Muzzle,
+                    range, _ctx.ArcCenter, _ctx.ArcHalfAngle, 5, _aimBuffer, _aimRandom);
+                _slotTargetUntil[hardpoint] = _now + TargetHoldSeconds;
+            }
+
+            ArcadeBody? target = _slotTarget[hardpoint];
+            bool held = _now <= _slotTargetUntil[hardpoint] &&
+                        HardpointAim.IsValidTarget(target, _ctx.Muzzle, range,
+                            _ctx.ArcCenter, _ctx.ArcHalfAngle);
+
+            if (held)
+            {
+                _ctx.Aim = (target!.Position - _ctx.Muzzle).Normalized();
+            }
+            else
+            {
+                _slotTarget[hardpoint] = null;
+                _ctx.Aim = HardpointAim.Resolve(_world, _ctx.Muzzle, range,
+                    _ctx.ArcCenter, _ctx.ArcHalfAngle);
+            }
         }
 
         _slotAim[hardpoint] = _ctx.Aim;
