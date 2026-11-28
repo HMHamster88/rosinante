@@ -24,3 +24,12 @@ tracker/artifacts/
 # Design mock renders stay local; commit the SVG sources only.
 design/*.png
 design/*.png.import
+
+# Local reference pairs used to compare tracker and audio analysis (not distributed).
+compare/
+
+# Local audio test files: never committed and never exported.
+tests/music/*.mp3
+tests/music/*.mp3.import
+tests/music/*.wav
+tests/music/*.wav.import
