@@ -86,6 +86,5 @@ public sealed class TorpedoWeapon : WeaponRuntime
     }
 
     private ArcadeBody? FindTarget(WeaponContext ctx, CollisionLayer layer) =>
-        ctx.World.FindNearest(ctx.Muzzle, Def.Range, layer,
-            body => ctx.InArc(body.Position - ctx.Muzzle));
+        ctx.World.FindNearest(ctx.Muzzle, Def.Range, layer);
 }

@@ -248,7 +248,7 @@ public partial class BattleView : Node2D
             Vector2 worldAim = HardpointAims is not null && i < HardpointAims.Length &&
                                HardpointAims[i].LengthSquared() > 1e-6f
                 ? HardpointAims[i]
-                : Ship.ClampAimToHardpoint(i, Ship.AimDirection);
+                : Ship.AimDirection;
             Vector2 localAim = worldAim.Rotated(-body.Heading);
             Color accent = Hardpoints.Accents[i];
             DrawLine(mount, mount + localAim * 3.6f, accent, 1.2f, true);

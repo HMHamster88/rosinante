@@ -577,20 +577,6 @@ public partial class SmokeTests : Node
             Mathf.Abs(rotated.X - 7.5f) < 0.01f && Mathf.Abs(rotated.Y - 12.5f) < 0.01f);
 
         ship.Body.Heading = 0f;
-        Vector2 clamped = ship.ClampAimToHardpoint(0, Vector2.Down);
-        Vector2 expected = Vector2.FromAngle(Mathf.DegToRad(10f));
-        Check("aim clamps to the fore-port arc edge", clamped.Dot(expected) > 0.999f);
-
-        var portArc = new WeaponContext
-        {
-            ArcCenter = Vector2.FromAngle(Mathf.DegToRad(-70f)),
-            ArcHalfAngle = Mathf.DegToRad(Hardpoints.HalfAngleDegrees),
-        };
-        Check("fore-port arc accepts a forward target", portArc.InArc(Vector2.Right));
-        Check("fore-port arc rejects an aft target", !portArc.InArc(Vector2.Left));
-
-        var spinal = new WeaponContext { ArcHalfAngle = Mathf.Pi };
-        Check("spinal arc accepts all directions", spinal.InArc(Vector2.Left));
 
         var projectiles = new ProjectileSystem();
         var ctx = new WeaponContext
@@ -599,8 +585,6 @@ public partial class SmokeTests : Node
             Aim = Vector2.Right,
             Now = 1.0,
             Hardpoint = 0,
-            ArcCenter = ship.HardpointArcDirection(0),
-            ArcHalfAngle = Hardpoints.HalfAngleRadians(0),
             World = new CollisionWorld(),
             Projectiles = projectiles,
         };
@@ -618,8 +602,7 @@ public partial class SmokeTests : Node
     private void TestHardpointAutoAim()
     {
         Vector2 muzzle = new(12.5f, -7.5f);
-        Vector2 center = Vector2.FromAngle(Mathf.DegToRad(-70f));
-        float half = Mathf.DegToRad(Hardpoints.HalfAngleDegrees);
+        Vector2 fallback = Vector2.Up;
 
         var world = new CollisionWorld();
         var enemy = world.Add(new ArcadeBody
@@ -632,15 +615,21 @@ public partial class SmokeTests : Node
             Position = muzzle + Vector2.FromAngle(Mathf.DegToRad(-75f)) * 80f,
             Radius = 10f, Layer = CollisionLayer.Asteroid, Hp = 50f, MaxHp = 50f,
         });
-        world.Add(new ArcadeBody
+        world.RebuildGrid();
+
+        Check("mount auto-aim prefers an enemy over a closer asteroid",
+            ReferenceEquals(HardpointAim.FindTarget(world, muzzle, 900f), enemy));
+
+        var behind = new CollisionWorld();
+        var behindEnemy = behind.Add(new ArcadeBody
         {
             Position = muzzle + Vector2.FromAngle(Mathf.DegToRad(120f)) * 120f,
             Radius = 12f, Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
         });
-        world.RebuildGrid();
+        behind.RebuildGrid();
 
-        Check("mount auto-aim prefers an enemy over a closer asteroid",
-            ReferenceEquals(HardpointAim.FindTarget(world, muzzle, 900f, center, half), enemy));
+        Check("mount auto-aim can target behind the hull",
+            ReferenceEquals(HardpointAim.FindTarget(behind, muzzle, 900f), behindEnemy));
 
         var rockOnly = new CollisionWorld();
         var rock = rockOnly.Add(new ArcadeBody
@@ -650,61 +639,54 @@ public partial class SmokeTests : Node
         });
         rockOnly.Add(new ArcadeBody
         {
-            Position = muzzle + Vector2.FromAngle(Mathf.DegToRad(130f)) * 200f,
+            Position = muzzle + Vector2.FromAngle(Mathf.DegToRad(130f)) * 1200f,
             Radius = 12f, Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
         });
         rockOnly.RebuildGrid();
 
-        Check("mount auto-aim falls back to an in-arc asteroid",
-            ReferenceEquals(HardpointAim.FindTarget(rockOnly, muzzle, 900f, center, half), rock));
+        Check("mount auto-aim falls back to an asteroid",
+            ReferenceEquals(HardpointAim.FindTarget(rockOnly, muzzle, 900f), rock));
 
-        var blocked = new CollisionWorld();
-        blocked.Add(new ArcadeBody
-        {
-            Position = muzzle + Vector2.FromAngle(Mathf.DegToRad(115f)) * 150f,
-            Radius = 12f, Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
-        });
-        blocked.RebuildGrid();
-
-        Check("mount auto-aim ignores a target behind the fan",
-            HardpointAim.FindTarget(blocked, muzzle, 900f, center, half) is null);
-
-        var aimed = HardpointAim.Resolve(world, muzzle, 900f, center, half);
+        var aimed = HardpointAim.Resolve(world, muzzle, 900f, fallback);
         Check("mount auto-aim points at the chosen target",
             aimed.Dot((enemy.Position - muzzle).Normalized()) > 0.999f);
 
-        Vector2 idle = HardpointAim.Resolve(blocked, muzzle, 900f, center, half);
-        Check("blocked mount holds its fan centre", idle.Dot(center) > 0.999f);
+        var empty = new CollisionWorld();
+        empty.RebuildGrid();
+        Vector2 idle = HardpointAim.Resolve(empty, muzzle, 900f, fallback);
+        Check("idle mount points along the ship aim", idle.Dot(fallback) > 0.999f);
 
         var crowd = new CollisionWorld();
         var crowdEnemies = new List<ArcadeBody>();
         for (int i = 0; i < 7; i++)
         {
+            Vector2 direction = Vector2.FromAngle(i * Mathf.Pi * 2f / 7f);
             crowdEnemies.Add(crowd.Add(new ArcadeBody
             {
-                Position = muzzle + center * (100f + i * 100f),
+                Position = muzzle + direction * (100f + i * 100f),
                 Radius = 8f, Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
             }));
         }
         crowd.Add(new ArcadeBody
         {
-            Position = muzzle + center * 40f,
+            Position = muzzle + Vector2.Right * 40f,
             Radius = 8f, Layer = CollisionLayer.Asteroid, Hp = 50f, MaxHp = 50f,
         });
         crowd.RebuildGrid();
 
         var targets = new List<ArcadeBody>();
-        HardpointAim.FindTargets(crowd, muzzle, 900f, center, half, 5, targets);
+        HardpointAim.FindTargets(crowd, muzzle, 900f, 5, targets);
         Check("auto-aim collects the five closest enemies", targets.Count == 5);
         Check("auto-aim keeps the closest five in order",
             ReferenceEquals(targets[0], crowdEnemies[0]) &&
             ReferenceEquals(targets[4], crowdEnemies[4]));
-        Check("auto-aim does not mix asteroids into an enemy fan",
+        Check("auto-aim does not mix asteroids into an enemy crowd",
             targets.TrueForAll(target => target.Layer == CollisionLayer.Enemy));
 
-        ArcadeBody? picked = HardpointAim.PickTarget(crowd, muzzle, 900f, center, half,
+        ArcadeBody? picked = HardpointAim.PickTarget(crowd, muzzle, 900f,
             5, targets, new Random(7));
-        Check("auto-aim picks one of the five closest", targets.Contains(picked));
+        Check("auto-aim picks one of the five closest",
+            picked is not null && targets.Contains(picked));
     }
 
     private void TestEnemyBehaviours()

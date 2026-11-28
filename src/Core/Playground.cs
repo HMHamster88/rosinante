@@ -560,44 +560,44 @@ public partial class Playground : Node2D
         int hardpoint = Hardpoints.Clamp(slot);
         _ctx.Hardpoint = hardpoint;
         _ctx.Muzzle = _ship.HardpointMuzzle(hardpoint);
-        _ctx.ArcCenter = _ship.HardpointArcDirection(hardpoint);
-        _ctx.ArcHalfAngle = Hardpoints.HalfAngleRadians(hardpoint);
 
         if (_manualAim)
         {
             _slotTarget[hardpoint] = null;
-            _ctx.Aim = _ship.ClampAimToHardpoint(hardpoint, _ship.AimDirection);
+            _ctx.Aim = _ship.AimDirection.LengthSquared() > 1e-6f
+                ? _ship.AimDirection.Normalized()
+                : Vector2.Right;
         }
         else
         {
-            // Auto-aim per mount. Using the ship-wide aim here would clamp a
-            // blocked mount to an arc edge, which flips 160 degrees when the hull
-            // rotates the target past the back of the fan.
+            // Auto-aim per mount. Every mount can fire all around the hull.
             float range = _slots[slot].Weapon.Def.Range;
 
             if (pickTarget)
             {
-                // Spread fire: each shot picks one of the five closest in-fan
-                // targets instead of always the nearest one.
+                // Spread fire: each shot picks one of the five closest targets
+                // instead of always the nearest one.
                 _slotTarget[hardpoint] = HardpointAim.PickTarget(_world, _ctx.Muzzle,
-                    range, _ctx.ArcCenter, _ctx.ArcHalfAngle, 5, _aimBuffer, _aimRandom);
+                    range, 5, _aimBuffer, _aimRandom);
                 _slotTargetUntil[hardpoint] = _now + TargetHoldSeconds;
             }
 
             ArcadeBody? target = _slotTarget[hardpoint];
             bool held = _now <= _slotTargetUntil[hardpoint] &&
-                        HardpointAim.IsValidTarget(target, _ctx.Muzzle, range,
-                            _ctx.ArcCenter, _ctx.ArcHalfAngle);
+                        HardpointAim.IsValidTarget(target, _ctx.Muzzle, range);
 
             if (held)
             {
-                _ctx.Aim = (target!.Position - _ctx.Muzzle).Normalized();
+                Vector2 toTarget = target!.Position - _ctx.Muzzle;
+                _ctx.Aim = toTarget.LengthSquared() > 1e-6f
+                    ? toTarget.Normalized()
+                    : _ship.AimDirection;
             }
             else
             {
                 _slotTarget[hardpoint] = null;
                 _ctx.Aim = HardpointAim.Resolve(_world, _ctx.Muzzle, range,
-                    _ctx.ArcCenter, _ctx.ArcHalfAngle);
+                    _ship.AimDirection);
             }
         }
 

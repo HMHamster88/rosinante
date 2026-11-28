@@ -59,33 +59,6 @@ public sealed class ShipController
     public Vector2 HardpointMuzzle(int hardpoint) =>
         Body.Position + Hardpoints.Muzzle[Hardpoints.Clamp(hardpoint)].Rotated(Body.Heading);
 
-    /// <summary>World direction at the center of a hardpoint arc.</summary>
-    public Vector2 HardpointArcCenter(int hardpoint) =>
-        Body.Position + Hardpoints.ArcCenterLocal(hardpoint).Rotated(Body.Heading);
-
-    public Vector2 HardpointArcDirection(int hardpoint) =>
-        Hardpoints.ArcCenterLocal(hardpoint).Rotated(Body.Heading).Normalized();
-
-    /// <summary>Clamps a world-space aim direction to the slot's firing fan.</summary>
-    public Vector2 ClampAimToHardpoint(int hardpoint, Vector2 aim)
-    {
-        int index = Hardpoints.Clamp(hardpoint);
-        float half = Hardpoints.HalfAngleRadians(index);
-        Vector2 center = HardpointArcDirection(index);
-        if (half >= Mathf.Pi || aim.LengthSquared() < 1e-6f)
-            return half >= Mathf.Pi ? aim.Normalized() : center;
-
-        float delta = center.AngleTo(aim.Normalized());
-        if (Mathf.Abs(delta) <= half) return aim.Normalized();
-
-        float edge = center.Angle() + (delta >= 0f ? half : -half);
-        return Vector2.FromAngle(edge);
-    }
-
-    public bool AimInsideHardpoint(int hardpoint, Vector2 direction) =>
-        Mathf.Abs(HardpointArcDirection(hardpoint).AngleTo(direction)) <=
-        Hardpoints.HalfAngleRadians(hardpoint);
-
     public Vector2 RecoilVelocity => _recoil;
 
     public void Update(double delta, float thrust, float turn, Vector2 aimDirection)
