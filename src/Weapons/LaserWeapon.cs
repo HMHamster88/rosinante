@@ -18,6 +18,10 @@ public sealed class LaserWeapon : WeaponRuntime
 {
     private readonly List<ArcadeBody> _candidates = new(32);
 
+    // A looping tracker sample can stay "audible" indefinitely because it has
+    // no note-off. Cap how long that can hold the beam after the last note.
+    private const double MaxSustainSeconds = 1.0;
+
     private double _activeUntil;
     private double _lastTrigger = double.NegativeInfinity;
     private int _instrument;
@@ -75,7 +79,9 @@ public sealed class LaserWeapon : WeaponRuntime
 
     public override void Tick(double delta, WeaponContext ctx)
     {
-        bool audible = _instrument > 0 && (ctx.IsInstrumentAudible?.Invoke(_instrument) ?? false);
+        bool sustained = ctx.Now - _lastTrigger <= MaxSustainSeconds;
+        bool audible = _instrument > 0 && sustained &&
+                       (ctx.IsInstrumentAudible?.Invoke(_instrument) ?? false);
         bool active = ctx.Now < _activeUntil || audible;
 
         Beaming = active;

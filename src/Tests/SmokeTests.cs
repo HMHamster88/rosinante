@@ -303,6 +303,21 @@ public partial class SmokeTests : Node
         ctx.Now = 1.0;
         laser.Tick(0.1, ctx);
         Check("laser releases when the instrument stops", !laser.Beaming);
+
+        // A looping sample reports itself audible forever because it has no
+        // note-off. The beam must still release after the sustain cap.
+        ctx.IsInstrumentAudible = _ => true;
+        ctx.Now = 1.1;
+        laser.Trigger(Note("lead", 2, instrument: 3), ctx);
+        laser.Tick(0.1, ctx);
+        Check("laser beams while a looping instrument is audible", laser.Beaming);
+
+        for (int i = 0; i < 100; i++)
+        {
+            ctx.Now += 0.02;
+            laser.Tick(0.02, ctx);
+        }
+        Check("laser releases when a looping sample never stops", !laser.Beaming);
     }
 
     private void TestLaserCharge()
