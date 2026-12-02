@@ -16,6 +16,7 @@ public partial class RetrowaveBackdrop : Control
     private readonly float[] _starY;
     private readonly float[] _starR;
     private readonly float[] _starA;
+    private ImageTexture? _sunTexture;
 
     public RetrowaveBackdrop()
     {
@@ -100,38 +101,44 @@ public partial class RetrowaveBackdrop : Control
         float cx = size.X * 0.78f;
         float cy = size.Y * 0.34f;
         float radius = Mathf.Min(size.X, size.Y) * 0.2f;
-        float cell = Mathf.Max(6f, radius / 12f);
+        DrawTextureRect(SunTexture(), new Rect2(cx - radius, cy - radius,
+            radius * 2f, radius * 2f), false);
+    }
 
-        Color yellow = new("ffe66d");
-        Color orange = new("ff9e3d");
-        Color pink = new("ff6ad5");
-        Color magenta = new("ff2e97");
+    private ImageTexture SunTexture()
+    {
+        if (_sunTexture is not null) return _sunTexture;
 
-        int cells = Mathf.CeilToInt(radius * 2f / cell);
-        for (int row = 0; row < cells; row++)
+        const int resolution = 512;
+        var image = Image.CreateEmpty(resolution, resolution, false, Image.Format.Rgba8);
+        Color top = new("ffe66d");
+        Color middle = new("ff9e3d");
+        Color bottom = new("ff2e97");
+
+        for (int y = 0; y < resolution; y++)
         {
-            float y = cy - radius + row * cell;
-            float yCenter = y + cell * 0.5f;
-            float dy = yCenter - cy;
-            if (Mathf.Abs(dy) > radius) continue;
+            float ny = (y + 0.5f) / resolution * 2f - 1f;
+            float t = (ny + 1f) * 0.5f;
+            Color color = t < 0.5f
+                ? top.Lerp(middle, t * 2f)
+                : middle.Lerp(bottom, (t - 0.5f) * 2f);
 
-            // Coarse horizontal cuts keep the synthwave sun but read as pixels.
-            if (dy > radius * 0.08f && row % 3 == 0) continue;
-
-            for (int col = 0; col < cells; col++)
+            bool cut = t > 0.55f && ((int)(t * 28f) % 3 == 0);
+            for (int x = 0; x < resolution; x++)
             {
-                float x = cx - radius + col * cell;
-                float xCenter = x + cell * 0.5f;
-                if ((xCenter - cx) * (xCenter - cx) + dy * dy > radius * radius)
+                float nx = (x + 0.5f) / resolution * 2f - 1f;
+                float distance = nx * nx + ny * ny;
+                if (distance > 1f || cut)
+                {
+                    image.SetPixel(x, y, new Color(0f, 0f, 0f, 0f));
                     continue;
+                }
 
-                float t = (yCenter - (cy - radius)) / (radius * 2f);
-                Color color = t < 0.34f ? yellow
-                    : t < 0.62f ? orange
-                    : t < 0.82f ? pink
-                    : magenta;
-                DrawRect(new Rect2(x, y, cell + 0.5f, cell + 0.5f), color);
+                image.SetPixel(x, y, color);
             }
         }
+
+        _sunTexture = ImageTexture.CreateFromImage(image);
+        return _sunTexture;
     }
 }
