@@ -615,7 +615,8 @@ public partial class LoadoutScreen : Control
 
         _detailBody = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.Word };
         _detailBody.AddThemeFontSizeOverride("font_size", 10);
-        _detailBody.AddThemeColorOverride("font_color", new Color("#b5c6db"));
+        _detailBody.AddThemeColorOverride("font_color",
+            new Color(RetrowaveTheme.Chrome, 0.86f));
         detailColumn.AddChild(_detailBody);
 
         var detailBottom = new HBoxContainer();
@@ -644,7 +645,7 @@ public partial class LoadoutScreen : Control
             AutowrapMode = TextServer.AutowrapMode.Word,
         };
         _validation.AddThemeFontSizeOverride("font_size", 11);
-        _validation.AddThemeColorOverride("font_color", new Color("#c9d6e8"));
+        _validation.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
         footer.AddChild(_validation);
 
         _auto = MakeButton(Loc.T("loadout.autosuggest"), new Vector2(150, 38));
@@ -1217,7 +1218,8 @@ public partial class LoadoutScreen : Control
         }
 
         _validation.Text = text.Length == 0 ? Loc.T("loadout.ready") : text.ToString().TrimEnd();
-        _validation.AddThemeColorOverride("font_color", blocking ? new Color("#ff8a8a") : new Color("#c9d6e8"));
+        _validation.AddThemeColorOverride("font_color",
+            blocking ? RetrowaveTheme.Danger : RetrowaveTheme.Chrome);
         _launch.Disabled = blocking;
     }
 

@@ -110,6 +110,7 @@ public partial class Playground : Node2D
     private bool _smokeLoadout;
     private bool _pauseDemo;
     private bool _settingsDemo;
+    private bool _controlsDemo;
     private bool _levelUpDemo;
     private bool _smokeLoadoutOpened;
     private double _smokeLoadoutTimer;
@@ -261,6 +262,7 @@ public partial class Playground : Node2D
         UpdateHud();
         if (_pauseDemo) PauseGame();
         if (_settingsDemo) _settings.ShowPanel();
+        if (_controlsDemo) _settings.OpenControls();
         if (_levelUpDemo)
         {
             _pendingLevelUps = 1;
@@ -1332,6 +1334,12 @@ public partial class Playground : Node2D
             if (arg == "--settings-demo")
             {
                 _settingsDemo = true;
+                continue;
+            }
+
+            if (arg == "--controls-demo")
+            {
+                _controlsDemo = true;
                 continue;
             }
 

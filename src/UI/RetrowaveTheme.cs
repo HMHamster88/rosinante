@@ -333,6 +333,51 @@ public static class RetrowaveTheme
         theme.SetIcon("grabber", "VSlider", GrabberTexture(false));
         theme.SetIcon("grabber_highlight", "VSlider", GrabberTexture(true));
 
+        // ScrollContainer scrollbars (e.g. the controls list).
+        var track = new StyleBoxFlat
+        {
+            BgColor = new Color(Panel, 0.72f),
+            ContentMarginLeft = 3,
+            ContentMarginRight = 3,
+        };
+        var thinTrack = new StyleBoxFlat
+        {
+            BgColor = new Color(Panel, 0.72f),
+            ContentMarginTop = 3,
+            ContentMarginBottom = 3,
+        };
+        var thumb = new StyleBoxFlat
+        {
+            BgColor = new Color(Cyan, 0.35f),
+            CornerRadiusTopLeft = 4,
+            CornerRadiusTopRight = 4,
+            CornerRadiusBottomLeft = 4,
+            CornerRadiusBottomRight = 4,
+        };
+        var thumbHot = new StyleBoxFlat
+        {
+            BgColor = new Color(Cyan, 0.65f),
+            CornerRadiusTopLeft = 4,
+            CornerRadiusTopRight = 4,
+            CornerRadiusBottomLeft = 4,
+            CornerRadiusBottomRight = 4,
+        };
+        var thumbPressed = new StyleBoxFlat
+        {
+            BgColor = new Color(Magenta, 0.75f),
+            CornerRadiusTopLeft = 4,
+            CornerRadiusTopRight = 4,
+            CornerRadiusBottomLeft = 4,
+            CornerRadiusBottomRight = 4,
+        };
+        foreach (string type in new[] { "VScrollBar", "HScrollBar" })
+        {
+            theme.SetStylebox("scroll", type, type == "VScrollBar" ? track : thinTrack);
+            theme.SetStylebox("grabber", type, thumb);
+            theme.SetStylebox("grabber_highlight", type, thumbHot);
+            theme.SetStylebox("grabber_pressed", type, thumbPressed);
+        }
+
         return theme;
     }
 }

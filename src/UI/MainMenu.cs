@@ -79,7 +79,7 @@ public partial class MainMenu : Control
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         _hint.AddThemeFontSizeOverride("font_size", 12);
-        _hint.AddThemeColorOverride("font_color", new Color("5f7796"));
+        _hint.AddThemeColorOverride("font_color", new Color(RetrowaveTheme.Muted, 0.9f));
         AddChild(_hint);
 
         _settings = new SettingsOverlay { Name = "Settings" };

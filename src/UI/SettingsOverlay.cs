@@ -112,7 +112,7 @@ public partial class SettingsOverlay : CanvasLayer
             GameSettings.Save();
         };
         _syncValue = new Label { CustomMinimumSize = new Vector2(70f, 24f) };
-        _syncValue.AddThemeColorOverride("font_color", new Color("c9d6e8"));
+        _syncValue.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
         syncRow.AddChild(_sync);
         syncRow.AddChild(_syncValue);
         grid.AddChild(syncRow);
@@ -200,7 +200,7 @@ public partial class SettingsOverlay : CanvasLayer
         _syncValue.Text = $"{GameSettings.SyncOffsetMs:+0;-0;0} ms";
     }
 
-    private void OpenControls()
+    public void OpenControls()
     {
         Visible = false;
         _controls.ShowPanel();

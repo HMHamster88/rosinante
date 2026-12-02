@@ -36,8 +36,8 @@ public partial class ControlsOverlay : CanvasLayer
 
         var panel = new PanelContainer
         {
-            Position = new Vector2(280f, 30f),
-            Size = new Vector2(720f, 660f),
+            Position = new Vector2(280f, 14f),
+            Size = new Vector2(720f, 692f),
         };
         panel.AddThemeStyleboxOverride("panel", RetrowaveTheme.PanelStyle(
             new Color(RetrowaveTheme.Cyan, 0.5f), 0.96f, 1, 10));
@@ -66,7 +66,7 @@ public partial class ControlsOverlay : CanvasLayer
 
         var scroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(0f, 440f),
+            CustomMinimumSize = new Vector2(0f, 470f),
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
@@ -101,7 +101,7 @@ public partial class ControlsOverlay : CanvasLayer
 
         _note = new Label { AutowrapMode = TextServer.AutowrapMode.Word };
         _note.AddThemeFontSizeOverride("font_size", 11);
-        _note.AddThemeColorOverride("font_color", new Color("6f89a8"));
+        _note.AddThemeColorOverride("font_color", RetrowaveTheme.Muted);
         box.AddChild(_note);
 
         var actions = new HBoxContainer();
@@ -192,7 +192,7 @@ public partial class ControlsOverlay : CanvasLayer
         _listening = action;
         RefreshKeys();
         button.Text = Loc.T("controls.press");
-        button.AddThemeColorOverride("font_color", new Color("ffb86b"));
+        button.AddThemeColorOverride("font_color", RetrowaveTheme.Orange);
         _note.Text = Loc.T("controls.listening");
     }
 
@@ -201,7 +201,7 @@ public partial class ControlsOverlay : CanvasLayer
         foreach (var pair in _buttons)
         {
             pair.Value.Text = ControlBindings.Display(ControlBindings.Get(pair.Key));
-            pair.Value.AddThemeColorOverride("font_color", new Color("9ff5ff"));
+            pair.Value.AddThemeColorOverride("font_color", RetrowaveTheme.Cyan);
         }
     }
 

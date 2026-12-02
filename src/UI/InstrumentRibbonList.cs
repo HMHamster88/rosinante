@@ -30,15 +30,15 @@ public partial class InstrumentRibbonList : Control
     private const int LabelWidth = 360;
     private const int RibbonPadding = 14;
 
-    private static readonly Color Background = new(0.02f, 0.012f, 0.045f, 0.94f);
-    private static readonly Color RowA = new("0b1024");
-    private static readonly Color RowB = new("080c1b");
-    private static readonly Color GridLine = new("#16294a");
-    private static readonly Color Density = new("#00f0ff");
-    private static readonly Color Muted = new("#7d91ad");
-    private static readonly Color Dim = new("#4a6182");
-    private static readonly Color Text = new("#dfeef8");
-    private static readonly Color Playhead = new("#62fff0");
+    private static readonly Color Background = new(RetrowaveTheme.Deep, 0.94f);
+    private static readonly Color RowA = new(RetrowaveTheme.Indigo, 0.32f);
+    private static readonly Color RowB = new(RetrowaveTheme.Void, 0.32f);
+    private static readonly Color GridLine = new(RetrowaveTheme.Dim, 0.45f);
+    private static readonly Color Density = RetrowaveTheme.Cyan;
+    private static readonly Color Muted = RetrowaveTheme.Muted;
+    private static readonly Color Dim = RetrowaveTheme.Dim;
+    private static readonly Color Text = RetrowaveTheme.Chrome;
+    private static readonly Color Playhead = RetrowaveTheme.Teal;
 
     private const float MinWindowSeconds = 5f;
     private const int MaxColumns = 256;
@@ -266,7 +266,9 @@ public partial class InstrumentRibbonList : Control
     private void DrawRow(RibbonInstrument row, int rowIndex, float y, RibbonView view)
     {
         bool selected = row.Selected || row.Index == _selected;
-        Color background = selected ? new Color("171033") : rowIndex % 2 == 0 ? RowA : RowB;
+        Color background = selected
+            ? new Color(RetrowaveTheme.Indigo, 0.85f)
+            : rowIndex % 2 == 0 ? RowA : RowB;
         DrawRect(new Rect2(0, y, Size.X, RowHeight - 3), background);
 
         if (selected || row.Slot > 0)
@@ -282,7 +284,7 @@ public partial class InstrumentRibbonList : Control
             float by = y + (RowHeight - 3 - BadgeSize) / 2f;
             bool active = row.Slot == slot;
             DrawRect(new Rect2(bx, by, BadgeSize, BadgeSize),
-                active ? row.Accent : new Color("#121d2e"));
+                active ? row.Accent : new Color(RetrowaveTheme.PanelRaised, 0.9f));
             DrawRect(new Rect2(bx, by, BadgeSize, 1), active ? row.Accent : GridLine);
             DrawRect(new Rect2(bx, by + BadgeSize - 1, BadgeSize, 1),
                 active ? row.Accent : GridLine);
@@ -291,13 +293,14 @@ public partial class InstrumentRibbonList : Control
                 active ? row.Accent : GridLine);
             DrawString(RetrowaveTheme.BodyFont, new Vector2(bx + 4, by + 11),
                 slot.ToString(), HorizontalAlignment.Left, -1, 9,
-                active ? new Color("#071018") : Dim);
+                active ? RetrowaveTheme.Void : Dim);
         }
 
         // Labels.
         string name = row.Name.Length > 24 ? row.Name[..24] : row.Name;
         DrawString(RetrowaveTheme.BodyFont, new Vector2(100, y + 19), name,
-            HorizontalAlignment.Left, -1, 12, selected ? Text : new Color("#c8d6e8"));
+            HorizontalAlignment.Left, -1, 12,
+            selected ? Text : new Color(RetrowaveTheme.Chrome, 0.86f));
         DrawString(RetrowaveTheme.BodyFont, new Vector2(266, y + 19),
             $"{row.Plays}×", HorizontalAlignment.Right, 44, 10, Muted);
         DrawString(RetrowaveTheme.BodyFont, new Vector2(312, y + 19),
@@ -306,7 +309,8 @@ public partial class InstrumentRibbonList : Control
 
         // Ribbon.
         float ry = y + (RowHeight - 3 - 18) / 2f;
-        DrawRect(new Rect2(view.X, ry, view.Width, 18), new Color("#09101c"));
+        DrawRect(new Rect2(view.X, ry, view.Width, 18),
+            new Color(RetrowaveTheme.Panel, 0.9f));
         if (_song is not null && view.Buckets > 0 && view.Columns > 0)
         {
             int stride = _song.InstrumentBuckets.Length / view.Buckets;
@@ -363,7 +367,7 @@ public partial class InstrumentRibbonList : Control
                 if (start < 0f) continue;
                 float x = view.X + (start - view.Scroll) * view.PixelsPerSecond;
                 if (x <= view.X || x >= view.X + view.Width) continue;
-                DrawRect(new Rect2(x, ry, 1, 18), new Color("#20324a", 0.55f));
+                DrawRect(new Rect2(x, ry, 1, 18), new Color(RetrowaveTheme.Dim, 0.35f));
             }
         }
 
@@ -392,8 +396,10 @@ public partial class InstrumentRibbonList : Control
             float total = _rows.Count * RowHeight;
             float height = Mathf.Max(24f, Size.Y * Size.Y / total);
             float y = _scroll / Mathf.Max(1f, total - Size.Y) * (Size.Y - height);
-            DrawRect(new Rect2(Size.X - 7, 0, 5, Size.Y), new Color("#0f1a2b"));
-            DrawRect(new Rect2(Size.X - 7, y, 5, height), new Color("#2f4665"));
+            DrawRect(new Rect2(Size.X - 7, 0, 5, Size.Y),
+                new Color(RetrowaveTheme.Panel, 0.92f));
+            DrawRect(new Rect2(Size.X - 7, y, 5, height),
+                new Color(RetrowaveTheme.Cyan, 0.5f));
         }
 
         if (maxScroll > 0f && view.Width > 0f && length > 0f)
@@ -402,8 +408,10 @@ public partial class InstrumentRibbonList : Control
             float thumbX = view.X + _scrollSeconds / maxScroll *
                 Mathf.Max(1f, view.Width - thumbWidth);
             float y = Size.Y - HorizontalBarHeight;
-            DrawRect(new Rect2(view.X, y, view.Width, HorizontalBarHeight), new Color("#0f1a2b"));
-            DrawRect(new Rect2(thumbX, y, thumbWidth, HorizontalBarHeight), new Color("#2f4665"));
+            DrawRect(new Rect2(view.X, y, view.Width, HorizontalBarHeight),
+                new Color(RetrowaveTheme.Panel, 0.92f));
+            DrawRect(new Rect2(thumbX, y, thumbWidth, HorizontalBarHeight),
+                new Color(RetrowaveTheme.Cyan, 0.5f));
         }
     }
 
@@ -675,7 +683,7 @@ public partial class InstrumentRibbonList : Control
         var label = new Label
         {
             Text = Loc.T("loadout.dragPreview", row.Name, row.Plays),
-            Modulate = new Color("#071018"),
+            Modulate = RetrowaveTheme.Void,
         };
         label.AddThemeFontSizeOverride("font_size", 12);
         preview.AddChild(label);

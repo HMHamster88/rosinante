@@ -58,7 +58,9 @@ root inherits it. Choose a font size per control; do not rely on the default.
 - Toggles use the generated neon switch (`RetrowaveTheme.StyleToggle` or the theme
   icons). CheckButton inherits Button styles, so the theme clears its styleboxes:
   only the switch and its label should show.
-- Sliders: cyan track, cyan grabber area, pink grabber highlight.
+- Sliders: cyan track, cyan grabber area, pink grabber highlight. Scrollbars
+  use the same cyan thumb on a panel track.
+- Do not add raw blue-gray hex values in a screen; add a token instead.
 - Popups: raised panel, cyan border, cyan hover row with void text.
 - Icons are drawn, not typed: `TransportIcon` for play/pause/stop/restart and
   `WeaponGlyph` for the HUD rack. Do not use symbol characters — font fallback
