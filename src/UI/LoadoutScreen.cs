@@ -410,11 +410,7 @@ public partial class LoadoutScreen : Control
         header.AddChild(titleColumn);
 
         var title = new Label { Text = "ROSINANTE" };
-        title.AddThemeFontSizeOverride("font_size", 23);
-        title.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
-        title.AddThemeColorOverride("font_shadow_color", new Color(RetrowaveTheme.Magenta, 0.7f));
-        title.AddThemeConstantOverride("shadow_offset_x", 2);
-        title.AddThemeConstantOverride("shadow_offset_y", 2);
+        RetrowaveTheme.StyleTitle(title, 23);
         titleColumn.AddChild(title);
 
         var subtitle = new Label
@@ -472,6 +468,7 @@ public partial class LoadoutScreen : Control
         root.AddChild(instrumentHeader);
 
         var instrumentsLabel = new Label { Text = Loc.T("loadout.instrumentsHeader") };
+        instrumentsLabel.AddThemeFontOverride("font", RetrowaveTheme.DisplayFont);
         instrumentsLabel.AddThemeFontSizeOverride("font_size", 11);
         instrumentsLabel.AddThemeColorOverride("font_color", Muted);
         instrumentHeader.AddChild(instrumentsLabel);
@@ -527,6 +524,7 @@ public partial class LoadoutScreen : Control
             CustomMinimumSize = new Vector2(84, 24),
         };
         _audibleOnly.AddThemeFontSizeOverride("font_size", 9);
+        RetrowaveTheme.StyleToggle(_audibleOnly);
         _audibleOnly.Toggled += _ => RefreshInstruments();
         instrumentHeader.AddChild(_audibleOnly);
 
@@ -543,6 +541,14 @@ public partial class LoadoutScreen : Control
         root.AddChild(_ribbons);
 
         _instrumentMenu = new PopupMenu();
+        _instrumentMenu.AddThemeStyleboxOverride("panel", RetrowaveTheme.PanelStyle(
+            new Color(RetrowaveTheme.Cyan, 0.5f), 0.97f, 1, 6));
+        _instrumentMenu.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
+        _instrumentMenu.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Void);
+        _instrumentMenu.AddThemeStyleboxOverride("hover", new StyleBoxFlat
+        {
+            BgColor = RetrowaveTheme.Cyan,
+        });
         _instrumentMenu.IdPressed += id => AssignInstrument(_pickSlot, (int)id);
         AddChild(_instrumentMenu);
 
@@ -552,6 +558,7 @@ public partial class LoadoutScreen : Control
         root.AddChild(slotsHeader);
 
         var slotsLabel = new Label { Text = Loc.T("loadout.slots") };
+        slotsLabel.AddThemeFontOverride("font", RetrowaveTheme.DisplayFont);
         slotsLabel.AddThemeFontSizeOverride("font_size", 11);
         slotsLabel.AddThemeColorOverride("font_color", Muted);
         slotsHeader.AddChild(slotsLabel);
@@ -574,7 +581,7 @@ public partial class LoadoutScreen : Control
         var detailStyle = new StyleBoxFlat
         {
             BgColor = CardBase,
-            BorderColor = new Color("#1b2a42"),
+            BorderColor = new Color(RetrowaveTheme.Magenta, 0.45f),
             BorderWidthLeft = 3,
             BorderWidthTop = 1,
             BorderWidthRight = 1,
@@ -596,6 +603,7 @@ public partial class LoadoutScreen : Control
         detailPanel.AddChild(detailColumn);
 
         _detailKicker = new Label { Text = Loc.T("loadout.weaponDetail") };
+        _detailKicker.AddThemeFontOverride("font", RetrowaveTheme.DisplayFont);
         _detailKicker.AddThemeFontSizeOverride("font_size", 9);
         _detailKicker.AddThemeColorOverride("font_color", Cyan);
         detailColumn.AddChild(_detailKicker);

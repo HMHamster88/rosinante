@@ -216,7 +216,7 @@ public partial class InstrumentRibbonList : Control
         DrawRect(new Rect2(Vector2.Zero, Size), Background);
         if (_rows.Count == 0)
         {
-            DrawString(ThemeDB.FallbackFont, new Vector2(16, 24),
+            DrawString(RetrowaveTheme.BodyFont, new Vector2(16, 24),
                 Loc.T("loadout.noAudible"), HorizontalAlignment.Left, -1, 12, Muted);
             return;
         }
@@ -289,18 +289,18 @@ public partial class InstrumentRibbonList : Control
             DrawRect(new Rect2(bx, by, 1, BadgeSize), active ? row.Accent : GridLine);
             DrawRect(new Rect2(bx + BadgeSize - 1, by, 1, BadgeSize),
                 active ? row.Accent : GridLine);
-            DrawString(ThemeDB.FallbackFont, new Vector2(bx + 4, by + 11),
+            DrawString(RetrowaveTheme.BodyFont, new Vector2(bx + 4, by + 11),
                 slot.ToString(), HorizontalAlignment.Left, -1, 9,
                 active ? new Color("#071018") : Dim);
         }
 
         // Labels.
         string name = row.Name.Length > 24 ? row.Name[..24] : row.Name;
-        DrawString(ThemeDB.FallbackFont, new Vector2(100, y + 19), name,
+        DrawString(RetrowaveTheme.BodyFont, new Vector2(100, y + 19), name,
             HorizontalAlignment.Left, -1, 12, selected ? Text : new Color("#c8d6e8"));
-        DrawString(ThemeDB.FallbackFont, new Vector2(266, y + 19),
+        DrawString(RetrowaveTheme.BodyFont, new Vector2(266, y + 19),
             $"{row.Plays}×", HorizontalAlignment.Right, 44, 10, Muted);
-        DrawString(ThemeDB.FallbackFont, new Vector2(312, y + 19),
+        DrawString(RetrowaveTheme.BodyFont, new Vector2(312, y + 19),
             row.FirstSeconds < 0 ? "—" : Clock(row.FirstSeconds),
             HorizontalAlignment.Right, 44, 10, Muted);
 

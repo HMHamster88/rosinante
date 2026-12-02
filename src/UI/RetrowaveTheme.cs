@@ -25,6 +25,46 @@ public static class RetrowaveTheme
     public static readonly Color Dim = new("4a6182");
     public static readonly Color Danger = new("ff5a64");
 
+    private static Font? _displayFont;
+    private static Font? _bodyFont;
+    private static Font? _bodyBoldFont;
+
+    public static Font DisplayFont =>
+        _displayFont ??= LoadFont("res://assets/fonts/RussoOne-Regular.ttf");
+
+    public static Font BodyFont =>
+        _bodyFont ??= LoadFont("res://assets/fonts/Play-Regular.ttf");
+
+    public static Font BodyBoldFont =>
+        _bodyBoldFont ??= LoadFont("res://assets/fonts/Play-Bold.ttf");
+
+    private static Font LoadFont(string path)
+    {
+        Font? font = GD.Load<Font>(path);
+        return font ?? ThemeDB.FallbackFont;
+    }
+
+    /// <summary>Chrome-style display title with magenta shadow and cyan outline.</summary>
+    public static void StyleTitle(Label label, int size)
+    {
+        label.AddThemeFontOverride("font", DisplayFont);
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", Chrome);
+        label.AddThemeColorOverride("font_shadow_color", new Color(Magenta, 0.72f));
+        label.AddThemeConstantOverride("shadow_offset_x", 3);
+        label.AddThemeConstantOverride("shadow_offset_y", 3);
+        label.AddThemeColorOverride("font_outline_color", new Color(Cyan, 0.5f));
+        label.AddThemeConstantOverride("outline_size", 2);
+    }
+
+    /// <summary>Display font without the chrome shadow, for section headers.</summary>
+    public static void StyleDisplay(Label label, int size)
+    {
+        label.AddThemeFontOverride("font", DisplayFont);
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", Chrome);
+    }
+
     public static StyleBoxFlat PanelStyle(Color border, float fillAlpha = 0.88f,
         int borderWidth = 1, int radius = 8)
     {
@@ -70,17 +110,103 @@ public static class RetrowaveTheme
 
     public static Color Fade(Color color, float alpha) => new(color, alpha);
 
+    private static Texture2D? _toggleOn;
+    private static Texture2D? _toggleOff;
+
+    /// <summary>Neon pill switch used by CheckButton/CheckBox controls.</summary>
+    public static Texture2D ToggleTexture(bool on)
+    {
+        if (on && _toggleOn is not null) return _toggleOn;
+        if (!on && _toggleOff is not null) return _toggleOff;
+
+        const int width = 44;
+        const int height = 20;
+        var image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
+
+        Color fill = on ? Cyan : new Color(Indigo, 0.92f);
+        Color border = on ? Chrome : new Color(Cyan, 0.45f);
+        Color knob = on ? Void : new Color(Cyan, 0.72f);
+        Color knobEdge = on ? new Color(Chrome, 0.9f) : new Color(Cyan, 0.45f);
+        float radius = height * 0.5f;
+        var knobCenter = new Vector2(on ? width - radius - 2f : radius + 2f, height * 0.5f);
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                var point = new Vector2(x + 0.5f, y + 0.5f);
+                float nearestX = Mathf.Clamp(point.X, radius, width - radius);
+                float distance = point.DistanceTo(new Vector2(nearestX, height * 0.5f));
+                if (distance > radius - 0.5f)
+                {
+                    image.SetPixel(x, y, Colors.Transparent);
+                    continue;
+                }
+
+                Color color = fill;
+                if (distance > radius - 1.7f) color = border;
+
+                float knobDistance = point.DistanceTo(knobCenter);
+                if (knobDistance <= radius - 4.5f) color = knob;
+                else if (knobDistance <= radius - 3.4f) color = knobEdge;
+
+                image.SetPixel(x, y, color);
+            }
+        }
+
+        var texture = ImageTexture.CreateFromImage(image);
+        if (on) _toggleOn = texture;
+        else _toggleOff = texture;
+        return texture;
+    }
+
+    /// <summary>Applies the neon switch icons and label colours to a toggle.</summary>
+    public static void StyleToggle(CheckButton toggle)
+    {
+        toggle.AddThemeIconOverride("checked", ToggleTexture(true));
+        toggle.AddThemeIconOverride("unchecked", ToggleTexture(false));
+        toggle.AddThemeColorOverride("font_color", Chrome);
+        toggle.AddThemeColorOverride("font_hover_color", Cyan);
+        toggle.AddThemeColorOverride("font_pressed_color", Cyan);
+        toggle.AddThemeColorOverride("font_hover_pressed_color", Chrome);
+        toggle.AddThemeConstantOverride("h_separation", 8);
+    }
+
     /// <summary>Default control theme for menu/loadout roots.</summary>
     public static Theme CreateControlTheme()
     {
-        var theme = new Theme();
+        var theme = new Theme
+        {
+            DefaultFont = BodyFont,
+            DefaultFontSize = 14,
+        };
+        theme.SetFont("font", "Button", BodyBoldFont);
+        theme.SetFont("font", "OptionButton", BodyBoldFont);
+        theme.SetFont("font", "PopupMenu", BodyFont);
         theme.SetColor("font_color", "Label", Chrome);
         theme.SetColor("font_color", "Button", Cyan);
         theme.SetColor("font_hover_color", "Button", Chrome);
         theme.SetColor("font_pressed_color", "Button", Void);
         theme.SetColor("font_focus_color", "Button", Chrome);
         theme.SetColor("font_color", "CheckButton", Chrome);
+        theme.SetColor("font_hover_color", "CheckButton", Cyan);
+        theme.SetColor("font_pressed_color", "CheckButton", Chrome);
+        theme.SetColor("font_hover_pressed_color", "CheckButton", Cyan);
+        theme.SetColor("font_focus_color", "CheckButton", Chrome);
         theme.SetColor("font_color", "CheckBox", Chrome);
+        theme.SetIcon("checked", "CheckButton", ToggleTexture(true));
+        theme.SetIcon("unchecked", "CheckButton", ToggleTexture(false));
+        theme.SetIcon("checked", "CheckBox", ToggleTexture(true));
+        theme.SetIcon("unchecked", "CheckBox", ToggleTexture(false));
+
+        // CheckButton inherits Button's styleboxes; clear them so only the switch
+        // icon and its label show (otherwise the pressed state is a solid pill).
+        var flat = new StyleBoxEmpty();
+        foreach (string state in new[] { "normal", "hover", "pressed", "focus", "disabled" })
+        {
+            theme.SetStylebox(state, "CheckButton", flat);
+            theme.SetStylebox(state, "CheckBox", flat);
+        }
         theme.SetColor("font_color", "OptionButton", Chrome);
         theme.SetColor("font_hover_color", "OptionButton", Chrome);
         theme.SetColor("font_pressed_color", "OptionButton", Void);

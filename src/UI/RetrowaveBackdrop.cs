@@ -12,6 +12,10 @@ public partial class RetrowaveBackdrop : Control
     public bool ShowSun = true;
     public float HorizonFraction = 0.62f;
 
+    /// <summary>Slow star twinkle and grid drift; harmless to disable.</summary>
+    public bool Animate = true;
+
+    private float _time;
     private readonly float[] _starX;
     private readonly float[] _starY;
     private readonly float[] _starR;
@@ -40,6 +44,13 @@ public partial class RetrowaveBackdrop : Control
         Resized += QueueRedraw;
     }
 
+    public override void _Process(double delta)
+    {
+        if (!Animate) return;
+        _time += (float)delta;
+        QueueRedraw();
+    }
+
     public override void _Draw()
     {
         Vector2 size = Size;
@@ -58,7 +69,9 @@ public partial class RetrowaveBackdrop : Control
         for (int i = 0; i < _starX.Length; i++)
         {
             Vector2 point = new(_starX[i] * size.X, _starY[i] * size.Y);
-            DrawCircle(point, _starR[i], new Color(0.88f, 0.97f, 1f, _starA[i]));
+            float twinkle = Animate ? 0.72f + 0.28f * Mathf.Sin(_time * 1.5f + i * 1.7f) : 1f;
+            DrawCircle(point, _starR[i],
+                new Color(0.88f, 0.97f, 1f, _starA[i] * twinkle));
         }
 
         if (ShowSun) DrawSun(size);
@@ -80,9 +93,11 @@ public partial class RetrowaveBackdrop : Control
         }
 
         const int rows = 15;
+        float drift = Animate ? _time * 0.04f : 0f;
         for (int i = 1; i <= rows; i++)
         {
-            float t = i / (float)rows;
+            float t = i / (float)rows + drift;
+            t -= Mathf.Floor(t);
             float y = horizon + (size.Y - horizon) * Mathf.Pow(t, 1.7f);
             Color color = i % 4 == 0
                 ? RetrowaveTheme.Fade(RetrowaveTheme.Magenta, 0.2f)

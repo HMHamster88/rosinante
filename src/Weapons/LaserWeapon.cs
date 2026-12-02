@@ -54,11 +54,12 @@ public sealed class LaserWeapon : WeaponRuntime
     {
     }
 
-    /// <summary>Blue at empty, cyan/green/yellow in between, red at full.</summary>
+    /// <summary>Cyan at empty, hot magenta at full.</summary>
     public static Color ChargeColor(float charge)
     {
-        float hue = Mathf.Lerp(0.6f, 0f, Mathf.Clamp(charge, 0f, 1f));
-        return Color.FromHsv(hue, 0.9f, 1f);
+        Color cold = new("00f0ff");
+        Color hot = new("ff2e97");
+        return cold.Lerp(hot, Mathf.Clamp(charge, 0f, 1f));
     }
 
     public override void Trigger(NoteEvent note, WeaponContext ctx)

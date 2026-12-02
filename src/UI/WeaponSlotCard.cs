@@ -57,6 +57,7 @@ public partial class WeaponSlotCard : PanelContainer
         AddChild(column);
 
         _slotLabel = new Label { MouseFilter = MouseFilterEnum.Ignore };
+        _slotLabel.AddThemeFontOverride("font", RetrowaveTheme.DisplayFont);
         _slotLabel.AddThemeFontSizeOverride("font_size", 9);
         column.AddChild(_slotLabel);
 

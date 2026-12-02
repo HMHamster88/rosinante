@@ -58,11 +58,7 @@ public partial class SettingsOverlay : CanvasLayer
         margin.AddChild(box);
 
         _title = new Label();
-        _title.AddThemeFontSizeOverride("font_size", 26);
-        _title.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
-        _title.AddThemeColorOverride("font_shadow_color", new Color(RetrowaveTheme.Magenta, 0.7f));
-        _title.AddThemeConstantOverride("shadow_offset_x", 3);
-        _title.AddThemeConstantOverride("shadow_offset_y", 3);
+        RetrowaveTheme.StyleTitle(_title, 26);
         box.AddChild(_title);
 
         var grid = new GridContainer { Columns = 2 };

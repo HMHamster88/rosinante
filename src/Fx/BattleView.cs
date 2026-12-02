@@ -199,7 +199,7 @@ public partial class BattleView : Node2D
         foreach (Vector2 star in _stars)
         {
             if (star.X < minX || star.X > maxX || star.Y < minY || star.Y > maxY) continue;
-            DrawCircle(star, 1.2f, new Color(0.85f, 0.95f, 1f, 0.55f));
+            DrawCircle(star, 1.2f, new Color(0.85f, 0.95f, 1f, 0.7f));
         }
 
         const float spacing = 160f;
@@ -209,8 +209,8 @@ public partial class BattleView : Node2D
         {
             float x = i * spacing;
             Color color = i % 4 == 0
-                ? new Color(NeonMagenta, 0.18f)
-                : new Color(NeonCyan, 0.10f);
+                ? new Color(NeonMagenta, 0.24f)
+                : new Color(NeonCyan, 0.13f);
             DrawLine(new Vector2(x, minY), new Vector2(x, maxY), color, 1f);
         }
 
@@ -220,8 +220,8 @@ public partial class BattleView : Node2D
         {
             float y = i * spacing;
             Color color = i % 4 == 0
-                ? new Color(NeonMagenta, 0.18f)
-                : new Color(NeonCyan, 0.10f);
+                ? new Color(NeonMagenta, 0.24f)
+                : new Color(NeonCyan, 0.13f);
             DrawLine(new Vector2(minX, y), new Vector2(maxX, y), color, 1f);
         }
 
@@ -546,6 +546,13 @@ public partial class BattleView : Node2D
 
         DrawColoredPolygon(_rockPoints, new Color(0.1f, 0.06f, 0.2f, 0.92f));
 
+        // A few interior facets keep the rock from reading as a flat decal.
+        for (int i = 0; i < count; i += 3)
+        {
+            DrawLine(body.Position, _rockPoints[i],
+                new Color(0.55f, 0.28f, 0.8f, 0.28f), 1f);
+        }
+
         _rockOutline[count] = _rockPoints[0];
         DrawPolyline(_rockOutline, color, 1.5f, true);
     }
@@ -586,6 +593,7 @@ public partial class BattleView : Node2D
         if (used == 0) return;
 
         FillTail(_orbSegments, used);
+        DrawMultiline(_orbSegments, new Color(0.13f, 0.9f, 0.78f, 0.18f), 6f, false);
         DrawMultiline(_orbSegments, new Color("22e6c8"), 1.8f, false);
     }
 
@@ -618,12 +626,14 @@ public partial class BattleView : Node2D
         if (friendly > 0)
         {
             FillTail(_boltSegments, friendly);
+            DrawMultiline(_boltSegments, new Color(BoltColor, 0.12f), 7f, false);
             DrawMultiline(_boltSegments, BoltColor, 2f, false);
         }
 
         if (hostile > 0)
         {
             FillTail(_hostileSegments, hostile);
+            DrawMultiline(_hostileSegments, new Color(HostileBoltColor, 0.12f), 7f, false);
             DrawMultiline(_hostileSegments, HostileBoltColor, 2f, false);
         }
 
@@ -651,13 +661,13 @@ public partial class BattleView : Node2D
             float fade = 1f - t;
 
             DrawCircle(fx.Position, radius * 0.55f,
-                new Color(1f, 0.45f, 0.1f, 0.16f * fade));
+                new Color(NeonMagenta, 0.16f * fade));
             DrawCircle(fx.Position, radius * 0.28f,
-                new Color(1f, 0.9f, 0.55f, 0.22f * fade));
+                new Color(1f, 0.85f, 0.96f, 0.26f * fade));
             DrawArc(fx.Position, radius, 0f, Mathf.Tau, 28,
-                new Color(1f, 0.72f, 0.24f, 0.85f * fade), 2.2f, false);
+                new Color(NeonMagenta, 0.85f * fade), 2.2f, false);
             DrawArc(fx.Position, radius * 0.7f, 0f, Mathf.Tau, 22,
-                new Color(1f, 1f, 0.85f, 0.45f * fade), 1.1f, false);
+                new Color(1f, 0.94f, 1f, 0.5f * fade), 1.1f, false);
 
             for (int spark = 0; spark < 8; spark++)
             {
@@ -692,34 +702,34 @@ public partial class BattleView : Node2D
             _missileBody[3] = tail;
             _missileBody[4] = missile.Position - forward * 3f - side * 2.8f;
             _missileBody[5] = missile.Position + forward * 5f - side * 2.4f;
-            DrawColoredPolygon(_missileBody, new Color("5f7180"));
-            DrawClosed(_missileBody, new Color("c5d2dc"), 0.9f);
-            DrawLine(_missileBody[0], _missileBody[3], new Color("9fb0bd"), 0.8f);
+            DrawColoredPolygon(_missileBody, new Color("1a1230"));
+            DrawClosed(_missileBody, new Color("00f0ff"), 0.9f);
+            DrawLine(_missileBody[0], _missileBody[3], new Color("4a6182"), 0.8f);
 
-            // Red warhead tip.
+            // Hot magenta warhead tip.
             _missileFin[0] = missile.Position + forward * 9.2f;
             _missileFin[1] = missile.Position + forward * 5.2f + side * 2.15f;
             _missileFin[2] = missile.Position + forward * 5.2f - side * 2.15f;
-            DrawColoredPolygon(_missileFin, new Color("e54b3f"));
-            DrawClosed(_missileFin, new Color("ffb09a"), 0.8f);
-            DrawCircle(missile.Position + forward * 7.6f, 1.1f, new Color("bff7ff"));
+            DrawColoredPolygon(_missileFin, new Color("ff2e97"));
+            DrawClosed(_missileFin, new Color("ff9edb"), 0.8f);
+            DrawCircle(missile.Position + forward * 7.6f, 1.1f, new Color("fff0fa"));
 
             // Rear stabilizer fins.
             _missileFin[0] = tail + side * 1.8f;
             _missileFin[1] = tail + side * 5.8f - forward * 1.8f;
             _missileFin[2] = tail + side * 1.8f + forward * 2.0f;
-            DrawColoredPolygon(_missileFin, new Color("9dacb8"));
+            DrawColoredPolygon(_missileFin, new Color("3d5c7a"));
             _missileFin[0] = tail - side * 1.8f;
             _missileFin[1] = tail - side * 5.8f - forward * 1.8f;
             _missileFin[2] = tail - side * 1.8f + forward * 2.0f;
-            DrawColoredPolygon(_missileFin, new Color("9dacb8"));
+            DrawColoredPolygon(_missileFin, new Color("3d5c7a"));
 
             // Single rocket exhaust: bright nozzle plus a short fading plume.
             DrawLine(tail, tail - forward * 10f,
-                new Color(1f, 0.48f, 0.16f, 0.28f), 3.5f, false);
+                new Color(NeonMagenta, 0.28f), 3.5f, false);
             DrawLine(tail - forward * 1f, tail - forward * 7f,
-                new Color(1f, 0.78f, 0.32f, 0.7f), 1.8f, false);
-            DrawCircle(tail, 2.2f, new Color("ffb45c"));
+                new Color(new Color("ff6ad5"), 0.7f), 1.8f, false);
+            DrawCircle(tail, 2.2f, new Color("ff6ad5"));
         }
     }
 

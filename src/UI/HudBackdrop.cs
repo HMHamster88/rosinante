@@ -8,6 +8,21 @@ namespace Rosinante.UI;
 /// </summary>
 public partial class HudBackdrop : Control
 {
+    private int _weaponRows = 5;
+
+    /// <summary>Number of visible rack rows; the panel shrinks to fit them.</summary>
+    public int WeaponRows
+    {
+        get => _weaponRows;
+        set
+        {
+            int rows = Mathf.Clamp(value, 1, 5);
+            if (rows == _weaponRows) return;
+            _weaponRows = rows;
+            QueueRedraw();
+        }
+    }
+
     public override void _Draw()
     {
         Vector2 size = Size;
@@ -19,13 +34,13 @@ public partial class HudBackdrop : Control
             new Color(RetrowaveTheme.Cyan, 0.35f), 1f);
 
         DrawStyleBox(RetrowaveTheme.PanelStyle(
-                new Color(RetrowaveTheme.Cyan, 0.5f), 0.62f),
-            new Rect2(8f, 498f, 252f, 112f));
+                new Color(RetrowaveTheme.Cyan, 0.5f), 0.82f),
+            new Rect2(8f, 498f, 252f, _weaponRows * 20f + 10f));
         DrawStyleBox(RetrowaveTheme.PanelStyle(
-                new Color(RetrowaveTheme.Magenta, 0.45f), 0.62f),
+                new Color(RetrowaveTheme.Magenta, 0.45f), 0.82f),
             new Rect2(8f, 620f, 264f, 52f));
         DrawStyleBox(RetrowaveTheme.PanelStyle(
-                new Color(RetrowaveTheme.Purple, 0.4f), 0.55f),
+                new Color(RetrowaveTheme.Purple, 0.4f), 0.78f),
             new Rect2(936f, 628f, 332f, 46f));
 
         DrawCorner(new Vector2(0f, 0f), 1f, 1f, RetrowaveTheme.Cyan);

@@ -38,13 +38,7 @@ public partial class MainMenu : Control
             Size = new Vector2(1280f, 70f),
             HorizontalAlignment = HorizontalAlignment.Center,
         };
-        _title.AddThemeFontSizeOverride("font_size", 58);
-        _title.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
-        _title.AddThemeColorOverride("font_shadow_color", RetrowaveTheme.Magenta);
-        _title.AddThemeConstantOverride("shadow_offset_x", 4);
-        _title.AddThemeConstantOverride("shadow_offset_y", 4);
-        _title.AddThemeColorOverride("font_outline_color", RetrowaveTheme.Fade(RetrowaveTheme.Cyan, 0.6f));
-        _title.AddThemeConstantOverride("outline_size", 2);
+        RetrowaveTheme.StyleTitle(_title, 58);
         AddChild(_title);
 
         _subtitle = new Label
@@ -53,6 +47,7 @@ public partial class MainMenu : Control
             Size = new Vector2(1280f, 30f),
             HorizontalAlignment = HorizontalAlignment.Center,
         };
+        _subtitle.AddThemeFontOverride("font", RetrowaveTheme.BodyBoldFont);
         _subtitle.AddThemeFontSizeOverride("font_size", 16);
         _subtitle.AddThemeColorOverride("font_color", RetrowaveTheme.Cyan);
         AddChild(_subtitle);

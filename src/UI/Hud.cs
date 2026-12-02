@@ -45,6 +45,7 @@ public partial class Hud : CanvasLayer
     private Label _status = null!;
     private Button _levelUp = null!;
     private Button _loadout = null!;
+    private HudBackdrop _backdrop = null!;
     private readonly SlotRow[] _rows = new SlotRow[5];
 
     /// <summary>Raised when the player clicks the pending level-up prompt.</summary>
@@ -59,11 +60,12 @@ public partial class Hud : CanvasLayer
 
         var canvas = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
         canvas.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        canvas.Theme = RetrowaveTheme.CreateControlTheme();
         AddChild(canvas);
 
-        var backdrop = new HudBackdrop { MouseFilter = Control.MouseFilterEnum.Ignore };
-        backdrop.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        canvas.AddChild(backdrop);
+        _backdrop = new HudBackdrop { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _backdrop.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        canvas.AddChild(_backdrop);
 
         _xp = new Bar
         {
@@ -75,8 +77,11 @@ public partial class Hud : CanvasLayer
         canvas.AddChild(_xp);
 
         _level = AddLabel(canvas, "LV 1", new Vector2(16f, 10f), 17, RetrowaveTheme.Cyan);
+        _level.AddThemeFontOverride("font", RetrowaveTheme.DisplayFont);
         _timer = AddLabel(canvas, "00:00", new Vector2(600f, 8f), 18, RetrowaveTheme.Chrome);
+        _timer.AddThemeFontOverride("font", RetrowaveTheme.DisplayFont);
         _kills = AddLabel(canvas, "0 KILLS", new Vector2(1130f, 12f), 14, RetrowaveTheme.Muted);
+        _kills.AddThemeFontOverride("font", RetrowaveTheme.BodyBoldFont);
 
         for (int i = 0; i < _rows.Length; i++)
         {
@@ -96,6 +101,7 @@ public partial class Hud : CanvasLayer
             root.AddChild(stripe);
 
             var name = new Label { Position = new Vector2(10f, 1f), Size = new Vector2(126f, 18f) };
+            name.AddThemeFontOverride("font", RetrowaveTheme.BodyBoldFont);
             name.AddThemeFontSizeOverride("font_size", 13);
             name.AddThemeColorOverride("font_color", RowText);
             root.AddChild(name);
@@ -149,6 +155,7 @@ public partial class Hud : CanvasLayer
             Visible = false,
             FocusMode = Control.FocusModeEnum.None,
         };
+        _levelUp.AddThemeFontOverride("font", RetrowaveTheme.DisplayFont);
         _levelUp.AddThemeFontSizeOverride("font_size", 18);
         _levelUp.AddThemeColorOverride("font_color", RetrowaveTheme.Void);
         _levelUp.AddThemeStyleboxOverride("normal", new StyleBoxFlat
@@ -209,6 +216,7 @@ public partial class Hud : CanvasLayer
     public void UpdateWeapons(IReadOnlyList<WeaponSlot> slots, double delta)
     {
         float dt = (float)delta;
+        int visible = 0;
 
         for (int i = 0; i < _rows.Length; i++)
         {
@@ -221,6 +229,7 @@ public partial class Hud : CanvasLayer
                 continue;
             }
 
+            visible++;
             var weapon = slots[i].Weapon;
 
             if (!ReferenceEquals(row.Weapon, weapon))
@@ -239,7 +248,7 @@ public partial class Hud : CanvasLayer
             row.Flash = Mathf.Max(0f, row.Flash - dt * 4f);
 
             Color accent = SlotAccents[i];
-            row.Background.Color = new Color(accent, Mathf.Lerp(0.06f, 0.40f, row.Flash));
+            row.Background.Color = new Color(accent, Mathf.Lerp(0.08f, 0.42f, row.Flash));
 
             string name = weapon.Def.Kind switch
             {
@@ -269,6 +278,8 @@ public partial class Hud : CanvasLayer
                 row.Cooldown.Set(launcher.Cooldown01);
             }
         }
+
+        _backdrop.WeaponRows = Mathf.Max(1, visible);
     }
 
     public void SetLevelUpPrompt(bool visible, int pending)
@@ -283,6 +294,7 @@ public partial class Hud : CanvasLayer
     private static Label AddLabel(Control parent, string text, Vector2 position, int fontSize, Color color)
     {
         var label = new Label { Text = text, Position = position };
+        label.AddThemeFontOverride("font", RetrowaveTheme.BodyFont);
         label.AddThemeFontSizeOverride("font_size", fontSize);
         label.AddThemeColorOverride("font_color", color);
         parent.AddChild(label);
