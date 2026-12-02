@@ -250,7 +250,11 @@ public partial class LoadoutScreen : Control
             float suggestedCoverage = _song is not null
                 ? TrackTimeline.Coverage(_song, suggested)
                 : 0f;
-            bool suggestOk = suggested.Count == unlockedCards && suggestedCoverage >= 0.4f;
+            bool suggestWeapons = _cards.Count >= 2
+                && _cards[0].Weapon == WeaponKind.MachineGun
+                && _cards[1].Weapon == WeaponKind.Cannon;
+            bool suggestOk = suggested.Count == unlockedCards
+                && suggestedCoverage >= 0.4f && suggestWeapons;
 
             if (matches < 1 || matches >= _tracks.Count || _ribbons.RowCount == 0
                 || !detailOk || !dropped || !secondDropped || !badgesOk
@@ -263,7 +267,8 @@ public partial class LoadoutScreen : Control
                              $"passthrough={dropPassthrough}, cannon={cannonListed}, " +
                              $"picker={pickerOk}, zoom={zoomOk}, external={externalOk}, " +
                              $"lockedRejected={lockedRejected}, suggest={suggestOk} " +
-                             $"({suggested.Count}/{unlockedCards}, coverage {suggestedCoverage:P0})");
+                             $"({suggested.Count}/{unlockedCards}, coverage {suggestedCoverage:P0}, " +
+                             $"weapons={suggestWeapons})");
                 GetTree().Quit(1);
                 return;
             }
@@ -276,7 +281,8 @@ public partial class LoadoutScreen : Control
                      $"drop={dropped}/{secondDropped}, badges={badgesOk}, " +
                      $"passthrough={dropPassthrough}, cannon={cannonListed}, " +
                      $"picker={pickerOk}, zoom={zoomOk}, " +
-                     $"suggest={suggested.Count}/{unlockedCards}@{suggestedCoverage:P0}, " +
+                     $"suggest={suggested.Count}/{unlockedCards}@{suggestedCoverage:P0} " +
+                     $"weapons={suggestWeapons}, " +
                      $"timeline {_song?.TimelineBuckets ?? 0} buckets/" +
                      $"{_song?.RowStartSeconds.Length ?? 0} rows, validation='{_validation.Text}'");
             _smokeQuit = true;
@@ -1217,9 +1223,14 @@ public partial class LoadoutScreen : Control
             InstrumentInfo? chosen = pick < picks.Count ? picks[pick] : null;
             pick++;
 
-            card.Weapon = i == 0 ? WeaponKind.MachineGun
-                : i == 1 ? WeaponKind.Torpedo
-                : WeaponKind.Laser;
+            card.Weapon = i switch
+            {
+                0 => WeaponKind.MachineGun,
+                1 => WeaponKind.Cannon,
+                2 => WeaponKind.Laser,
+                3 => WeaponKind.Torpedo,
+                _ => WeaponKind.Laser,
+            };
             card.Instrument = chosen?.Index ?? 0;
             card.InstrumentName = chosen?.Display ?? "";
         }
