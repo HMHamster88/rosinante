@@ -211,6 +211,22 @@ public partial class Hud : CanvasLayer
         _xp.Set(xp, xpNext);
         _hull.Set(hp, maxHp);
 
+        float hullFraction = maxHp > 0f ? hp / maxHp : 0f;
+        if (hullFraction <= 0.3f)
+        {
+            // Slow pulse so a low hull reads without covering the arena.
+            float pulse = 0.5f + 0.5f * Mathf.Sin((float)Time.GetTicksMsec() * 0.008f);
+            _hull.FillColor = RetrowaveTheme.Magenta.Lerp(RetrowaveTheme.Pink, pulse);
+            _hull.BorderColor = new Color(RetrowaveTheme.Danger, 0.45f + 0.4f * pulse);
+            _hullText.Modulate = new Color(1f, 0.72f, 0.8f);
+        }
+        else
+        {
+            _hull.FillColor = RetrowaveTheme.Magenta;
+            _hull.BorderColor = new Color(RetrowaveTheme.Magenta, 0.4f);
+            _hullText.Modulate = Colors.White;
+        }
+
         _level.Text = Loc.T("hud.level", level);
         _timer.Text = $"{FormatTime(time)}";
         _kills.Text = Loc.T("hud.kills", kills);

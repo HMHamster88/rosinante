@@ -34,6 +34,7 @@ public partial class BattleView : Node2D
     private static readonly Vector2 Offscreen = new(-100000f, -100000f);
 
     private readonly List<Vector2> _stars = new(220);
+    private ImageTexture? _vignette;
 
     private readonly Vector2[] _orbSegments = new Vector2[PickupSystem.MaxOrbs * 8];
     private readonly Vector2[] _boltSegments = new Vector2[ProjectileSystem.MaxBolts * 2];
@@ -107,6 +108,50 @@ public partial class BattleView : Node2D
             Projectiles.Explosion -= AddExplosion;
     }
 
+    /// <summary>
+    /// Screen-edge warning: a faint CRT vignette all the time, brighter on a hit,
+    /// and a slow pulse while the hull is under a third.
+    /// </summary>
+    private void DrawDamageVignette()
+    {
+        float hull = Ship is not null && Ship.Body.MaxHp > 0f
+            ? Ship.Body.Hp / Ship.Body.MaxHp
+            : 1f;
+        float low = Mathf.Clamp((0.3f - hull) / 0.3f, 0f, 1f);
+        float pulse = 0.65f + 0.35f * Mathf.Sin((float)Now * 6f);
+        float strength = Mathf.Clamp(0.10f + DamageFlash * 0.6f + low * 0.6f * pulse,
+            0f, 0.9f);
+        if (strength <= 0.011f) return;
+
+        Vector2 size = GetViewportRect().Size;
+        Vector2 origin = ViewCenter - size * 0.5f;
+        DrawTextureRect(VignetteTexture(), new Rect2(origin, size), false,
+            new Color(1f, 1f, 1f, strength));
+    }
+
+    private ImageTexture VignetteTexture()
+    {
+        if (_vignette is not null) return _vignette;
+
+        const int resolution = 128;
+        var image = Image.CreateEmpty(resolution, resolution, false, Image.Format.Rgba8);
+        for (int y = 0; y < resolution; y++)
+        {
+            float ny = (y + 0.5f) / resolution * 2f - 1f;
+            for (int x = 0; x < resolution; x++)
+            {
+                float nx = (x + 0.5f) / resolution * 2f - 1f;
+                float distance = Mathf.Sqrt(nx * nx + ny * ny);
+                float t = Mathf.Clamp((distance - 0.55f) / 0.85f, 0f, 1f);
+                image.SetPixel(x, y,
+                    new Color(1f, 0.16f, 0.32f, Mathf.Pow(t, 1.7f)));
+            }
+        }
+
+        _vignette = ImageTexture.CreateFromImage(image);
+        return _vignette;
+    }
+
     /// <summary>Adds a short expanding blast effect at a torpedo detonation.</summary>
     public void AddExplosion(Vector2 position, float radius)
     {
@@ -169,11 +214,7 @@ public partial class BattleView : Node2D
 
         if (DebugShapes) DrawDebugShapes();
 
-        if (DamageFlash > 0f)
-        {
-            Vector2 size = GetViewportRect().Size;
-            DrawRect(new Rect2(Vector2.Zero, size), new Color(1f, 0.1f, 0.2f, 0.18f * DamageFlash));
-        }
+        DrawDamageVignette();
 
         _drawUsec += (long)Time.GetTicksUsec() - start;
         _drawFrames++;

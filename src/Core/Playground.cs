@@ -112,6 +112,7 @@ public partial class Playground : Node2D
     private bool _settingsDemo;
     private bool _controlsDemo;
     private bool _levelUpDemo;
+    private bool _lowHullDemo;
     private bool _smokeLoadoutOpened;
     private double _smokeLoadoutTimer;
     private int _smokeLevel;
@@ -263,6 +264,11 @@ public partial class Playground : Node2D
         if (_pauseDemo) PauseGame();
         if (_settingsDemo) _settings.ShowPanel();
         if (_controlsDemo) _settings.OpenControls();
+        if (_lowHullDemo)
+        {
+            _ship.Body.Hp = Mathf.Max(1f, _ship.Body.MaxHp * 0.18f);
+            _view.DamageFlash = 0.7f;
+        }
         if (_levelUpDemo)
         {
             _pendingLevelUps = 1;
@@ -1340,6 +1346,12 @@ public partial class Playground : Node2D
             if (arg == "--controls-demo")
             {
                 _controlsDemo = true;
+                continue;
+            }
+
+            if (arg == "--lowhull-demo")
+            {
+                _lowHullDemo = true;
                 continue;
             }
 
