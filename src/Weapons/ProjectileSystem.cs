@@ -23,6 +23,8 @@ public sealed class ProjectileSystem
         public float Radius;
         public float Damage;
         public int PierceLeft;
+        public float AoeDamage;
+        public float AoeRadius;
         public bool Hostile;
         public bool Active;
     }
@@ -81,7 +83,8 @@ public sealed class ProjectileSystem
     public int ActiveMissiles { get; private set; }
 
     public void FireBolt(Vector2 position, Vector2 direction, float speed, float damage,
-        float life, float radius, int pierce, bool hostile = false)
+        float life, float radius, int pierce, bool hostile = false,
+        float aoeDamage = 0f, float aoeRadius = 0f)
     {
         int index = FindFreeBolt();
         Bolts[index] = new Bolt
@@ -92,6 +95,8 @@ public sealed class ProjectileSystem
             Radius = radius,
             Damage = damage,
             PierceLeft = pierce,
+            AoeDamage = aoeDamage,
+            AoeRadius = aoeRadius,
             Hostile = hostile,
             Active = true,
         };
@@ -165,6 +170,8 @@ public sealed class ProjectileSystem
             bolt.Life -= dt;
             if (bolt.Life <= 0f)
             {
+                if (bolt.AoeRadius > 0f)
+                    ExplodeAt(bolt.Position, bolt.AoeDamage, bolt.AoeRadius, null, world, 70f);
                 bolt.Active = false;
                 continue;
             }
@@ -203,6 +210,15 @@ public sealed class ProjectileSystem
                 foreach (var hit in _hits)
                 {
                     ApplyDamage(hit.Body, bolt.Damage);
+
+                    if (bolt.AoeRadius > 0f)
+                    {
+                        ExplodeAt(hit.Body.Position, bolt.AoeDamage, bolt.AoeRadius,
+                            hit.Body, world, 70f);
+                        bolt.Active = false;
+                        break;
+                    }
+
                     if (bolt.PierceLeft <= 0)
                     {
                         bolt.Active = false;
@@ -300,29 +316,32 @@ public sealed class ProjectileSystem
     private void Explode(ref Missile missile, CollisionWorld world, ArcadeBody? direct)
     {
         if (direct is not null) ApplyDamage(direct, missile.Damage);
+        ExplodeAt(missile.Position, missile.AoeDamage, missile.AoeRadius, direct, world, 130f);
+        missile.Active = false;
+    }
 
+    private void ExplodeAt(Vector2 position, float aoeDamage, float aoeRadius,
+        ArcadeBody? direct, CollisionWorld world, float impulse)
+    {
         _candidates.Clear();
-        world.QueryCircle(missile.Position, missile.AoeRadius, _candidates);
+        world.QueryCircle(position, aoeRadius, _candidates);
 
         foreach (var body in _candidates)
         {
             if (!body.Alive || ReferenceEquals(body, direct)) continue;
             if (body.Layer is not (CollisionLayer.Enemy or CollisionLayer.Asteroid)) continue;
 
-            float distance = body.Position.DistanceTo(missile.Position);
-            if (distance > missile.AoeRadius + body.Radius) continue;
+            float distance = body.Position.DistanceTo(position);
+            if (distance > aoeRadius + body.Radius) continue;
 
-            float falloff = Mathf.Clamp(1f - distance / Mathf.Max(1f, missile.AoeRadius), 0f, 1f);
-            ApplyDamage(body, missile.AoeDamage * falloff);
+            float falloff = Mathf.Clamp(1f - distance / Mathf.Max(1f, aoeRadius), 0f, 1f);
+            ApplyDamage(body, aoeDamage * falloff);
 
             if (body.Mass > 0f && distance > 1e-3f)
-            {
-                body.ApplyImpulse((body.Position - missile.Position).Normalized() * (130f * falloff));
-            }
+                body.ApplyImpulse((body.Position - position).Normalized() * (impulse * falloff));
         }
 
-        Explosion?.Invoke(missile.Position, missile.AoeRadius);
-        missile.Active = false;
+        Explosion?.Invoke(position, aoeRadius);
     }
 
     private void ApplyDamage(ArcadeBody body, float amount)

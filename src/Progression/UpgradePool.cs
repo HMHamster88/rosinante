@@ -42,6 +42,7 @@ public sealed class UpgradePool
         WeaponKind.MachineGun => Loc.T("weapon.mg"),
         WeaponKind.Laser => Loc.T("weapon.laser"),
         WeaponKind.Torpedo => Loc.T("weapon.torpedo"),
+        WeaponKind.Cannon => Loc.T("weapon.cannon"),
         _ => kind.ToString(),
     };
 
@@ -133,6 +134,12 @@ public sealed class UpgradePool
                 def.Damage *= 1.2f;
                 def.AoeDamage *= 1.15f;
                 def.AoeRadius += 6f;
+            })),
+            WeaponKind.Cannon => (Loc.T("upgrade.cannon.desc"), (System.Action)(() =>
+            {
+                def.Damage *= 1.2f;
+                def.AoeDamage *= 1.15f;
+                def.AoeRadius += 4f;
             })),
             _ => ("upgrade", (System.Action)(() => { })),
         };

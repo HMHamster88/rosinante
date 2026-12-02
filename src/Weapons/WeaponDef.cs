@@ -9,6 +9,7 @@ public enum WeaponKind
     MachineGun,
     Laser,
     Torpedo,
+    Cannon,
 }
 
 /// <summary>
@@ -155,11 +156,29 @@ public static class WeaponLibrary
         RecoilCap = 120f,
     };
 
+    public static WeaponDef Cannon() => new()
+    {
+        Id = "cannon",
+        Kind = WeaponKind.Cannon,
+        MinInterval = 0.45,
+        Bank = 1,
+        Damage = 18f,
+        AoeDamage = 9f,
+        AoeRadius = 28f,
+        Speed = 760f,
+        Life = 1.1f,
+        ProjectileRadius = 5f,
+        Range = 820f,
+        RecoilImpulse = 55f,
+        RecoilCap = 100f,
+    };
+
     public static WeaponRuntime Create(WeaponKind kind, WeaponDef? def = null) => kind switch
     {
         WeaponKind.MachineGun => new MachineGunWeapon(def ?? MachineGun()),
         WeaponKind.Laser => new LaserWeapon(def ?? Laser()),
         WeaponKind.Torpedo => new TorpedoWeapon(def ?? Torpedo()),
+        WeaponKind.Cannon => new CannonWeapon(def ?? Cannon()),
         _ => throw new System.ArgumentOutOfRangeException(nameof(kind)),
     };
 }

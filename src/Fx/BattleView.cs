@@ -556,6 +556,19 @@ public partial class BattleView : Node2D
             FillTail(_hostileSegments, hostile);
             DrawMultiline(_hostileSegments, HostileBoltColor, 2f, false);
         }
+
+        // Cannon shells are fatter and glow; the blast itself is the shared
+        // Explosion effect raised by ProjectileSystem.
+        foreach (var bolt in Projectiles.Bolts)
+        {
+            if (!bolt.Active || bolt.Hostile || bolt.AoeRadius <= 0f) continue;
+            if (!_viewBounds.HasPoint(bolt.Position)) continue;
+
+            DrawCircle(bolt.Position, bolt.Radius + 1.5f,
+                new Color(1f, 0.72f, 0.24f, 0.85f));
+            DrawCircle(bolt.Position, bolt.Radius * 0.55f,
+                new Color(1f, 0.96f, 0.75f, 0.95f));
+        }
     }
 
     private void DrawExplosions()

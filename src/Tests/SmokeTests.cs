@@ -39,6 +39,7 @@ public partial class SmokeTests : Node
         TestImpulseResponse();
         TestBroadphase();
         TestMachineGun();
+        TestCannon();
         TestLaser();
         TestLaserCharge();
         TestTorpedoHoming();
@@ -270,6 +271,59 @@ public partial class SmokeTests : Node
         ctx.Now = 0.12;
         gun.Tick(0.01, ctx);
         Check("gun releases the second banked shot", gun.Fired == 3 && gun.Banked == 0);
+    }
+
+    private void TestCannon()
+    {
+        WeaponDef mg = WeaponLibrary.MachineGun();
+        WeaponDef torpedo = WeaponLibrary.Torpedo();
+        WeaponDef cannon = WeaponLibrary.Cannon();
+
+        Check("cannon hits harder than a machine-gun burst",
+            cannon.Damage > mg.Damage * mg.RoundsPerShot);
+        Check("cannon cooldown is longer than the machine gun",
+            cannon.MinInterval > mg.MinInterval);
+        Check("cannon shell travels slower than a machine-gun bolt",
+            cannon.Speed < mg.Speed);
+        Check("cannon recoil is between the machine gun and torpedo",
+            cannon.RecoilImpulse > mg.RecoilImpulse &&
+            cannon.RecoilImpulse < torpedo.RecoilImpulse);
+        Check("cannon blast is smaller than a torpedo blast",
+            cannon.AoeRadius > 0f && cannon.AoeRadius < torpedo.AoeRadius);
+
+        var world = new CollisionWorld();
+        var projectiles = new ProjectileSystem();
+        var ctx = MakeContext(world, projectiles);
+
+        var target = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(220f, 0f), Radius = 12f,
+            Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
+        });
+        var splash = world.Add(new ArcadeBody
+        {
+            Position = new Vector2(238f, 18f), Radius = 10f,
+            Layer = CollisionLayer.Enemy, Hp = 100f, MaxHp = 100f,
+        });
+        world.RebuildGrid();
+
+        var weapon = (CannonWeapon)WeaponLibrary.Create(WeaponKind.Cannon);
+        weapon.Trigger(Note("kick", 1), ctx);
+        Check("cannon fires immediately", weapon.Fired == 1);
+
+        long fired = weapon.Fired;
+        weapon.Trigger(Note("kick", 2), ctx);
+        Check("cannon banks a shot during its cooldown", weapon.Fired == fired);
+
+        for (int i = 0; i < 40 && target.Hp >= 100f; i++)
+        {
+            ctx.Now += 1.0 / 60.0;
+            weapon.Tick(1.0 / 60.0, ctx);
+            projectiles.Step(1.0 / 60.0, world);
+        }
+
+        Check("cannon shell damages the target", target.Hp < 100f);
+        Check("cannon explosion splashes nearby", splash.Hp < 100f);
     }
 
     private void TestLaser()

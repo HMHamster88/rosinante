@@ -31,6 +31,9 @@ public partial class WeaponSlotCard : PanelContainer
     /// <summary>Test hook: the weapon dropdown must not swallow drags.</summary>
     public bool WeaponPickerPassesDrops => _weapon.MouseFilter == MouseFilterEnum.Pass;
 
+    /// <summary>Test hook: every weapon kind is offered in the picker.</summary>
+    public int WeaponOptionCount => _weapon.ItemCount;
+
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(224, 76);
@@ -69,6 +72,7 @@ public partial class WeaponSlotCard : PanelContainer
         _weapon.AddItem(Loc.T("weapon.mg"), (int)WeaponKind.MachineGun);
         _weapon.AddItem(Loc.T("weapon.laser"), (int)WeaponKind.Laser);
         _weapon.AddItem(Loc.T("weapon.torpedo"), (int)WeaponKind.Torpedo);
+        _weapon.AddItem(Loc.T("weapon.cannon"), (int)WeaponKind.Cannon);
         _weapon.ItemSelected += selected =>
         {
             if (_unlocked && !_configuring)

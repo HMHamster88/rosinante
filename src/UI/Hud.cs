@@ -231,6 +231,7 @@ public partial class Hud : CanvasLayer
                 WeaponKind.MachineGun => Loc.T("weapon.mg.short"),
                 WeaponKind.Laser => Loc.T("weapon.laser.short"),
                 WeaponKind.Torpedo => Loc.T("weapon.torpedo.short"),
+                WeaponKind.Cannon => Loc.T("weapon.cannon.short"),
                 _ => "?",
             };
             row.Name.Text = $"{i + 1}  {name} Mk{weapon.Tier}";

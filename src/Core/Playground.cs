@@ -45,6 +45,7 @@ public partial class Playground : Node2D
     {
         ("Gunboat", new[] { (WeaponKind.MachineGun, "hat"), (WeaponKind.Torpedo, "bass") }),
         ("Beam", new[] { (WeaponKind.Laser, "lead"), (WeaponKind.MachineGun, "hat") }),
+        ("Cannon", new[] { (WeaponKind.Cannon, "kick"), (WeaponKind.MachineGun, "hat") }),
         ("All three", new[] { (WeaponKind.MachineGun, "hat"), (WeaponKind.Laser, "pad"), (WeaponKind.Torpedo, "bass") }),
     };
 
@@ -763,7 +764,11 @@ public partial class Playground : Node2D
         int instrument = FindFreeInstrument();
         string instrumentName = DisplayName(instrument);
 
-        foreach (var kind in new[] { WeaponKind.MachineGun, WeaponKind.Laser, WeaponKind.Torpedo })
+        foreach (var kind in new[]
+                 {
+                     WeaponKind.MachineGun, WeaponKind.Laser, WeaponKind.Torpedo,
+                     WeaponKind.Cannon,
+                 })
         {
             WeaponKind chosen = kind;
             options.Add(new UpgradeOption

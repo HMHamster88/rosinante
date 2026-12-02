@@ -223,6 +223,8 @@ public partial class LoadoutScreen : Control
                 _instrumentMenu.Hide();
             }
 
+            bool cannonListed = _cards.Count > 0 && _cards[0].View.WeaponOptionCount >= 4;
+
             bool externalPlayable = true;
             if (external > 0)
             {
@@ -253,12 +255,12 @@ public partial class LoadoutScreen : Control
             if (matches < 1 || matches >= _tracks.Count || _ribbons.RowCount == 0
                 || !detailOk || !dropped || !secondDropped || !badgesOk
                 || !fiveSlots || !dropPassthrough || !pickerOk || !zoomOk
-                || !lockedRejected || !externalOk || !suggestOk)
+                || !cannonListed || !lockedRejected || !externalOk || !suggestOk)
             {
                 GD.PushError($"Loadout smoke failed: search={matches}, rows={_ribbons.RowCount}, " +
                              $"detail={detailOk}, dropped={dropped}, second={secondDropped}, " +
                              $"badges={badgesOk}, fiveSlots={fiveSlots}, " +
-                             $"passthrough={dropPassthrough}, " +
+                             $"passthrough={dropPassthrough}, cannon={cannonListed}, " +
                              $"picker={pickerOk}, zoom={zoomOk}, external={externalOk}, " +
                              $"lockedRejected={lockedRejected}, suggest={suggestOk} " +
                              $"({suggested.Count}/{unlockedCards}, coverage {suggestedCoverage:P0})");
@@ -272,7 +274,8 @@ public partial class LoadoutScreen : Control
                      $"{_cards.Count} slot cards, {_ribbons.RowCount} ribbon rows, " +
                      $"search(Foregone)={matches}, detail={_detailBody.Text.Length} chars, " +
                      $"drop={dropped}/{secondDropped}, badges={badgesOk}, " +
-                     $"passthrough={dropPassthrough}, picker={pickerOk}, zoom={zoomOk}, " +
+                     $"passthrough={dropPassthrough}, cannon={cannonListed}, " +
+                     $"picker={pickerOk}, zoom={zoomOk}, " +
                      $"suggest={suggested.Count}/{unlockedCards}@{suggestedCoverage:P0}, " +
                      $"timeline {_song?.TimelineBuckets ?? 0} buckets/" +
                      $"{_song?.RowStartSeconds.Length ?? 0} rows, validation='{_validation.Text}'");
@@ -1091,6 +1094,7 @@ public partial class LoadoutScreen : Control
             WeaponKind.MachineGun => WeaponLibrary.MachineGun(),
             WeaponKind.Laser => WeaponLibrary.Laser(),
             WeaponKind.Torpedo => WeaponLibrary.Torpedo(),
+            WeaponKind.Cannon => WeaponLibrary.Cannon(),
             _ => WeaponLibrary.MachineGun(),
         };
 
@@ -1114,6 +1118,12 @@ public partial class LoadoutScreen : Control
                 $"{Loc.T("weapon.stat.range")} {F(def.Range)}   " +
                 $"{Loc.T("weapon.stat.bank")} {def.Bank}   " +
                 $"{Loc.T("weapon.stat.turnRate")} {F(def.TurnRateDegrees)}°",
+            WeaponKind.Cannon =>
+                $"{Loc.T("weapon.stat.damage")} {F(def.Damage)}   " +
+                $"{Loc.T("weapon.stat.aoe")} {F(def.AoeRadius)}   " +
+                $"{Loc.T("weapon.stat.interval")} {F(def.MinInterval)} s   " +
+                $"{Loc.T("weapon.stat.range")} {F(def.Range)}   " +
+                $"{Loc.T("weapon.stat.bank")} {def.Bank}",
             _ => "",
         };
     }
@@ -1430,6 +1440,7 @@ public partial class LoadoutScreen : Control
         WeaponKind.MachineGun => "mg",
         WeaponKind.Laser => "laser",
         WeaponKind.Torpedo => "torpedo",
+        WeaponKind.Cannon => "cannon",
         _ => "mg",
     };
 
