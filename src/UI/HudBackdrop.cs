@@ -33,12 +33,14 @@ public partial class HudBackdrop : Control
         DrawLine(new Vector2(0f, 42f), new Vector2(size.X, 42f),
             new Color(RetrowaveTheme.Cyan, 0.35f), 1f);
 
+        // Rows start at y=510 and are 20 px tall, so 20 px of padding keeps the
+        // panel border clear above and below the last row.
         DrawStyleBox(RetrowaveTheme.PanelStyle(
                 new Color(RetrowaveTheme.Cyan, 0.5f), 0.82f),
-            new Rect2(8f, 498f, 252f, _weaponRows * 20f + 10f));
+            new Rect2(8f, 500f, 252f, 20f + _weaponRows * 20f));
         DrawStyleBox(RetrowaveTheme.PanelStyle(
                 new Color(RetrowaveTheme.Magenta, 0.45f), 0.82f),
-            new Rect2(8f, 620f, 264f, 52f));
+            new Rect2(8f, 622f, 264f, 52f));
         DrawStyleBox(RetrowaveTheme.PanelStyle(
                 new Color(RetrowaveTheme.Purple, 0.4f), 0.78f),
             new Rect2(936f, 628f, 332f, 46f));
