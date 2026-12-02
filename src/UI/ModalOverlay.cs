@@ -75,6 +75,11 @@ public partial class ModalOverlay : CanvasLayer
         _title.Text = title;
         _subtitle.Text = subtitle;
 
+        // Fit the panel to the action list instead of leaving dead space under
+        // three-card level-ups.
+        _panel.Size = new Vector2(800f,
+            350f + Mathf.Max(0, buttons.Length - 3) * 60f);
+
         foreach (var (label, action, accent) in buttons)
         {
             var button = new Button

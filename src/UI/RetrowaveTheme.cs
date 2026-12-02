@@ -198,6 +198,38 @@ public static class RetrowaveTheme
         return texture;
     }
 
+    private static Texture2D? _chevron;
+
+    /// <summary>Small cyan chevron for OptionButton dropdowns.</summary>
+    public static Texture2D ChevronTexture()
+    {
+        if (_chevron is not null) return _chevron;
+
+        const int width = 14;
+        const int height = 9;
+        var image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+                image.SetPixel(x, y, Colors.Transparent);
+        }
+
+        for (int i = 0; i < 6; i++)
+        {
+            int y = 1 + i;
+            int left = 1 + i;
+            int right = width - 2 - i;
+            for (int dx = 0; dx < 2; dx++)
+            {
+                image.SetPixel(left + dx, y, Cyan);
+                image.SetPixel(right - dx, y, Cyan);
+            }
+        }
+
+        _chevron = ImageTexture.CreateFromImage(image);
+        return _chevron;
+    }
+
     /// <summary>Applies the neon switch icons and label colours to a toggle.</summary>
     public static void StyleToggle(CheckButton toggle)
     {
@@ -266,6 +298,11 @@ public static class RetrowaveTheme
         theme.SetStylebox("pressed", "OptionButton", ButtonStyle(Cyan, Cyan));
         theme.SetStylebox("focus", "OptionButton", ButtonStyle(new Color(Cyan, 0.8f),
             new Color(Indigo, 0.45f), true));
+        theme.SetIcon("arrow", "OptionButton", ChevronTexture());
+        theme.SetColor("icon_normal_color", "OptionButton", Cyan);
+        theme.SetColor("icon_hover_color", "OptionButton", Chrome);
+        theme.SetColor("icon_pressed_color", "OptionButton", Void);
+        theme.SetColor("icon_focus_color", "OptionButton", Chrome);
 
         var input = PanelStyle(new Color(Cyan, 0.35f), 0.72f, 1, 5);
         theme.SetStylebox("normal", "LineEdit", input);

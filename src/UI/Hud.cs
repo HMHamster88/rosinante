@@ -28,6 +28,7 @@ public partial class Hud : CanvasLayer
     {
         public required Control Root;
         public required ColorRect Background;
+        public required WeaponGlyph Glyph;
         public required Label Name;
         public required Bar Charge;
         public required CooldownCircle Cooldown;
@@ -100,7 +101,15 @@ public partial class Hud : CanvasLayer
             var stripe = new ColorRect { Color = SlotAccents[i], Size = new Vector2(3f, 20f) };
             root.AddChild(stripe);
 
-            var name = new Label { Position = new Vector2(10f, 1f), Size = new Vector2(126f, 18f) };
+            var glyph = new WeaponGlyph
+            {
+                Position = new Vector2(8f, 2f),
+                Size = new Vector2(16f, 16f),
+                Accent = SlotAccents[i],
+            };
+            root.AddChild(glyph);
+
+            var name = new Label { Position = new Vector2(28f, 1f), Size = new Vector2(108f, 18f) };
             name.AddThemeFontOverride("font", RetrowaveTheme.BodyBoldFont);
             name.AddThemeFontSizeOverride("font_size", 13);
             name.AddThemeColorOverride("font_color", RowText);
@@ -127,6 +136,7 @@ public partial class Hud : CanvasLayer
             {
                 Root = root,
                 Background = background,
+                Glyph = glyph,
                 Name = name,
                 Charge = charge,
                 Cooldown = cooldown,
@@ -249,6 +259,7 @@ public partial class Hud : CanvasLayer
 
             Color accent = SlotAccents[i];
             row.Background.Color = new Color(accent, Mathf.Lerp(0.08f, 0.42f, row.Flash));
+            row.Glyph.Kind = weapon.Def.Kind;
 
             string name = weapon.Def.Kind switch
             {

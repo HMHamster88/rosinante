@@ -12,6 +12,7 @@ public partial class TransportBar : HBoxContainer
 
     private TrackerPlayer? _player;
     private Button _playPause = null!;
+    private TransportIcon _playIcon = null!;
     private Button _stop = null!;
     private Button _restart = null!;
     private CheckButton _loop = null!;
@@ -25,12 +26,14 @@ public partial class TransportBar : HBoxContainer
         AddThemeConstantOverride("separation", 5);
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
 
-        _playPause = MakeButton("▶", 38);
+        _playPause = MakeButton("", 38);
+        _playIcon = AttachIcon(_playPause, TransportIcon.Shape.Play);
         _playPause.TooltipText = Loc.T("loadout.playPauseTooltip");
         _playPause.Pressed += TogglePlay;
         AddChild(_playPause);
 
-        _stop = MakeButton("■", 38);
+        _stop = MakeButton("", 38);
+        AttachIcon(_stop, TransportIcon.Shape.Stop);
         _stop.TooltipText = Loc.T("loadout.stopTooltip");
         _stop.Pressed += () =>
         {
@@ -39,7 +42,8 @@ public partial class TransportBar : HBoxContainer
         };
         AddChild(_stop);
 
-        _restart = MakeButton("↻", 38);
+        _restart = MakeButton("", 38);
+        AttachIcon(_restart, TransportIcon.Shape.Restart);
         _restart.TooltipText = Loc.T("loadout.restartTooltip");
         _restart.Pressed += Restart;
         AddChild(_restart);
@@ -131,7 +135,9 @@ public partial class TransportBar : HBoxContainer
             UpdateTime(_player.PlaybackSeconds);
         }
 
-        _playPause.Text = _player.IsSongPlaying ? "❚❚" : "▶";
+        _playIcon.Icon = _player.IsSongPlaying
+            ? TransportIcon.Shape.Pause
+            : TransportIcon.Shape.Play;
     }
 
     private void TogglePlay()
@@ -166,7 +172,9 @@ public partial class TransportBar : HBoxContainer
         _slider.Value = _player.PlaybackSeconds;
         _updating = false;
         UpdateTime(_player.PlaybackSeconds);
-        _playPause.Text = _player.IsSongPlaying ? "❚❚" : "▶";
+        _playIcon.Icon = _player.IsSongPlaying
+            ? TransportIcon.Shape.Pause
+            : TransportIcon.Shape.Play;
     }
 
     private void UpdateTime(double seconds)
@@ -201,5 +209,13 @@ public partial class TransportBar : HBoxContainer
         button.AddThemeStyleboxOverride("pressed", RetrowaveTheme.ButtonStyle(
             RetrowaveTheme.Cyan, RetrowaveTheme.Cyan));
         return button;
+    }
+
+    private static TransportIcon AttachIcon(Button button, TransportIcon.Shape shape)
+    {
+        var icon = new TransportIcon { Icon = shape };
+        button.AddChild(icon);
+        icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        return icon;
     }
 }

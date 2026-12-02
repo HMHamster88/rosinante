@@ -110,6 +110,7 @@ public partial class Playground : Node2D
     private bool _smokeLoadout;
     private bool _pauseDemo;
     private bool _settingsDemo;
+    private bool _levelUpDemo;
     private bool _smokeLoadoutOpened;
     private double _smokeLoadoutTimer;
     private int _smokeLevel;
@@ -260,6 +261,11 @@ public partial class Playground : Node2D
         UpdateHud();
         if (_pauseDemo) PauseGame();
         if (_settingsDemo) _settings.ShowPanel();
+        if (_levelUpDemo)
+        {
+            _pendingLevelUps = 1;
+            TryOpenLevelUp();
+        }
         GD.Print($"M6: '{song.ModuleTitle}' [{song.Format}] {song.Channels}ch " +
                  $"{song.LengthSeconds:F1}s, {_instruments.Count} instruments, " +
                  $"loadout '{LoadoutName}' ({_slots.Count} slots), " +
@@ -1326,6 +1332,12 @@ public partial class Playground : Node2D
             if (arg == "--settings-demo")
             {
                 _settingsDemo = true;
+                continue;
+            }
+
+            if (arg == "--levelup-demo")
+            {
+                _levelUpDemo = true;
                 continue;
             }
 

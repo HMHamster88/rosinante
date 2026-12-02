@@ -60,6 +60,9 @@ root inherits it. Choose a font size per control; do not rely on the default.
   only the switch and its label should show.
 - Sliders: cyan track, cyan grabber area, pink grabber highlight.
 - Popups: raised panel, cyan border, cyan hover row with void text.
+- Icons are drawn, not typed: `TransportIcon` for play/pause/stop/restart and
+  `WeaponGlyph` for the HUD rack. Do not use symbol characters — font fallback
+  makes their weight and alignment drift.
 
 ## Animation
 
@@ -76,3 +79,5 @@ text. Set `Animate = false` on a backdrop if a screen needs a still frame.
 - Projectiles get a soft wide pass plus a bright core. Explosions are magenta with
   a pale core and orange sparks; pickups are teal with a glow.
 - HUD accents follow slot order: cyan, orange, teal, purple, pink.
+- Modal panels size to their action list; level-up cards use the first four
+  palette accents in order.
