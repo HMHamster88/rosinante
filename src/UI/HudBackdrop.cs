@@ -20,7 +20,7 @@ public partial class HudBackdrop : Control
 
         DrawStyleBox(RetrowaveTheme.PanelStyle(
                 new Color(RetrowaveTheme.Cyan, 0.5f), 0.62f),
-            new Rect2(8f, 508f, 252f, 112f));
+            new Rect2(8f, 498f, 252f, 112f));
         DrawStyleBox(RetrowaveTheme.PanelStyle(
                 new Color(RetrowaveTheme.Magenta, 0.45f), 0.62f),
             new Rect2(8f, 620f, 264f, 52f));

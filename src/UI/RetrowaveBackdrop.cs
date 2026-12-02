@@ -53,12 +53,6 @@ public partial class RetrowaveBackdrop : Control
             DrawRect(new Rect2(0f, size.Y * i / bands, size.X, size.Y / bands + 1f), color);
         }
 
-        // Soft colour clouds.
-        DrawCircle(new Vector2(size.X * 0.18f, size.Y * 0.2f), size.Y * 0.34f,
-            RetrowaveTheme.Fade(RetrowaveTheme.Magenta, 0.045f));
-        DrawCircle(new Vector2(size.X * 0.84f, size.Y * 0.28f), size.Y * 0.3f,
-            RetrowaveTheme.Fade(RetrowaveTheme.Cyan, 0.035f));
-
         // Stars.
         for (int i = 0; i < _starX.Length; i++)
         {
@@ -106,42 +100,38 @@ public partial class RetrowaveBackdrop : Control
         float cx = size.X * 0.78f;
         float cy = size.Y * 0.34f;
         float radius = Mathf.Min(size.X, size.Y) * 0.2f;
+        float cell = Mathf.Max(6f, radius / 12f);
 
-        DrawCircle(new Vector2(cx, cy), radius * 1.55f,
-            RetrowaveTheme.Fade(RetrowaveTheme.Magenta, 0.07f));
+        Color yellow = new("ffe66d");
+        Color orange = new("ff9e3d");
+        Color pink = new("ff6ad5");
+        Color magenta = new("ff2e97");
 
-        // Horizontal colour bands clipped to the disc give the classic
-        // sunset gradient without needing a texture.
-        const int strips = 56;
-        float stripHeight = radius * 2f / strips;
-        Color top = new("ffe66d");
-        Color middle = new("ff9e3d");
-        Color bottom = new("ff2e97");
-
-        for (int i = 0; i < strips; i++)
+        int cells = Mathf.CeilToInt(radius * 2f / cell);
+        for (int row = 0; row < cells; row++)
         {
-            float t = i / (float)(strips - 1);
-            float y = cy - radius + radius * 2f * t;
-            float dy = y - cy;
-            float half = Mathf.Sqrt(Mathf.Max(0f, radius * radius - dy * dy));
-            if (half <= 0f) continue;
+            float y = cy - radius + row * cell;
+            float yCenter = y + cell * 0.5f;
+            float dy = yCenter - cy;
+            if (Mathf.Abs(dy) > radius) continue;
 
-            Color color = t < 0.5f
-                ? top.Lerp(middle, t * 2f)
-                : middle.Lerp(bottom, (t - 0.5f) * 2f);
-            DrawRect(new Rect2(cx - half, y, half * 2f, stripHeight + 1f), color);
-        }
+            // Coarse horizontal cuts keep the synthwave sun but read as pixels.
+            if (dy > radius * 0.08f && row % 3 == 0) continue;
 
-        // Dark cut-out stripes over the lower half.
-        for (int i = 0; i < 9; i++)
-        {
-            float t = 0.52f + i * 0.055f;
-            float y = cy - radius + radius * 2f * t;
-            float dy = y - cy;
-            float half = Mathf.Sqrt(Mathf.Max(0f, radius * radius - dy * dy));
-            if (half <= 0f) continue;
-            DrawRect(new Rect2(cx - half, y, half * 2f, radius * 0.018f + i * 1.4f),
-                new Color(RetrowaveTheme.Deep, 0.92f));
+            for (int col = 0; col < cells; col++)
+            {
+                float x = cx - radius + col * cell;
+                float xCenter = x + cell * 0.5f;
+                if ((xCenter - cx) * (xCenter - cx) + dy * dy > radius * radius)
+                    continue;
+
+                float t = (yCenter - (cy - radius)) / (radius * 2f);
+                Color color = t < 0.34f ? yellow
+                    : t < 0.62f ? orange
+                    : t < 0.82f ? pink
+                    : magenta;
+                DrawRect(new Rect2(x, y, cell + 0.5f, cell + 0.5f), color);
+            }
         }
     }
 }

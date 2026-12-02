@@ -82,7 +82,7 @@ public partial class Hud : CanvasLayer
         {
             var root = new Control
             {
-                Position = new Vector2(20f, 520f + i * 20f),
+                Position = new Vector2(20f, 510f + i * 20f),
                 Size = new Vector2(230f, 20f),
                 Visible = false,
             };

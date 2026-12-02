@@ -192,11 +192,6 @@ public partial class BattleView : Node2D
             DrawRect(new Rect2(left, top + i * bandHeight, 1800f, bandHeight + 1f), color);
         }
 
-        DrawCircle(ViewCenter + new Vector2(-440f, -280f), 460f,
-            new Color(NeonMagenta, 0.04f));
-        DrawCircle(ViewCenter + new Vector2(520f, 320f), 420f,
-            new Color(NeonCyan, 0.03f));
-
         float minX = ViewCenter.X - 780f;
         float maxX = ViewCenter.X + 780f;
         float minY = ViewCenter.Y - 520f;
