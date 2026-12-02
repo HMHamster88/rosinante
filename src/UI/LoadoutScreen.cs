@@ -77,7 +77,7 @@ public partial class LoadoutScreen : Control
     private Button _auto = null!;
     private Button _close = null!;
     private CheckButton _audibleOnly = null!;
-    private OptionButton _zoom = null!;
+    private HSlider _zoom = null!;
     private PopupMenu _instrumentMenu = null!;
     private FileDialog? _folderDialog;
 
@@ -195,11 +195,16 @@ public partial class LoadoutScreen : Control
                     && _cards[1].Instrument == target;
             }
 
-            int zoomBefore = _ribbons.Zoom;
+            float zoomBefore = _ribbons.Zoom01;
             _ribbons.AdjustZoom(1);
-            bool zoomOk = _ribbons.Zoom == Math.Min(2, zoomBefore + 1)
-                && _zoom.Selected == _ribbons.Zoom;
+            bool zoomOk = _ribbons.Zoom01 > zoomBefore
+                && Mathf.Abs((float)_zoom.Value - _ribbons.Zoom01) < 0.001f;
             _ribbons.AdjustZoom(-1);
+
+            // The slider must also drive the ribbon.
+            _zoom.Value = 0.5;
+            zoomOk &= Mathf.Abs(_ribbons.Zoom01 - 0.5f) < 0.001f;
+            _zoom.Value = 0;
 
             bool badgesOk = _cards.Count > 1
                 && _cards[0].Instrument != _cards[1].Instrument
@@ -283,7 +288,7 @@ public partial class LoadoutScreen : Control
         }
 
         if (_player is not null)
-            _ribbons.SetPlayhead(_player.PlaybackSeconds);
+            _ribbons.SetPlayhead(_player.PlaybackSeconds, _player.IsSongPlaying);
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -329,12 +334,7 @@ public partial class LoadoutScreen : Control
         }
     }
 
-    private void AdjustZoom(int direction)
-    {
-        int zoom = Math.Clamp(_zoom.Selected + direction, 0, 2);
-        _zoom.Selected = zoom;
-        _ribbons.SetZoom(zoom);
-    }
+    private void AdjustZoom(int direction) => _ribbons.AdjustZoom(direction);
 
     public override void _ExitTree()
     {
@@ -451,18 +451,21 @@ public partial class LoadoutScreen : Control
         var spacer = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         instrumentHeader.AddChild(spacer);
 
-        var gridLabel = new Label { Text = Loc.T("loadout.grid") };
-        gridLabel.AddThemeFontSizeOverride("font_size", 9);
-        gridLabel.AddThemeColorOverride("font_color", Dim);
-        instrumentHeader.AddChild(gridLabel);
+        var zoomLabel = new Label { Text = Loc.T("loadout.zoom") };
+        zoomLabel.AddThemeFontSizeOverride("font_size", 9);
+        zoomLabel.AddThemeColorOverride("font_color", Dim);
+        instrumentHeader.AddChild(zoomLabel);
 
-        _zoom = new OptionButton { CustomMinimumSize = new Vector2(82, 24) };
-        _zoom.AddItem(Loc.T("loadout.zoom.coarse"), 0);
-        _zoom.AddItem(Loc.T("loadout.zoom.auto"), 1);
-        _zoom.AddItem(Loc.T("loadout.zoom.fine"), 2);
-        _zoom.Selected = 1;
-        _zoom.AddThemeFontSizeOverride("font_size", 9);
-        _zoom.ItemSelected += selected => _ribbons.SetZoom((int)selected);
+        _zoom = new HSlider
+        {
+            MinValue = 0,
+            MaxValue = 1,
+            Step = 0.01,
+            Value = 0,
+            CustomMinimumSize = new Vector2(150, 24),
+            TooltipText = Loc.T("loadout.zoom.tooltip"),
+        };
+        _zoom.ValueChanged += value => _ribbons.SetZoom((float)value);
         instrumentHeader.AddChild(_zoom);
 
         _audibleOnly = new CheckButton
@@ -479,8 +482,12 @@ public partial class LoadoutScreen : Control
         _ribbons.InstrumentSelected += SelectInstrument;
         _ribbons.SeekRequested += seconds => _player?.SeekToSeconds(seconds);
         _ribbons.SlotBadgePressed += (instrument, slot) => AssignInstrument(slot - 1, instrument);
-        _ribbons.ZoomChanged += zoom => _zoom.Selected = zoom;
-        _ribbons.SetZoom(1);
+        _ribbons.ZoomChanged += zoom =>
+        {
+            if (Mathf.Abs((float)_zoom.Value - zoom) > 0.001f)
+                _zoom.Value = zoom;
+        };
+        _ribbons.SetZoom((float)_zoom.Value);
         root.AddChild(_ribbons);
 
         _instrumentMenu = new PopupMenu();
@@ -900,7 +907,7 @@ public partial class LoadoutScreen : Control
         }
 
         _ribbons.Configure(_song, rows, _auditionInstrument, canSeek: !InRun);
-        _ribbons.SetZoom(_zoom.Selected);
+        _ribbons.SetZoom((float)_zoom.Value);
     }
 
     private void SelectInstrument(int index)

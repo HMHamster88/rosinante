@@ -40,6 +40,9 @@ public partial class InstrumentRibbonList : Control
     private static readonly Color Text = new("#dbe7f5");
     private static readonly Color Playhead = new("#62fff0");
 
+    private const float MinWindowSeconds = 5f;
+    private const int MaxColumns = 256;
+
     private readonly List<RibbonInstrument> _rows = new();
     private readonly Dictionary<int, float> _flash = new();
     private readonly Dictionary<int, int> _peaks = new();
@@ -47,14 +50,15 @@ public partial class InstrumentRibbonList : Control
     private int _selected = -1;
     private bool _canSeek = true;
     private float _scroll;
-    private float _horizontalScroll;
+    private float _scrollSeconds;
     private float _playheadSeconds;
-    private int _zoom; // 0 coarse, 1 auto, 2 fine
+    private float _zoom01; // 0 = whole track, 1 = five seconds
+    private ulong _manualScrollUntilMs;
 
     public event Action<int>? InstrumentSelected;
     public event Action<double>? SeekRequested;
     public event Action<int, int>? SlotBadgePressed; // instrument, slot (1..4)
-    public event Action<int>? ZoomChanged;
+    public event Action<float>? ZoomChanged;
 
     public InstrumentRibbonList()
     {
@@ -73,7 +77,7 @@ public partial class InstrumentRibbonList : Control
         _selected = selected;
         _canSeek = canSeek;
         _scroll = 0;
-        _horizontalScroll = 0;
+        _scrollSeconds = 0f;
         _flash.Clear();
         RecomputePeaks();
         QueueRedraw();
@@ -100,14 +104,34 @@ public partial class InstrumentRibbonList : Control
         }
     }
 
-    public void SetZoom(int zoom)
+    /// <summary>0 = whole track, 1 = a five second window.</summary>
+    public void SetZoom(float zoom01)
     {
-        _zoom = Math.Clamp(zoom, 0, 2);
-        _horizontalScroll = 0;
+        float length = (float)(_song?.LengthSeconds ?? 0.0);
+        float oldVisible = VisibleSeconds;
+        float center = _scrollSeconds + oldVisible * 0.5f;
+
+        _zoom01 = Mathf.Clamp(zoom01, 0f, 1f);
+
+        float visible = VisibleSeconds;
+        _scrollSeconds = length <= 0f
+            ? 0f
+            : Mathf.Clamp(center - visible * 0.5f, 0f, Mathf.Max(0f, length - visible));
         QueueRedraw();
     }
 
-    public int Zoom => _zoom;
+    public float Zoom01 => _zoom01;
+    public float VisibleSeconds
+    {
+        get
+        {
+            float length = (float)(_song?.LengthSeconds ?? 0.0);
+            if (length <= 0f) return 0f;
+            float min = Mathf.Min(MinWindowSeconds, length);
+            return length * Mathf.Pow(min / length, _zoom01);
+        }
+    }
+
     public int RowCount => _rows.Count;
 
     /// <summary>Badge slot (1..4, 0 = unassigned) shown for an instrument.</summary>
@@ -126,12 +150,26 @@ public partial class InstrumentRibbonList : Control
         QueueRedraw();
     }
 
-    public void SetPlayhead(double seconds)
+    public void SetPlayhead(double seconds, bool follow)
     {
         float value = (float)seconds;
         if (Math.Abs(value - _playheadSeconds) < 0.001) return;
         _playheadSeconds = value;
+        if (follow) FollowPlayhead();
         QueueRedraw();
+    }
+
+    private void FollowPlayhead()
+    {
+        float length = (float)(_song?.LengthSeconds ?? 0.0);
+        float visible = VisibleSeconds;
+        if (length <= 0f || visible <= 0f || visible >= length - 0.001f) return;
+        if (Time.GetTicksMsec() < _manualScrollUntilMs) return;
+        if (_playheadSeconds >= _scrollSeconds && _playheadSeconds <= _scrollSeconds + visible)
+            return;
+
+        _scrollSeconds = Mathf.Clamp(_playheadSeconds - visible * 0.35f,
+            0f, Mathf.Max(0f, length - visible));
     }
 
     public void Flash(int instrument)
@@ -156,6 +194,19 @@ public partial class InstrumentRibbonList : Control
         QueueRedraw();
     }
 
+    private readonly record struct RibbonView(
+        float X,
+        float Width,
+        float Scroll,
+        float Visible,
+        float PixelsPerSecond,
+        int Buckets,
+        float BucketSeconds,
+        int FirstBucket,
+        int LastBucket,
+        int Aggregation,
+        int Columns);
+
     public override void _Draw()
     {
         DrawRect(new Rect2(Vector2.Zero, Size), Background);
@@ -168,14 +219,31 @@ public partial class InstrumentRibbonList : Control
 
         float ribbonX = LabelWidth;
         float ribbonWidth = Math.Max(40f, Size.X - LabelWidth - RibbonPadding);
-        float cellWidth = _zoom == 2 ? 2f : Math.Max(2f, ribbonWidth / 220f);
-        int baseBuckets = _song?.TimelineBuckets ?? 0;
-        int aggregation = _zoom == 2 ? 1 : _zoom == 0 ? 16 : 4;
-        if (baseBuckets <= 0) aggregation = 1;
-        int columns = Math.Max(1, baseBuckets / aggregation);
-        float contentWidth = Math.Max(ribbonWidth, columns * cellWidth);
-        float maxScroll = Math.Max(0, contentWidth - ribbonWidth);
-        _horizontalScroll = Mathf.Clamp(_horizontalScroll, 0f, maxScroll);
+        float length = (float)(_song?.LengthSeconds ?? 0.0);
+        float visible = VisibleSeconds;
+        float maxScroll = Mathf.Max(0f, length - visible);
+        _scrollSeconds = Mathf.Clamp(_scrollSeconds, 0f, maxScroll);
+
+        float pixelsPerSecond = visible > 0f ? ribbonWidth / visible : 0f;
+        int buckets = _song?.TimelineBuckets ?? 0;
+        float bucketSeconds = buckets > 0 && length > 0f ? length / buckets : 0f;
+
+        RibbonView view;
+        if (buckets > 0 && bucketSeconds > 0f && pixelsPerSecond > 0f)
+        {
+            int first = Math.Max(0, (int)Math.Floor(_scrollSeconds / bucketSeconds));
+            int end = Math.Min(buckets,
+                (int)Math.Ceiling((_scrollSeconds + visible) / bucketSeconds) + 1);
+            int visibleBuckets = Math.Max(1, end - first);
+            int aggregation = Math.Max(1, (int)Math.Ceiling(visibleBuckets / (float)MaxColumns));
+            int columns = Math.Max(1, (end - first + aggregation - 1) / aggregation);
+            view = new RibbonView(ribbonX, ribbonWidth, _scrollSeconds, visible,
+                pixelsPerSecond, buckets, bucketSeconds, first, end, aggregation, columns);
+        }
+        else
+        {
+            view = new RibbonView(ribbonX, ribbonWidth, 0f, 0f, 0f, 0, 0f, 0, 0, 1, 0);
+        }
 
         int firstRow = Math.Max(0, (int)(_scroll / RowHeight));
         int lastRow = Math.Min(_rows.Count - 1, (int)((_scroll + Size.Y) / RowHeight) + 1);
@@ -184,16 +252,14 @@ public partial class InstrumentRibbonList : Control
         {
             RibbonInstrument row = _rows[rowIndex];
             float y = rowIndex * RowHeight - _scroll;
-            DrawRow(row, rowIndex, y, ribbonX, ribbonWidth, contentWidth, cellWidth,
-                aggregation, columns);
+            DrawRow(row, rowIndex, y, view);
         }
 
-        DrawScrollbars(contentWidth, ribbonWidth, maxScroll);
-        DrawPlayhead(ribbonX, contentWidth, maxScroll);
+        DrawScrollbars(view, length, maxScroll);
+        DrawPlayhead(view);
     }
 
-    private void DrawRow(RibbonInstrument row, int rowIndex, float y, float ribbonX,
-        float ribbonWidth, float contentWidth, float cellWidth, int aggregation, int columns)
+    private void DrawRow(RibbonInstrument row, int rowIndex, float y, RibbonView view)
     {
         bool selected = row.Selected || row.Index == _selected;
         Color background = selected ? new Color("111d2f") : rowIndex % 2 == 0 ? RowA : RowB;
@@ -236,11 +302,10 @@ public partial class InstrumentRibbonList : Control
 
         // Ribbon.
         float ry = y + (RowHeight - 3 - 18) / 2f;
-        DrawRect(new Rect2(ribbonX, ry, ribbonWidth, 18), new Color("#09101c"));
-        if (_song is not null && _song.TimelineBuckets > 0 && _song.InstrumentBuckets.Length > 0)
+        DrawRect(new Rect2(view.X, ry, view.Width, 18), new Color("#09101c"));
+        if (_song is not null && view.Buckets > 0 && view.Columns > 0)
         {
-            int buckets = _song.TimelineBuckets;
-            int stride = _song.InstrumentBuckets.Length / buckets;
+            int stride = _song.InstrumentBuckets.Length / view.Buckets;
             int instrument = row.Index;
             if (instrument > 0 && instrument < stride)
             {
@@ -248,47 +313,51 @@ public partial class InstrumentRibbonList : Control
                     ? cachedPeak
                     : 1;
 
-                float scrollBuckets = _horizontalScroll / cellWidth * aggregation;
-                int firstBucket = Math.Max(0, (int)scrollBuckets);
-                int lastBucket = Math.Min(buckets, firstBucket + (int)(ribbonWidth / cellWidth) * aggregation + aggregation);
-
-                for (int column = 0; column < columns; column++)
+                int offset = instrument * view.Buckets;
+                for (int column = 0; column < view.Columns; column++)
                 {
-                    int bucket = column * aggregation;
-                    if (bucket + aggregation <= firstBucket || bucket >= lastBucket) continue;
+                    int bucket = view.FirstBucket + column * view.Aggregation;
+                    if (bucket >= view.Buckets) break;
 
+                    int end = Math.Min(bucket + view.Aggregation, view.Buckets);
                     int count = 0;
-                    for (int b = bucket; b < Math.Min(bucket + aggregation, buckets); b++)
-                        count += _song.InstrumentBuckets[instrument * buckets + b];
+                    for (int b = bucket; b < end; b++)
+                        count += _song.InstrumentBuckets[offset + b];
                     if (count <= 0) continue;
 
-                    float x = ribbonX + column * cellWidth - _horizontalScroll;
-                    if (x + cellWidth < ribbonX || x > ribbonX + ribbonWidth) continue;
+                    float x = view.X + (bucket * view.BucketSeconds - view.Scroll)
+                        * view.PixelsPerSecond;
+                    float width = Mathf.Max(1f,
+                        (end - bucket) * view.BucketSeconds * view.PixelsPerSecond - 0.6f);
+                    if (x + width < view.X || x > view.X + view.Width) continue;
 
-                    float ratio = Mathf.Clamp(Mathf.Log(1f + count) / Mathf.Log(1f + peak), 0f, 1f);
+                    float reference = peak * view.Aggregation;
+                    float ratio = Mathf.Clamp(Mathf.Log(1f + count) /
+                        Mathf.Log(1f + reference), 0f, 1f);
                     float h = Mathf.Max(2f, 16f * ratio);
-                    float width = Mathf.Max(1f, cellWidth - 0.6f);
-                    DrawRect(new Rect2(x, ry + 17 - h, width, h), new Color(Density, 0.25f + 0.65f * ratio));
+                    DrawRect(new Rect2(x, ry + 17 - h, width, h),
+                        new Color(Density, 0.25f + 0.65f * ratio));
                 }
             }
         }
 
         // First-play marker.
-        if (row.FirstSeconds >= 0 && _song is { LengthSeconds: > 0 })
+        if (row.FirstSeconds >= 0 && view.Visible > 0f && view.PixelsPerSecond > 0f)
         {
-            float x = ribbonX + (float)(row.FirstSeconds / _song.LengthSeconds) * contentWidth - _horizontalScroll;
-            if (x >= ribbonX && x <= ribbonX + ribbonWidth)
+            float x = view.X + (row.FirstSeconds - view.Scroll) * view.PixelsPerSecond;
+            if (x >= view.X && x <= view.X + view.Width)
                 DrawRect(new Rect2(x, ry - 2, 1.5f, 22), row.Accent);
         }
 
         // Order separators.
-        if (_song is not null && _song.OrderStartSeconds.Length > 0 && _song.LengthSeconds > 0)
+        if (_song is not null && view.Visible > 0f &&
+            _song.OrderStartSeconds.Length > 0 && _song.LengthSeconds > 0)
         {
             foreach (float start in _song.OrderStartSeconds)
             {
                 if (start < 0f) continue;
-                float x = ribbonX + (start / (float)_song.LengthSeconds) * contentWidth - _horizontalScroll;
-                if (x <= ribbonX || x >= ribbonX + ribbonWidth) continue;
+                float x = view.X + (start - view.Scroll) * view.PixelsPerSecond;
+                if (x <= view.X || x >= view.X + view.Width) continue;
                 DrawRect(new Rect2(x, ry, 1, 18), new Color("#20324a", 0.55f));
             }
         }
@@ -300,18 +369,18 @@ public partial class InstrumentRibbonList : Control
         }
     }
 
-    private void DrawPlayhead(float ribbonX, float contentWidth, float maxScroll)
+    private void DrawPlayhead(RibbonView view)
     {
-        if (_song is null || _song.LengthSeconds <= 0) return;
+        if (_song is null || view.Visible <= 0f || view.PixelsPerSecond <= 0f) return;
 
-        float x = ribbonX + _playheadSeconds / (float)_song.LengthSeconds * contentWidth - _horizontalScroll;
-        if (x < ribbonX || x > ribbonX + (Size.X - LabelWidth - RibbonPadding)) return;
+        float x = view.X + (_playheadSeconds - view.Scroll) * view.PixelsPerSecond;
+        if (x < view.X || x > view.X + view.Width) return;
 
         DrawRect(new Rect2(x, 0, 1.4f, Size.Y), new Color(Playhead, 0.9f));
         DrawCircle(new Vector2(x + 0.7f, 2), 3f, Playhead);
     }
 
-    private void DrawScrollbars(float contentWidth, float ribbonWidth, float maxScroll)
+    private void DrawScrollbars(RibbonView view, float length, float maxScroll)
     {
         if (_rows.Count * RowHeight > Size.Y)
         {
@@ -322,11 +391,11 @@ public partial class InstrumentRibbonList : Control
             DrawRect(new Rect2(Size.X - 7, y, 5, height), new Color("#2f4665"));
         }
 
-        if (maxScroll > 0f)
+        if (maxScroll > 0f && view.Width > 0f && length > 0f)
         {
-            float width = Mathf.Max(24f, Size.X * ribbonWidth / contentWidth);
-            float x = _horizontalScroll / maxScroll * Mathf.Max(1f, Size.X - width);
-            DrawRect(new Rect2(0, Size.Y - 4, Size.X, 3), new Color("#0f1a2b"));
+            float width = Mathf.Max(24f, view.Width * view.Visible / length);
+            float x = view.X + _scrollSeconds / maxScroll * Mathf.Max(1f, view.Width - width);
+            DrawRect(new Rect2(view.X, Size.Y - 4, view.Width, 3), new Color("#0f1a2b"));
             DrawRect(new Rect2(x, Size.Y - 4, width, 3), new Color("#2f4665"));
         }
     }
@@ -335,10 +404,23 @@ public partial class InstrumentRibbonList : Control
     {
         if (@event is InputEventMouseButton button)
         {
+            float horizontalStep = Mathf.Max(0.5f, VisibleSeconds * 0.1f);
+
+            if (button.Pressed &&
+                (button.ButtonIndex == MouseButton.WheelLeft ||
+                 button.ButtonIndex == MouseButton.WheelRight))
+            {
+                ScrollHorizontal(button.ButtonIndex == MouseButton.WheelLeft
+                    ? -horizontalStep
+                    : horizontalStep);
+                AcceptEvent();
+                return;
+            }
+
             if (button.Pressed && button.ButtonIndex == MouseButton.WheelUp)
             {
                 if (button.CtrlPressed) CycleZoom(-1);
-                else if (button.ShiftPressed) ScrollHorizontal(-80f);
+                else if (button.ShiftPressed) ScrollHorizontal(-horizontalStep);
                 else ScrollVertical(-RowHeight * 3);
                 AcceptEvent();
                 return;
@@ -347,7 +429,7 @@ public partial class InstrumentRibbonList : Control
             if (button.Pressed && button.ButtonIndex == MouseButton.WheelDown)
             {
                 if (button.CtrlPressed) CycleZoom(1);
-                else if (button.ShiftPressed) ScrollHorizontal(80f);
+                else if (button.ShiftPressed) ScrollHorizontal(horizontalStep);
                 else ScrollVertical(RowHeight * 3);
                 AcceptEvent();
                 return;
@@ -401,10 +483,10 @@ public partial class InstrumentRibbonList : Control
 
     private void CycleZoom(int direction)
     {
-        _zoom = Math.Clamp(_zoom + direction, 0, 2);
-        _horizontalScroll = 0;
-        ZoomChanged?.Invoke(_zoom);
-        QueueRedraw();
+        float before = _zoom01;
+        SetZoom(_zoom01 + direction * 0.1f);
+        if (Math.Abs(_zoom01 - before) > 1e-4f)
+            ZoomChanged?.Invoke(_zoom01);
     }
 
     public void AdjustZoom(int direction) => CycleZoom(direction);
@@ -416,10 +498,13 @@ public partial class InstrumentRibbonList : Control
         QueueRedraw();
     }
 
-    private void ScrollHorizontal(float delta)
+    private void ScrollHorizontal(float seconds)
     {
-        if (_zoom != 2) return;
-        _horizontalScroll += delta;
+        float length = (float)(_song?.LengthSeconds ?? 0.0);
+        float visible = VisibleSeconds;
+        float max = Mathf.Max(0f, length - visible);
+        _scrollSeconds = Mathf.Clamp(_scrollSeconds + seconds, 0f, max);
+        _manualScrollUntilMs = Time.GetTicksMsec() + 1500;
         QueueRedraw();
     }
 
@@ -446,15 +531,12 @@ public partial class InstrumentRibbonList : Control
 
         float ribbonX = LabelWidth;
         float ribbonWidth = Math.Max(40f, Size.X - LabelWidth - RibbonPadding);
-        if (_canSeek && position.X >= ribbonX && position.X <= ribbonX + ribbonWidth
+        float visible = VisibleSeconds;
+        if (_canSeek && visible > 0f && position.X >= ribbonX && position.X <= ribbonX + ribbonWidth
             && _song is { LengthSeconds: > 0 })
         {
-            float cellWidth = _zoom == 2 ? 2f : Math.Max(2f, ribbonWidth / 220f);
-            int aggregation = _zoom == 2 ? 1 : _zoom == 0 ? 16 : 4;
-            int columns = Math.Max(1, (_song.TimelineBuckets) / aggregation);
-            float contentWidth = Math.Max(ribbonWidth, columns * cellWidth);
-            float fraction = (position.X - ribbonX + _horizontalScroll) / contentWidth;
-            SeekRequested?.Invoke(Math.Clamp(fraction, 0f, 1f) * _song.LengthSeconds);
+            float seconds = _scrollSeconds + (position.X - ribbonX) / ribbonWidth * visible;
+            SeekRequested?.Invoke(Math.Clamp(seconds, 0f, _song.LengthSeconds));
         }
 
         QueueRedraw();
