@@ -253,6 +253,9 @@ public static class RetrowaveTheme
         theme.SetFont("font", "Button", BodyBoldFont);
         theme.SetFont("font", "OptionButton", BodyBoldFont);
         theme.SetFont("font", "PopupMenu", BodyFont);
+        theme.SetFont("font", "TooltipLabel", BodyFont);
+        theme.SetFontSize("font_size", "TooltipLabel", 12);
+        theme.SetColor("font_color", "TooltipLabel", Chrome);
         theme.SetColor("font_color", "Label", Chrome);
         theme.SetColor("font_color", "Button", Cyan);
         theme.SetColor("font_hover_color", "Button", Chrome);
@@ -311,6 +314,7 @@ public static class RetrowaveTheme
         theme.SetStylebox("panel", "PanelContainer",
             PanelStyle(new Color(Cyan, 0.35f), 0.9f, 1, 8));
         theme.SetStylebox("panel", "PopupMenu", PanelStyle(new Color(Cyan, 0.55f), 0.97f, 1, 8));
+        theme.SetStylebox("panel", "TooltipPanel", PanelStyle(new Color(Cyan, 0.55f), 0.96f, 1, 6));
         theme.SetStylebox("hover", "PopupMenu",
             new StyleBoxFlat { BgColor = new Color(Cyan, 0.18f) });
 

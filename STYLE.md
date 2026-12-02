@@ -66,6 +66,14 @@ root inherits it. Choose a font size per control; do not rely on the default.
   `WeaponGlyph` for the HUD rack. Do not use symbol characters — font fallback
   makes their weight and alignment drift.
 
+## Brand assets
+
+- `assets/icon/icon.png` (512 px) is the project/window icon and the boot splash
+  image; `assets/icon/icon.ico` is the Windows executable icon (16–256 px).
+  Regenerate the `.ico` from the PNG if the mark changes.
+- Tooltips use `TooltipPanel` / `TooltipLabel` in the shared control theme; do not
+  style them per screen.
+
 ## Animation
 
 Backdrops animate slowly (star twinkle, grid drift) and do not affect layout. Keep
