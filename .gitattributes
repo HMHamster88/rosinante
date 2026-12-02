@@ -1,0 +1,3 @@
+# Godot import metadata is rewritten on every import; keep it LF so a Windows
+# checkout does not mark it dirty (and trigger a reimport) on every run.
+*.import text eol=lf

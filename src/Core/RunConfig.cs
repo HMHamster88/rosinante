@@ -8,6 +8,10 @@ public sealed class LoadoutSlotConfig
     public WeaponKind Weapon;
     public int InstrumentIndex;
     public string InstrumentName = "";
+
+    /// <summary>Optional alternate instrument used when the primary is silent.</summary>
+    public int Instrument2Index;
+    public string Instrument2Name = "";
 }
 
 /// <summary>

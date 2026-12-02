@@ -14,6 +14,7 @@ public sealed class RibbonInstrument
     public int Plays;
     public float FirstSeconds = -1f;
     public int Slot; // 0 = unassigned, 1..4
+    public bool Secondary; // bound as the slot's alternate (B)
     public Color Accent = new("4a6182");
     public bool Selected;
 }
@@ -60,7 +61,7 @@ public partial class InstrumentRibbonList : Control
 
     public event Action<int>? InstrumentSelected;
     public event Action<double>? SeekRequested;
-    public event Action<int, int>? SlotBadgePressed; // instrument, slot (1..4)
+    public event Action<int, int, bool>? SlotBadgePressed; // instrument, slot (1..4), alternate
     public event Action<float>? ZoomChanged;
 
     public InstrumentRibbonList()
@@ -283,8 +284,11 @@ public partial class InstrumentRibbonList : Control
             float bx = 10 + (slot - 1) * (BadgeSize + BadgeGap);
             float by = y + (RowHeight - 3 - BadgeSize) / 2f;
             bool active = row.Slot == slot;
+            bool alternate = active && row.Secondary;
             DrawRect(new Rect2(bx, by, BadgeSize, BadgeSize),
-                active ? row.Accent : new Color(RetrowaveTheme.PanelRaised, 0.9f));
+                active && !alternate
+                    ? row.Accent
+                    : new Color(RetrowaveTheme.PanelRaised, 0.9f));
             DrawRect(new Rect2(bx, by, BadgeSize, 1), active ? row.Accent : GridLine);
             DrawRect(new Rect2(bx, by + BadgeSize - 1, BadgeSize, 1),
                 active ? row.Accent : GridLine);
@@ -293,7 +297,8 @@ public partial class InstrumentRibbonList : Control
                 active ? row.Accent : GridLine);
             DrawString(RetrowaveTheme.BodyFont, new Vector2(bx + 4, by + 11),
                 slot.ToString(), HorizontalAlignment.Left, -1, 9,
-                active ? RetrowaveTheme.Void : Dim);
+                active && !alternate ? RetrowaveTheme.Void
+                    : active ? row.Accent : Dim);
         }
 
         // Labels.
@@ -556,7 +561,8 @@ public partial class InstrumentRibbonList : Control
             case Key.Key5:
                 if (_selected > 0)
                 {
-                    SlotBadgePressed?.Invoke(_selected, (int)(key.Keycode - Key.Key1) + 1);
+                    SlotBadgePressed?.Invoke(_selected,
+                        (int)(key.Keycode - Key.Key1) + 1, key.ShiftPressed);
                     AcceptEvent();
                 }
                 break;
@@ -604,7 +610,7 @@ public partial class InstrumentRibbonList : Control
             if (slot >= 1 && slot <= 5)
             {
                 _selected = row.Index;
-                SlotBadgePressed?.Invoke(row.Index, slot);
+                SlotBadgePressed?.Invoke(row.Index, slot, Input.IsKeyPressed(Key.Shift));
                 QueueRedraw();
             }
             return;

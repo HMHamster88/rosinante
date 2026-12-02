@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Rosinante.TrackerGodot;
 
@@ -105,6 +106,40 @@ public static class TrackTimeline
         }
 
         return total;
+    }
+
+    /// <summary>
+    /// True when the instrument has at least one note in the window
+    /// <paramref name="fromSeconds"/> .. <paramref name="fromSeconds"/> +
+    /// <paramref name="windowSeconds"/>. The song timeline is a first pass, so a
+    /// window that crosses the end wraps to the start, matching looped playback.
+    /// </summary>
+    public static bool HasNotesInWindow(TrackerSong song, int instrument,
+        double fromSeconds, double windowSeconds)
+    {
+        int buckets = song.TimelineBuckets;
+        double length = song.LengthSeconds;
+        if (buckets <= 0 || length <= 0.0 || windowSeconds <= 0.0 || instrument <= 0)
+            return false;
+
+        int offset = instrument * buckets;
+        if (offset < 0 || offset + buckets > song.InstrumentBuckets.Length) return false;
+
+        double start = fromSeconds % length;
+        if (start < 0.0) start += length;
+
+        int first = (int)Math.Floor(start / length * buckets);
+        int last = (int)Math.Floor((start + windowSeconds) / length * buckets);
+        if (last - first >= buckets) return true;
+
+        for (int bucket = first; bucket <= last; bucket++)
+        {
+            int wrapped = bucket % buckets;
+            if (wrapped < 0) wrapped += buckets;
+            if (song.InstrumentBuckets[offset + wrapped] > 0) return true;
+        }
+
+        return false;
     }
 
     public static float FirstPlay(TrackerSong song, int instrument)

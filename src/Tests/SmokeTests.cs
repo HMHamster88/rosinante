@@ -64,6 +64,7 @@ public partial class SmokeTests : Node
         TestLocalization();
         TestControlBindings();
         TestTrackTimelineCoverage();
+        TestInstrumentSwitch();
         TestInstrumentNaming();
         TestManagedTrackerEngine();
 
@@ -1076,6 +1077,39 @@ public partial class SmokeTests : Node
             Math.Abs(TrackTimeline.Coverage(song, Array.Empty<int>())) < 0.001f);
         Check("timeline clock formats minutes", TrackTimeline.Clock(65f) == "1:05");
         Check("timeline clock handles never-played", TrackTimeline.Clock(-1f) == "—");
+    }
+
+    private void TestInstrumentSwitch()
+    {
+        // 8 s, four 2 s buckets: A plays in 0–2 s, B in 4–6 s.
+        var song = new TrackerSong
+        {
+            TimelineBuckets = 4,
+            LengthSeconds = 8.0,
+        };
+        song.InstrumentBuckets = new int[3 * 4];
+        song.InstrumentBuckets[1 * 4 + 0] = 3;
+        song.InstrumentBuckets[2 * 4 + 2] = 2;
+
+        Check("window sees a note on the active instrument",
+            TrackTimeline.HasNotesInWindow(song, 1, 0.5, 2.0));
+        Check("window is empty after the active instrument stops",
+            !TrackTimeline.HasNotesInWindow(song, 1, 2.5, 2.0));
+        Check("window wraps around the loop point",
+            TrackTimeline.HasNotesInWindow(song, 1, 6.5, 2.0));
+
+        Check("switch waits while the active instrument plays",
+            !InstrumentSwitch.ShouldSwitch(song, 1, 2, 0.5));
+        Check("switch happens before the active instrument goes quiet",
+            InstrumentSwitch.ShouldSwitch(song, 1, 2, 2.5));
+        Check("switch stays on the alternate while it plays",
+            !InstrumentSwitch.ShouldSwitch(song, 2, 1, 4.5));
+        Check("switch returns to the primary after wrapping",
+            InstrumentSwitch.ShouldSwitch(song, 2, 1, 6.5));
+        Check("no switch without an alternate",
+            !InstrumentSwitch.ShouldSwitch(song, 1, 0, 2.5));
+        Check("no switch when both instruments are silent",
+            !InstrumentSwitch.ShouldSwitch(song, 1, 3, 2.5));
     }
 
     private void TestControlBindings()

@@ -136,6 +136,8 @@ public partial class Playground : Node2D
     private int _fireRate;
     private long _notesSeen;
     private readonly float[] _hardpointFlash = new float[Hardpoints.Count];
+    private readonly double[] _slotSwitchAt = new double[Hardpoints.Count];
+    private double _switchTimer;
 
     private string LoadoutName => _preset >= 0 ? Presets[_preset].Name : "custom";
 
@@ -258,6 +260,7 @@ public partial class Playground : Node2D
         _probe.Reset();
         _scheduler.LatencySeconds = _probe.SmoothedSeconds;
 
+        Array.Fill(_slotSwitchAt, double.NegativeInfinity);
         _ready = true;
         ParseArgs();
         if (_startPreset >= 0) ApplyPreset(_startPreset);
@@ -293,6 +296,7 @@ public partial class Playground : Node2D
         _now += delta;
         _runTime += delta;
 
+        UpdateInstrumentSwitch(delta);
         UpdateAim();
         var (thrust, turn) = _autopilot ? AutopilotControls() : ReadControls();
         _ship.Update(delta, thrust, turn, _ship.AimDirection);
@@ -565,7 +569,7 @@ public partial class Playground : Node2D
         bool routed = false;
         for (int i = 0; i < _slots.Count; i++)
         {
-            if (_slots[i].Instrument != note.InstrumentIndex) continue;
+            if (!_slots[i].Uses(note.InstrumentIndex)) continue;
             routed = true;
             break;
         }
@@ -580,7 +584,8 @@ public partial class Playground : Node2D
 
         for (int i = 0; i < _slots.Count; i++)
         {
-            if (_slots[i].Instrument != note.InstrumentIndex) continue;
+            // Alternate notes are queued too, but only the active binding fires.
+            if (_slots[i].Active != note.InstrumentIndex) continue;
             ConfigureSlotContext(i, pickTarget: true);
             _slots[i].Weapon.Trigger(note, _ctx);
         }
@@ -596,6 +601,53 @@ public partial class Playground : Node2D
     }
 
     private bool IsInstrumentAudible(int instrumentIndex) => Array.IndexOf(_audible, instrumentIndex) >= 0;
+
+    /// <summary>
+    /// Moves each dual-bound slot to whichever instrument has notes in the next
+    /// two seconds. Runs at 10 Hz; the song timeline is coarse (~0.24 s buckets),
+    /// which is plenty for a hand-over that only happens at silence boundaries.
+    /// </summary>
+    private void UpdateInstrumentSwitch(double delta)
+    {
+        _switchTimer += delta;
+        if (_switchTimer < 0.1) return;
+        _switchTimer = 0.0;
+        if (_slots.Count == 0) return;
+
+        double songTime = _player.PlaybackSeconds;
+        for (int i = 0; i < _slots.Count && i < _slotSwitchAt.Length; i++)
+        {
+            WeaponSlot slot = _slots[i];
+            if (slot.Instrument <= 0)
+            {
+                slot.ActiveInstrument = 0;
+                continue;
+            }
+
+            if (!slot.HasAlternate)
+            {
+                slot.ActiveInstrument = slot.Instrument;
+                continue;
+            }
+
+            int active = slot.Active;
+            int alternate = active == slot.Instrument ? slot.Instrument2 : slot.Instrument;
+            if (!InstrumentSwitch.ShouldSwitch(_song, active, alternate, songTime))
+                continue;
+            if (_now - _slotSwitchAt[i] < InstrumentSwitch.MinDwellSeconds)
+                continue;
+
+            slot.ActiveInstrument = alternate;
+            _slotSwitchAt[i] = _now;
+            if (OS.IsDebugBuild())
+            {
+                string name = alternate == slot.Instrument
+                    ? slot.InstrumentName
+                    : slot.Instrument2Name;
+                GD.Print($"M6: slot {i + 1} instrument switch → {name} ({alternate})");
+            }
+        }
+    }
 
     private void ConfigureSlotContext(int slot, bool pickTarget = false)
     {
@@ -969,6 +1021,8 @@ public partial class Playground : Node2D
                 Weapon = slot.Weapon.Def.Kind,
                 InstrumentIndex = slot.Instrument,
                 InstrumentName = slot.InstrumentName,
+                Instrument2Index = slot.Instrument2,
+                Instrument2Name = slot.Instrument2Name,
             });
         }
         return configs;
@@ -996,6 +1050,8 @@ public partial class Playground : Node2D
                 Weapon = runtime,
                 Instrument = config.InstrumentIndex,
                 InstrumentName = config.InstrumentName,
+                Instrument2 = config.Instrument2Index,
+                Instrument2Name = config.Instrument2Name,
             };
         }
 
@@ -1159,11 +1215,16 @@ public partial class Playground : Node2D
         for (int i = 0; i < _demoWeapons.Length; i++)
         {
             var instrument = pool[i % pool.Count];
+            var backup = pool.Count > _demoWeapons.Length
+                ? pool[(i + _demoWeapons.Length) % pool.Count]
+                : instrument;
             _slots.Add(new WeaponSlot
             {
                 Weapon = WeaponLibrary.Create(_demoWeapons[i]),
                 Instrument = instrument.Index,
                 InstrumentName = instrument.Display,
+                Instrument2 = backup.Index == instrument.Index ? 0 : backup.Index,
+                Instrument2Name = backup.Index == instrument.Index ? "" : backup.Display,
             });
         }
 
@@ -1244,11 +1305,15 @@ public partial class Playground : Node2D
                 continue;
             }
 
+            int instrument2 = ResolveInstrument(entry.Instrument2Index, entry.Instrument2Name);
+
             _slots.Add(new WeaponSlot
             {
                 Weapon = WeaponLibrary.Create(entry.Weapon),
                 Instrument = instrument,
                 InstrumentName = entry.InstrumentName,
+                Instrument2 = instrument2 > 0 ? instrument2 : 0,
+                Instrument2Name = instrument2 > 0 ? entry.Instrument2Name : "",
             });
         }
 
@@ -1545,9 +1610,13 @@ public partial class Playground : Node2D
                 ? $"  {(laser.Beaming ? "ON" : "off")} chg {laser.Charge01 * 100f:F0}% " +
                   $"dmg×{laser.DamageFactor:F2} hits {laser.LastHitCount}"
                 : $"  bank {slot.Weapon.Banked}";
+            string bindings = slot.HasAlternate
+                ? $"{slot.InstrumentName} (#{slot.Instrument}) / " +
+                  $"{slot.Instrument2Name} (#{slot.Instrument2}) active " +
+                  $"{(slot.Active == slot.Instrument2 ? "B" : "A")}"
+                : $"{slot.InstrumentName} (#{slot.Instrument})";
             text.AppendLine($"  [{i + 1}] {slot.Weapon.Def.Id,-16} Mk{slot.Weapon.Tier} ← " +
-                            $"{slot.InstrumentName} (#{slot.Instrument})  " +
-                            $"fired {slot.Weapon.Fired}  dropped {slot.Weapon.Dropped}{extra}");
+                            $"{bindings}  fired {slot.Weapon.Fired}  dropped {slot.Weapon.Dropped}{extra}");
         }
 
         text.AppendLine($"Ship: hp {_ship.Body.Hp:F0}/{_ship.Body.MaxHp:F0}  deaths {_ship.Deaths}  " +

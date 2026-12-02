@@ -67,15 +67,18 @@ asteroid field, music-driven spawning, XP orbs, level-up cards, mid-run hardpoin
 unlocks, pause and a death screen.
 
 In the loadout, instruments are sorted by whole-track play count and colour-coded
-by the slot they feed (`[1]` cyan, `[2]` amber, `[1+2]` when shared). Search the
+by the slot they feed (`[1]` cyan, `[2]` amber, filled badge for the primary
+binding, hollow badge for the backup). Search the
 track picker at the top, then preview with play/pause, stop, restart, loop and a
 seek slider. Each instrument gets a full-track ribbon (tracker-pattern style)
 showing density, first play, order boundaries and a live playhead; **1–4** badges
-bind it, drag the row onto a slot card, or click the instrument line under a slot
-to pick from a list. Coarse / Auto / Fine zoom (`+`/`−`,
-`Ctrl`+wheel) and `Shift`+wheel pan the grid. Click a ribbon to seek to that
-point; the playhead follows the preview. The selected weapon's role, description
-and stats sit below the slot strip.
+bind it as A (`Shift`+`1–4` as B), drag the row onto the A or B chip of a slot
+card, or click a chip to pick from a list. A weapon slot can hold two
+instruments; in a run it uses one at a time and switches when the active
+instrument has no notes in the next two seconds. Coarse / Auto / Fine zoom
+(`+`/`−`, `Ctrl`+wheel) and `Shift`+wheel pan the grid. Click a ribbon to seek to
+that point; the playhead follows the preview. The selected weapon's role,
+description, stats and both trigger rates sit below the slot strip.
 
 In a run, **R** (or the **LOADOUT** button in the HUD) opens the same panel as an
 overlay: the track and transport are locked, only owned hardpoints appear, and
