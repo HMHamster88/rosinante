@@ -46,6 +46,7 @@ public partial class LoadoutScreen : Control
         public int Index;
         public string Name = "";
         public int Plays;
+        public float Coverage;
         public float FirstSeconds = -1f;
         public float MaxGapSeconds;
 
@@ -237,17 +238,30 @@ public partial class LoadoutScreen : Control
             }
             externalOk &= externalPlayable;
 
+            var suggested = new List<int>();
+            foreach (SlotCardModel card in _cards)
+                if (card.Unlocked && card.Instrument > 0)
+                    suggested.Add(card.Instrument);
+            int unlockedCards = 0;
+            foreach (SlotCardModel card in _cards)
+                if (card.Unlocked) unlockedCards++;
+            float suggestedCoverage = _song is not null
+                ? TrackTimeline.Coverage(_song, suggested)
+                : 0f;
+            bool suggestOk = suggested.Count == unlockedCards && suggestedCoverage >= 0.4f;
+
             if (matches < 1 || matches >= _tracks.Count || _ribbons.RowCount == 0
                 || !detailOk || !dropped || !secondDropped || !badgesOk
                 || !fiveSlots || !dropPassthrough || !pickerOk || !zoomOk
-                || !lockedRejected || !externalOk)
+                || !lockedRejected || !externalOk || !suggestOk)
             {
                 GD.PushError($"Loadout smoke failed: search={matches}, rows={_ribbons.RowCount}, " +
                              $"detail={detailOk}, dropped={dropped}, second={secondDropped}, " +
                              $"badges={badgesOk}, fiveSlots={fiveSlots}, " +
                              $"passthrough={dropPassthrough}, " +
                              $"picker={pickerOk}, zoom={zoomOk}, external={externalOk}, " +
-                             $"lockedRejected={lockedRejected}");
+                             $"lockedRejected={lockedRejected}, suggest={suggestOk} " +
+                             $"({suggested.Count}/{unlockedCards}, coverage {suggestedCoverage:P0})");
                 GetTree().Quit(1);
                 return;
             }
@@ -259,6 +273,7 @@ public partial class LoadoutScreen : Control
                      $"search(Foregone)={matches}, detail={_detailBody.Text.Length} chars, " +
                      $"drop={dropped}/{secondDropped}, badges={badgesOk}, " +
                      $"passthrough={dropPassthrough}, picker={pickerOk}, zoom={zoomOk}, " +
+                     $"suggest={suggested.Count}/{unlockedCards}@{suggestedCoverage:P0}, " +
                      $"timeline {_song?.TimelineBuckets ?? 0} buckets/" +
                      $"{_song?.RowStartSeconds.Length ?? 0} rows, validation='{_validation.Text}'");
             _smokeQuit = true;
@@ -858,6 +873,7 @@ public partial class LoadoutScreen : Control
 
             if (_song is not null)
             {
+                info.Coverage = TrackTimeline.Coverage(_song, info.Index);
                 info.FirstSeconds = TrackTimeline.FirstPlay(_song, info.Index);
                 info.MaxGapSeconds = TrackTimeline.MaxGap(_song, info.Index);
             }
@@ -867,6 +883,8 @@ public partial class LoadoutScreen : Control
 
         _instruments.Sort(static (a, b) =>
         {
+            int byCoverage = b.Coverage.CompareTo(a.Coverage);
+            if (byCoverage != 0) return byCoverage;
             int byPlays = b.Plays.CompareTo(a.Plays);
             return byPlays != 0 ? byPlays : a.Index.CompareTo(b.Index);
         });
@@ -878,7 +896,8 @@ public partial class LoadoutScreen : Control
             _song?.SampleCount ?? 0);
         if (_instruments.Count > 0)
         {
-            int selected = _instruments.Exists(i => i.Index == _auditionInstrument)
+            int selected = _instruments.Exists(i =>
+                    i.Index == _auditionInstrument && i.Coverage > 0f)
                 ? _auditionInstrument
                 : _instruments[0].Index;
             _auditionInstrument = selected;
@@ -1156,76 +1175,43 @@ public partial class LoadoutScreen : Control
     {
         if (_instruments.Count == 0) return;
 
-        var ranked = new List<InstrumentInfo>(_instruments);
-        ranked.Sort(static (a, b) => b.Plays.CompareTo(a.Plays));
-
-        var early = new List<InstrumentInfo>();
-        foreach (InstrumentInfo instrument in ranked)
-            if (instrument.FirstSeconds >= 0f && instrument.FirstSeconds <= 8f)
-                early.Add(instrument);
-        if (early.Count == 0) early = ranked;
-
-        int threshold = Math.Max(2, ranked[0].Plays / 50);
-
-        int machineGun = MatchAny(early, threshold, "hat", "hh", "perc", "snare", "sd", "clap", "shaker", "drum");
-        int torpedo = MatchAny(early, threshold, "kick", "bd", "bass", "sub", "tom");
-
-        if (machineGun <= 0) machineGun = FirstBlank(early, 0);
-        if (machineGun <= 0) machineGun = FirstMusical(early, 0);
-        if (machineGun <= 0) machineGun = ranked[0].Index;
-
-        if (torpedo <= 0 || torpedo == machineGun) torpedo = FirstBlank(early, machineGun);
-        if (torpedo <= 0 || torpedo == machineGun) torpedo = FirstMusical(early, machineGun);
-        if (torpedo <= 0 || torpedo == machineGun) torpedo = FirstBlank(ranked, machineGun);
-        if (torpedo <= 0) torpedo = NextDistinct(ranked, machineGun);
-
-        if (_song is not null)
+        var candidates = new List<InstrumentInfo>();
+        foreach (InstrumentInfo instrument in _instruments)
         {
-            float picked = TrackTimeline.Coverage(_song, machineGun, torpedo);
-            if (picked < 0.6f)
-            {
-                var candidates = new List<InstrumentInfo>();
-                foreach (InstrumentInfo instrument in ranked)
-                {
-                    if (instrument.Plays < threshold) continue;
-                    if (instrument.FirstSeconds < 0f || instrument.FirstSeconds > 8f) continue;
-                    candidates.Add(instrument);
-                }
-                if (candidates.Count < 2) candidates = ranked;
-
-                int limit = Math.Min(candidates.Count, 24);
-                int bestA = machineGun;
-                int bestB = torpedo;
-                float best = picked;
-                for (int a = 0; a < limit; a++)
-                {
-                    for (int b = a + 1; b < limit; b++)
-                    {
-                        float coverage = TrackTimeline.Coverage(_song,
-                            candidates[a].Index, candidates[b].Index);
-                        if (coverage <= best) continue;
-                        best = coverage;
-                        bestA = candidates[a].Index;
-                        bestB = candidates[b].Index;
-                    }
-                }
-                if (best > picked)
-                {
-                    machineGun = bestA;
-                    torpedo = bestB;
-                }
-            }
+            if (instrument.Plays <= 0 || instrument.Coverage <= 0f) continue;
+            if (IsCreditName(instrument.Name)) continue;
+            candidates.Add(instrument);
         }
+        if (candidates.Count == 0) candidates.AddRange(_instruments);
 
+        int unlocked = 0;
+        foreach (SlotCardModel card in _cards)
+            if (card.Unlocked) unlocked++;
+        if (unlocked <= 0) return;
+
+        int buckets = _song?.TimelineBuckets ?? 0;
+        var covered = new bool[Math.Max(0, buckets)];
+        var picks = new List<InstrumentInfo>();
+
+        if (unlocked == 2)
+            PickBestPair(candidates, covered, picks, buckets);
+        else
+            PickGreedy(candidates, covered, picks, unlocked, buckets);
+
+        int pick = 0;
         for (int i = 0; i < _cards.Count; i++)
         {
             SlotCardModel card = _cards[i];
             if (!card.Unlocked) continue;
+
+            InstrumentInfo? chosen = pick < picks.Count ? picks[pick] : null;
+            pick++;
+
             card.Weapon = i == 0 ? WeaponKind.MachineGun
                 : i == 1 ? WeaponKind.Torpedo
                 : WeaponKind.Laser;
-            card.Instrument = i == 0 ? machineGun : i == 1 ? torpedo : 0;
-            card.InstrumentName = NameFor(card.Instrument);
+            card.Instrument = chosen?.Index ?? 0;
+            card.InstrumentName = chosen?.Display ?? "";
         }
 
         RefreshRibbonRows();
@@ -1233,48 +1219,122 @@ public partial class LoadoutScreen : Control
         RefreshDetail();
         UpdateValidation();
 
-        GD.Print($"Loadout auto-suggest: MG←{NameFor(machineGun)} ({PlaysFor(machineGun)}×), " +
-                 $"torpedo←{NameFor(torpedo)} ({PlaysFor(torpedo)}×)");
+        var indices = new List<int>(picks.Count);
+        foreach (InstrumentInfo selected in picks) indices.Add(selected.Index);
+        float coverage = _song is not null ? TrackTimeline.Coverage(_song, indices) : 0f;
+        var labels = new List<string>(picks.Count);
+        foreach (InstrumentInfo selected in picks)
+            labels.Add($"{selected.Display} ({Mathf.RoundToInt(selected.Coverage * 100f)}%)");
+        GD.Print($"Loadout auto-suggest: {picks.Count}/{unlocked} slots, " +
+                 $"silent {Mathf.RoundToInt((1f - coverage) * 100f)}% " +
+                 $"[{string.Join(", ", labels)}]");
     }
 
-    private static int MatchAny(List<InstrumentInfo> ranked, int minPlays, params string[] tokens)
+    /// <summary>Exact pair with the lowest combined silence for two mounts.</summary>
+    private void PickBestPair(List<InstrumentInfo> candidates, bool[] covered,
+        List<InstrumentInfo> picks, int buckets)
     {
-        foreach (InstrumentInfo instrument in ranked)
+        if (candidates.Count == 0) return;
+        if (candidates.Count == 1)
         {
-            if (instrument.Plays < minPlays) continue;
-            if (IsCreditName(instrument.Name)) continue;
-            string lower = instrument.Name.ToLowerInvariant();
-            foreach (string token in tokens)
-                if (lower.Contains(token, StringComparison.Ordinal))
-                    return instrument.Index;
+            picks.Add(candidates[0]);
+            MarkCovered(candidates[0], covered, buckets);
+            return;
         }
-        return 0;
+
+        InstrumentInfo? bestA = null;
+        InstrumentInfo? bestB = null;
+        int bestUnion = -1;
+        float bestMin = -1f;
+
+        for (int a = 0; a < candidates.Count; a++)
+        {
+            for (int b = a + 1; b < candidates.Count; b++)
+            {
+                int union = CountUnion(candidates[a], candidates[b], buckets);
+                float min = Mathf.Min(candidates[a].Coverage, candidates[b].Coverage);
+                if (union < bestUnion || (union == bestUnion && min <= bestMin)) continue;
+                bestUnion = union;
+                bestMin = min;
+                bestA = candidates[a];
+                bestB = candidates[b];
+            }
+        }
+
+        if (bestA is null || bestB is null) return;
+
+        // The denser instrument drives the machine gun; the other takes torpedoes.
+        if (bestB.Coverage > bestA.Coverage) (bestA, bestB) = (bestB, bestA);
+        picks.Add(bestA);
+        MarkCovered(bestA, covered, buckets);
+        picks.Add(bestB);
+        MarkCovered(bestB, covered, buckets);
     }
 
-    private static int FirstBlank(List<InstrumentInfo> ranked, int exclude)
+    /// <summary>Greedy marginal coverage for three or more mounts.</summary>
+    private void PickGreedy(List<InstrumentInfo> candidates, bool[] covered,
+        List<InstrumentInfo> picks, int slots, int buckets)
     {
-        foreach (InstrumentInfo instrument in ranked)
-            if (instrument.Index != exclude && instrument.Plays > 0
-                && string.IsNullOrWhiteSpace(instrument.Name))
-                return instrument.Index;
-        return 0;
+        for (int slot = 0; slot < slots && picks.Count < candidates.Count; slot++)
+        {
+            InstrumentInfo? best = null;
+            int bestGain = -1;
+
+            foreach (InstrumentInfo candidate in candidates)
+            {
+                if (picks.Contains(candidate)) continue;
+                int gain = CountNew(candidate, covered, buckets);
+                if (gain < bestGain) continue;
+                if (gain == bestGain && best is not null &&
+                    candidate.Coverage <= best.Coverage) continue;
+                best = candidate;
+                bestGain = gain;
+            }
+
+            if (best is null) return;
+            picks.Add(best);
+            MarkCovered(best, covered, buckets);
+        }
     }
 
-    private static int FirstMusical(List<InstrumentInfo> ranked, int exclude)
+    private int CountNew(InstrumentInfo instrument, bool[] covered, int buckets)
     {
-        foreach (InstrumentInfo instrument in ranked)
-            if (instrument.Index != exclude && instrument.Plays > 0
-                && !IsCreditName(instrument.Name))
-                return instrument.Index;
-        return 0;
+        if (_song is null || buckets <= 0) return 0;
+        int offset = instrument.Index * buckets;
+        if (offset < 0 || offset + buckets > _song.InstrumentBuckets.Length) return 0;
+
+        int gain = 0;
+        for (int bucket = 0; bucket < buckets; bucket++)
+            if (!covered[bucket] && _song.InstrumentBuckets[offset + bucket] > 0)
+                gain++;
+        return gain;
     }
 
-    private static int NextDistinct(List<InstrumentInfo> ranked, int exclude)
+    private int CountUnion(InstrumentInfo first, InstrumentInfo second, int buckets)
     {
-        foreach (InstrumentInfo instrument in ranked)
-            if (instrument.Index != exclude && instrument.Plays > 0)
-                return instrument.Index;
-        return ranked.Count > 0 ? ranked[0].Index : 0;
+        if (_song is null || buckets <= 0) return 0;
+        int offsetA = first.Index * buckets;
+        int offsetB = second.Index * buckets;
+        if (offsetA + buckets > _song.InstrumentBuckets.Length ||
+            offsetB + buckets > _song.InstrumentBuckets.Length)
+            return 0;
+
+        int union = 0;
+        for (int bucket = 0; bucket < buckets; bucket++)
+            if (_song.InstrumentBuckets[offsetA + bucket] > 0 ||
+                _song.InstrumentBuckets[offsetB + bucket] > 0)
+                union++;
+        return union;
+    }
+
+    private void MarkCovered(InstrumentInfo instrument, bool[] covered, int buckets)
+    {
+        if (_song is null || buckets <= 0) return;
+        int offset = instrument.Index * buckets;
+        if (offset < 0 || offset + buckets > _song.InstrumentBuckets.Length) return;
+
+        for (int bucket = 0; bucket < buckets; bucket++)
+            if (_song.InstrumentBuckets[offset + bucket] > 0) covered[bucket] = true;
     }
 
     private static bool IsCreditName(string name) => InstrumentNaming.IsCreditName(name);

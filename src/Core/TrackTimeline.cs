@@ -39,6 +39,23 @@ public static class TrackTimeline
         return (float)covered / buckets;
     }
 
+    /// <summary>Fraction of timeline buckets where one instrument has a note.</summary>
+    public static float Coverage(TrackerSong song, int instrument)
+    {
+        int buckets = song.TimelineBuckets;
+        if (buckets <= 0 || instrument <= 0 || song.InstrumentBuckets.Length < buckets)
+            return 0f;
+
+        int offset = instrument * buckets;
+        if (offset + buckets > song.InstrumentBuckets.Length) return 0f;
+
+        int covered = 0;
+        for (int bucket = 0; bucket < buckets; bucket++)
+            if (song.InstrumentBuckets[offset + bucket] > 0) covered++;
+
+        return (float)covered / buckets;
+    }
+
     /// <summary>Coverage for exactly two bound instruments (no list allocation).</summary>
     public static float Coverage(TrackerSong song, int first, int second)
     {

@@ -471,6 +471,8 @@ public partial class TrackerPlayer : AudioStreamPlayer
             TrackerPattern pattern = module.Patterns[timing.Pattern];
             for (int channel = 0; channel < channels; channel++)
             {
+                if (channel < module.ChannelMuted.Count && module.ChannelMuted[channel])
+                    continue;
                 if (!pattern.TryGetCell(timing.Row, channel, out TrackerCell cell))
                     continue;
 
@@ -517,6 +519,7 @@ public partial class TrackerPlayer : AudioStreamPlayer
 
         for (int channel = 0; channel < channels; channel++)
         {
+            if (GetChannelMute(channel)) continue;
             if (!data.TryGetCell(row, channel, out TrackerCell cell))
                 continue;
 
