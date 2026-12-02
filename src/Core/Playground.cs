@@ -122,6 +122,8 @@ public partial class Playground : Node2D
     private WeaponKind _smokeWeapon;
     private int _smokeInstrument;
     private int _startLevel = 1;
+    private int _startPreset = -1;
+    private WeaponKind[]? _demoWeapons;
     private int _xpMultiplier = 1;
     private int _stress;
     private double _stressBoltTimer;
@@ -258,6 +260,8 @@ public partial class Playground : Node2D
 
         _ready = true;
         ParseArgs();
+        if (_startPreset >= 0) ApplyPreset(_startPreset);
+        if (_demoWeapons is not null) ApplyDemoWeapons();
         if (_startLevel > 1) _progress.DebugSetLevel(_startLevel);
         ApplyStress();
         UpdateHud();
@@ -1140,6 +1144,37 @@ public partial class Playground : Node2D
         return true;
     }
 
+    /// <summary>Capture hook: bind a requested weapon list to the busiest samples.</summary>
+    private bool ApplyDemoWeapons()
+    {
+        if (_demoWeapons is null || _demoWeapons.Length == 0 || _instruments.Count == 0)
+            return false;
+
+        var pool = _instruments
+            .OrderByDescending(instrument => instrument.Plays)
+            .ThenBy(instrument => instrument.Index)
+            .ToList();
+
+        _slots.Clear();
+        for (int i = 0; i < _demoWeapons.Length; i++)
+        {
+            var instrument = pool[i % pool.Count];
+            _slots.Add(new WeaponSlot
+            {
+                Weapon = WeaponLibrary.Create(_demoWeapons[i]),
+                Instrument = instrument.Index,
+                InstrumentName = instrument.Display,
+            });
+        }
+
+        _preset = -1;
+        _progress.SyncSlots(_slots.Count);
+        _filter.Reset();
+        GD.Print("M6: demo loadout — " +
+                 string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));
+        return true;
+    }
+
     /// <summary>
     /// Direct runs (no loadout screen) on tracks without "hat"/"bass": bind the
     /// two busiest samples so the ship is never unarmed.
@@ -1365,6 +1400,35 @@ public partial class Playground : Node2D
                 int.TryParse(arg.AsSpan("--startlevel=".Length), out int level))
             {
                 _startLevel = Math.Clamp(level, 1, 40);
+                continue;
+            }
+
+            if (arg.StartsWith("--preset=", StringComparison.Ordinal) &&
+                int.TryParse(arg.AsSpan("--preset=".Length), out int preset))
+            {
+                _startPreset = Math.Clamp(preset, 0, Presets.Length - 1);
+                continue;
+            }
+
+            // --weapons=cannon,mg: bind the named weapons to the busiest samples
+            // so a capture can exercise a loadout the presets cannot cover.
+            if (arg.StartsWith("--weapons=", StringComparison.Ordinal))
+            {
+                var kinds = new List<WeaponKind>();
+                foreach (string name in arg["--weapons=".Length..]
+                             .Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    WeaponKind? kind = name.Trim().ToLowerInvariant() switch
+                    {
+                        "mg" or "machinegun" or "machine_gun" => WeaponKind.MachineGun,
+                        "laser" => WeaponKind.Laser,
+                        "torpedo" => WeaponKind.Torpedo,
+                        "cannon" => WeaponKind.Cannon,
+                        _ => null,
+                    };
+                    if (kind is not null) kinds.Add(kind.Value);
+                }
+                if (kinds.Count > 0) _demoWeapons = kinds.ToArray();
                 continue;
             }
 

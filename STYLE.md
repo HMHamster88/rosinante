@@ -86,8 +86,10 @@ text. Set `Animate = false` on a backdrop if a screen needs a still frame.
   replacing the polygons.
 - Keep the arena readable: grid lines at low alpha, stars dim, rims only near the
   barriers, and no large filled circles behind the play area.
-- Projectiles get a soft wide pass plus a bright core. Explosions are magenta with
-  a pale core and orange sparks; pickups are teal with a glow.
+- Projectiles get a soft wide pass plus a bright core. Machine-gun rounds are thin
+  orange tracers; cannon rounds are chrome artillery shells with a cyan rim,
+  magenta ogive and orange/cyan bands. Explosions are magenta with a pale core
+  and orange sparks; pickups are teal with a glow.
 - HUD accents follow slot order: cyan, orange, teal, purple, pink.
 - Modal panels size to their action list; level-up cards use the first four
   palette accents in order.

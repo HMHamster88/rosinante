@@ -22,7 +22,14 @@ namespace Rosinante.Fx;
 /// </summary>
 public partial class BattleView : Node2D
 {
-    private static readonly Color BoltColor = new("9ff5ff");
+    private static readonly Color BoltColor = new("ff9e3d");
+    // Shell palette echoes the ship: chrome body, cyan edge, magenta ogive,
+    // with the reference round's banding in orange and cyan.
+    private static readonly Color ShellBodyColor = new("dfeef8");
+    private static readonly Color ShellRimColor = new("00f0ff");
+    private static readonly Color ShellNoseColor = new("ff2e97");
+    private static readonly Color ShellBandColor = new("ff9e3d");
+    private static readonly Color ShellBandCool = new("00f0ff");
     private static readonly Color HostileBoltColor = new("ff4fd8");
     private static readonly Color RockColor = new("9d4edd");
     private static readonly Color EliteColor = new("c084fc");
@@ -36,6 +43,9 @@ public partial class BattleView : Node2D
     private readonly List<Vector2> _stars = new(220);
     private ImageTexture? _vignette;
 
+    private readonly Vector2[] _cannonBody = new Vector2[7];
+    private readonly Vector2[] _cannonNose = new Vector2[5];
+    private readonly Vector2[] _cannonBand = new Vector2[4];
     private readonly Vector2[] _orbSegments = new Vector2[PickupSystem.MaxOrbs * 8];
     private readonly Vector2[] _boltSegments = new Vector2[ProjectileSystem.MaxBolts * 2];
     private readonly Vector2[] _hostileSegments = new Vector2[ProjectileSystem.MaxBolts * 2];
@@ -656,8 +666,9 @@ public partial class BattleView : Node2D
                 _hostileSegments[hostile++] = back;
                 _hostileSegments[hostile++] = bolt.Position;
             }
-            else
+            else if (bolt.AoeRadius <= 0f)
             {
+                // Cannon shells get their own bullet-shaped pass below.
                 if (friendly >= _boltSegments.Length - 2) continue;
                 _boltSegments[friendly++] = back;
                 _boltSegments[friendly++] = bolt.Position;
@@ -667,8 +678,8 @@ public partial class BattleView : Node2D
         if (friendly > 0)
         {
             FillTail(_boltSegments, friendly);
-            DrawMultiline(_boltSegments, new Color(BoltColor, 0.12f), 7f, false);
-            DrawMultiline(_boltSegments, BoltColor, 2f, false);
+            DrawMultiline(_boltSegments, new Color(BoltColor, 0.14f), 4.5f, false);
+            DrawMultiline(_boltSegments, BoltColor, 1.3f, false);
         }
 
         if (hostile > 0)
@@ -678,18 +689,65 @@ public partial class BattleView : Node2D
             DrawMultiline(_hostileSegments, HostileBoltColor, 2f, false);
         }
 
-        // Cannon shells are fatter and glow; the blast itself is the shared
-        // Explosion effect raised by ProjectileSystem.
+        // Cannon shells are drawn as a small artillery round: olive body, lighter
+        // ogive, copper driving band, white band and a tapered base, with a short
+        // tracer behind. The blast itself is the shared Explosion effect.
         foreach (var bolt in Projectiles.Bolts)
         {
             if (!bolt.Active || bolt.Hostile || bolt.AoeRadius <= 0f) continue;
             if (!_viewBounds.HasPoint(bolt.Position)) continue;
 
-            DrawCircle(bolt.Position, bolt.Radius + 1.5f,
-                new Color(1f, 0.72f, 0.24f, 0.85f));
-            DrawCircle(bolt.Position, bolt.Radius * 0.55f,
-                new Color(1f, 0.96f, 0.75f, 0.95f));
+            // 1.5x smaller than the initial shell drawing.
+            const float scale = 2f / 3f;
+            Vector2 forward = bolt.Velocity.Normalized();
+            Vector2 side = new(-forward.Y, forward.X);
+            float halfWidth = Mathf.Max(2.6f, bolt.Radius * 0.7f) * scale;
+            Vector2 shoulder = bolt.Position + forward * (4f * scale);
+            Vector2 baseEnd = bolt.Position - forward * (8.5f * scale);
+            Vector2 tail = bolt.Position - forward * (11f * scale);
+            Vector2 tip = bolt.Position + forward * (11f * scale);
+
+            DrawLine(tail - forward * (6f * scale), tail,
+                new Color(1f, 0.55f, 0.18f, 0.2f), 3.4f * scale, true);
+
+            _cannonBody[0] = tip;
+            _cannonBody[1] = shoulder - side * (halfWidth * 0.9f);
+            _cannonBody[2] = baseEnd - side * halfWidth;
+            _cannonBody[3] = tail - side * (halfWidth * 0.66f);
+            _cannonBody[4] = tail + side * (halfWidth * 0.66f);
+            _cannonBody[5] = baseEnd + side * halfWidth;
+            _cannonBody[6] = shoulder + side * (halfWidth * 0.9f);
+            DrawColoredPolygon(_cannonBody, ShellBodyColor);
+
+            _cannonNose[0] = shoulder - side * (halfWidth * 0.9f);
+            _cannonNose[1] = bolt.Position + forward * (7.5f * scale) -
+                             side * (halfWidth * 0.5f);
+            _cannonNose[2] = tip;
+            _cannonNose[3] = bolt.Position + forward * (7.5f * scale) +
+                             side * (halfWidth * 0.5f);
+            _cannonNose[4] = shoulder + side * (halfWidth * 0.9f);
+            DrawColoredPolygon(_cannonNose, ShellNoseColor);
+
+            DrawShellBand(bolt.Position, forward, side, halfWidth,
+                5.4f * scale, 1.1f * scale, ShellBandColor);
+            DrawShellBand(bolt.Position, forward, side, halfWidth,
+                7.2f * scale, 1.1f * scale, ShellBandColor);
+            DrawShellBand(bolt.Position, forward, side, halfWidth,
+                9.2f * scale, 1.4f * scale, ShellBandCool);
+
+            DrawClosed(_cannonBody, ShellRimColor, 0.8f * scale);
         }
+    }
+
+    private void DrawShellBand(Vector2 position, Vector2 forward, Vector2 side,
+        float halfWidth, float offset, float halfThickness, Color color)
+    {
+        Vector2 center = position - forward * offset;
+        _cannonBand[0] = center - forward * halfThickness - side * halfWidth;
+        _cannonBand[1] = center + forward * halfThickness - side * halfWidth;
+        _cannonBand[2] = center + forward * halfThickness + side * halfWidth;
+        _cannonBand[3] = center - forward * halfThickness + side * halfWidth;
+        DrawColoredPolygon(_cannonBand, color);
     }
 
     private void DrawExplosions()
