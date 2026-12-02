@@ -15,7 +15,7 @@ public partial class TransportBar : HBoxContainer
     private TransportIcon _playIcon = null!;
     private Button _stop = null!;
     private Button _restart = null!;
-    private CheckButton _loop = null!;
+    private RetroSwitch _loop = null!;
     private Label _time = null!;
     private HSlider _slider = null!;
     private bool _updating;
@@ -48,14 +48,11 @@ public partial class TransportBar : HBoxContainer
         _restart.Pressed += Restart;
         AddChild(_restart);
 
-        _loop = new CheckButton
+        _loop = new RetroSwitch
         {
             Text = Loc.T("loadout.loop"),
-            CustomMinimumSize = new Vector2(70, 34),
+            CustomMinimumSize = new Vector2(0f, 34f),
         };
-        _loop.AddThemeFontSizeOverride("font_size", 9);
-        _loop.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
-        _loop.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Cyan);
         _loop.Toggled += toggled => _player?.SetLoop(toggled);
         AddChild(_loop);
 

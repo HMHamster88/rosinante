@@ -77,7 +77,7 @@ public partial class LoadoutScreen : Control
     private Button _launch = null!;
     private Button _auto = null!;
     private Button _close = null!;
-    private CheckButton _audibleOnly = null!;
+    private RetroSwitch _audibleOnly = null!;
     private HSlider _zoom = null!;
     private PopupMenu _instrumentMenu = null!;
     private FileDialog? _folderDialog;
@@ -517,14 +517,11 @@ public partial class LoadoutScreen : Control
         _zoom.ValueChanged += value => _ribbons.SetZoom((float)value);
         instrumentHeader.AddChild(_zoom);
 
-        _audibleOnly = new CheckButton
+        _audibleOnly = new RetroSwitch
         {
             Text = Loc.T("loadout.audible"),
             ButtonPressed = true,
-            CustomMinimumSize = new Vector2(84, 24),
         };
-        _audibleOnly.AddThemeFontSizeOverride("font_size", 9);
-        RetrowaveTheme.StyleToggle(_audibleOnly);
         _audibleOnly.Toggled += _ => RefreshInstruments();
         instrumentHeader.AddChild(_audibleOnly);
 

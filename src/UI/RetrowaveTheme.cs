@@ -110,56 +110,6 @@ public static class RetrowaveTheme
 
     public static Color Fade(Color color, float alpha) => new(color, alpha);
 
-    private static Texture2D? _toggleOn;
-    private static Texture2D? _toggleOff;
-
-    /// <summary>Neon pill switch used by CheckButton/CheckBox controls.</summary>
-    public static Texture2D ToggleTexture(bool on)
-    {
-        if (on && _toggleOn is not null) return _toggleOn;
-        if (!on && _toggleOff is not null) return _toggleOff;
-
-        const int width = 44;
-        const int height = 20;
-        var image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
-
-        Color fill = on ? Cyan : new Color(Indigo, 0.92f);
-        Color border = on ? Chrome : new Color(Cyan, 0.45f);
-        Color knob = on ? Void : new Color(Cyan, 0.72f);
-        Color knobEdge = on ? new Color(Chrome, 0.9f) : new Color(Cyan, 0.45f);
-        float radius = height * 0.5f;
-        var knobCenter = new Vector2(on ? width - radius - 2f : radius + 2f, height * 0.5f);
-
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                var point = new Vector2(x + 0.5f, y + 0.5f);
-                float nearestX = Mathf.Clamp(point.X, radius, width - radius);
-                float distance = point.DistanceTo(new Vector2(nearestX, height * 0.5f));
-                if (distance > radius - 0.5f)
-                {
-                    image.SetPixel(x, y, Colors.Transparent);
-                    continue;
-                }
-
-                Color color = fill;
-                if (distance > radius - 1.7f) color = border;
-
-                float knobDistance = point.DistanceTo(knobCenter);
-                if (knobDistance <= radius - 4.5f) color = knob;
-                else if (knobDistance <= radius - 3.4f) color = knobEdge;
-
-                image.SetPixel(x, y, color);
-            }
-        }
-
-        var texture = ImageTexture.CreateFromImage(image);
-        if (on) _toggleOn = texture;
-        else _toggleOff = texture;
-        return texture;
-    }
-
     private static Texture2D? _grabber;
     private static Texture2D? _grabberHot;
 
@@ -169,29 +119,35 @@ public static class RetrowaveTheme
         if (hot && _grabberHot is not null) return _grabberHot;
         if (!hot && _grabber is not null) return _grabber;
 
+        // Draw at 4x and downscale so the circle edge is smooth, not stair-stepped.
         const int size = 18;
-        float radius = size * 0.5f - 0.5f;
+        const int scale = 4;
+        const int big = size * scale;
+        float center = big * 0.5f;
+        float radius = (size * 0.5f - 0.5f) * scale;
         Color fill = hot ? Magenta : Cyan;
-        var image = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+        var image = Image.CreateEmpty(big, big, false, Image.Format.Rgba8);
 
-        for (int y = 0; y < size; y++)
+        for (int y = 0; y < big; y++)
         {
-            for (int x = 0; x < size; x++)
+            for (int x = 0; x < big; x++)
             {
                 float distance = new Vector2(x + 0.5f, y + 0.5f)
-                    .DistanceTo(new Vector2(size * 0.5f, size * 0.5f));
+                    .DistanceTo(new Vector2(center, center));
                 if (distance > radius)
                 {
                     image.SetPixel(x, y, Colors.Transparent);
                     continue;
                 }
 
-                Color color = distance > radius - 1.8f ? Void : fill;
-                if (distance < 2.6f) color = hot ? new Color("ffd9ef") : new Color("d9feff");
+                Color color = distance > radius - 1.8f * scale ? Void : fill;
+                if (distance < 2.6f * scale)
+                    color = hot ? new Color("ffd9ef") : new Color("d9feff");
                 image.SetPixel(x, y, color);
             }
         }
 
+        image.Resize(size, size, Image.Interpolation.Lanczos);
         var texture = ImageTexture.CreateFromImage(image);
         if (hot) _grabberHot = texture;
         else _grabber = texture;
@@ -230,18 +186,6 @@ public static class RetrowaveTheme
         return _chevron;
     }
 
-    /// <summary>Applies the neon switch icons and label colours to a toggle.</summary>
-    public static void StyleToggle(CheckButton toggle)
-    {
-        toggle.AddThemeIconOverride("checked", ToggleTexture(true));
-        toggle.AddThemeIconOverride("unchecked", ToggleTexture(false));
-        toggle.AddThemeColorOverride("font_color", Chrome);
-        toggle.AddThemeColorOverride("font_hover_color", Cyan);
-        toggle.AddThemeColorOverride("font_pressed_color", Cyan);
-        toggle.AddThemeColorOverride("font_hover_pressed_color", Chrome);
-        toggle.AddThemeConstantOverride("h_separation", 8);
-    }
-
     /// <summary>Default control theme for menu/loadout roots.</summary>
     public static Theme CreateControlTheme()
     {
@@ -261,25 +205,6 @@ public static class RetrowaveTheme
         theme.SetColor("font_hover_color", "Button", Chrome);
         theme.SetColor("font_pressed_color", "Button", Void);
         theme.SetColor("font_focus_color", "Button", Chrome);
-        theme.SetColor("font_color", "CheckButton", Chrome);
-        theme.SetColor("font_hover_color", "CheckButton", Cyan);
-        theme.SetColor("font_pressed_color", "CheckButton", Chrome);
-        theme.SetColor("font_hover_pressed_color", "CheckButton", Cyan);
-        theme.SetColor("font_focus_color", "CheckButton", Chrome);
-        theme.SetColor("font_color", "CheckBox", Chrome);
-        theme.SetIcon("checked", "CheckButton", ToggleTexture(true));
-        theme.SetIcon("unchecked", "CheckButton", ToggleTexture(false));
-        theme.SetIcon("checked", "CheckBox", ToggleTexture(true));
-        theme.SetIcon("unchecked", "CheckBox", ToggleTexture(false));
-
-        // CheckButton inherits Button's styleboxes; clear them so only the switch
-        // icon and its label show (otherwise the pressed state is a solid pill).
-        var flat = new StyleBoxEmpty();
-        foreach (string state in new[] { "normal", "hover", "pressed", "focus", "disabled" })
-        {
-            theme.SetStylebox(state, "CheckButton", flat);
-            theme.SetStylebox(state, "CheckBox", flat);
-        }
         theme.SetColor("font_color", "OptionButton", Chrome);
         theme.SetColor("font_hover_color", "OptionButton", Chrome);
         theme.SetColor("font_pressed_color", "OptionButton", Void);

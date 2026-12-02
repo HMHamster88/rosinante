@@ -55,9 +55,9 @@ root inherits it. Choose a font size per control; do not rely on the default.
   `PanelContainer` are styled once.
 - A standalone overlay (`ModalOverlay`, `SettingsOverlay`, `ControlsOverlay`) is a
   `CanvasLayer`; set the theme on its panel, because it has no themed parent.
-- Toggles use the generated neon switch (`RetrowaveTheme.StyleToggle` or the theme
-  icons). CheckButton inherits Button styles, so the theme clears its styleboxes:
-  only the switch and its label should show.
+- Toggles use `RetroSwitch`: a drawn pill (antialiased StyleBoxFlat plus a circle
+  knob) with a static label. Do not use `CheckButton` icons — they are assets,
+  scale with stair-stepped edges, and bring their own hover label styling.
 - Sliders: cyan track, cyan grabber area, pink grabber highlight. Scrollbars
   use the same cyan thumb on a panel track.
 - Do not add raw blue-gray hex values in a screen; add a token instead.
