@@ -111,7 +111,7 @@ public partial class Hud : CanvasLayer
             };
             root.AddChild(glyph);
 
-            var name = new Label { Position = new Vector2(28f, 1f), Size = new Vector2(116f, 18f) };
+            var name = new Label { Position = new Vector2(28f, 1f), Size = new Vector2(112f, 18f) };
             name.AddThemeFontOverride("font", RetrowaveTheme.BodyBoldFont);
             name.AddThemeFontSizeOverride("font_size", 13);
             name.AddThemeColorOverride("font_color", RowText);
@@ -119,15 +119,15 @@ public partial class Hud : CanvasLayer
 
             var charge = new Bar
             {
-                Position = new Vector2(148f, 6f),
-                Size = new Vector2(64f, 8f),
+                Position = new Vector2(144f, 6f),
+                Size = new Vector2(52f, 8f),
                 Visible = false,
             };
             root.AddChild(charge);
 
             var cooldown = new CooldownCircle
             {
-                Position = new Vector2(216f, 2f),
+                Position = new Vector2(200f, 2f),
                 Size = new Vector2(16f, 16f),
                 Visible = false,
                 FillColor = SlotAccents[i],
@@ -136,7 +136,7 @@ public partial class Hud : CanvasLayer
 
             var next = new Label
             {
-                Position = new Vector2(236f, 1f),
+                Position = new Vector2(220f, 1f),
                 Size = new Vector2(48f, 18f),
                 HorizontalAlignment = HorizontalAlignment.Right,
             };
