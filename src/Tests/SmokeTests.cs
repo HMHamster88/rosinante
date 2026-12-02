@@ -65,6 +65,7 @@ public partial class SmokeTests : Node
         TestControlBindings();
         TestTrackTimelineCoverage();
         TestInstrumentSwitch();
+        TestNoteSchedule();
         TestInstrumentNaming();
         TestManagedTrackerEngine();
 
@@ -1077,6 +1078,41 @@ public partial class SmokeTests : Node
             Math.Abs(TrackTimeline.Coverage(song, Array.Empty<int>())) < 0.001f);
         Check("timeline clock formats minutes", TrackTimeline.Clock(65f) == "1:05");
         Check("timeline clock handles never-played", TrackTimeline.Clock(-1f) == "—");
+    }
+
+    private void TestNoteSchedule()
+    {
+        var schedule = new TrackerNoteSchedule(new[]
+        {
+            Array.Empty<float>(),
+            new[] { 1f, 3f, 7f },
+        }, 8.0);
+
+        Check("next note after the start",
+            Math.Abs(schedule.NextIn(1, 0.0) - 1.0) < 0.001);
+        Check("next note skips the current hit",
+            Math.Abs(schedule.NextIn(1, 1.0) - 2.0) < 0.001);
+        Check("next note wraps at the end",
+            Math.Abs(schedule.NextIn(1, 7.5) - 1.5) < 0.001);
+        Check("instrument with no notes returns minus one", schedule.NextIn(2, 0.0) < 0.0);
+
+        TrackerSong? song = TrackerSong.FromFile("res://assets/music/CRONOLOG.S3M");
+        TrackerNoteSchedule? built = song is null ? null : TrackerNoteSchedule.Build(song);
+        Check("note schedule builds from a module", built is not null);
+
+        if (built is not null)
+        {
+            bool any = false;
+            for (int instrument = 1; instrument <= song!.SampleCount; instrument++)
+            {
+                if (built.NextIn(instrument, 0.0) >= 0.0)
+                {
+                    any = true;
+                    break;
+                }
+            }
+            Check("built schedule has notes", any);
+        }
     }
 
     private void TestInstrumentSwitch()

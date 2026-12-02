@@ -47,6 +47,8 @@ public sealed class MachineGunWeapon : WeaponRuntime
         }
     }
 
+    public override double ReadyIn(double now) => Math.Max(0.0, _nextFire - now);
+
     public override void Reset()
     {
         base.Reset();

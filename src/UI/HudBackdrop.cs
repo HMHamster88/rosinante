@@ -37,10 +37,10 @@ public partial class HudBackdrop : Control
         // panel border clear above and below the last row.
         DrawStyleBox(RetrowaveTheme.PanelStyle(
                 new Color(RetrowaveTheme.Cyan, 0.5f), 0.82f),
-            new Rect2(8f, 500f, 252f, 20f + _weaponRows * 20f));
+            new Rect2(8f, 500f, 292f, 20f + _weaponRows * 20f));
         DrawStyleBox(RetrowaveTheme.PanelStyle(
                 new Color(RetrowaveTheme.Magenta, 0.45f), 0.82f),
-            new Rect2(8f, 622f, 264f, 52f));
+            new Rect2(8f, 622f, 292f, 52f));
         DrawStyleBox(RetrowaveTheme.PanelStyle(
                 new Color(RetrowaveTheme.Purple, 0.4f), 0.78f),
             new Rect2(936f, 628f, 332f, 46f));

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using Godot;
 using Rosinante.Core;
+using Rosinante.TrackerGodot;
 using Rosinante.Weapons;
 
 namespace Rosinante.UI;
@@ -32,6 +33,7 @@ public partial class Hud : CanvasLayer
         public required Label Name;
         public required Bar Charge;
         public required CooldownCircle Cooldown;
+        public required Label Next;
         public WeaponRuntime? Weapon;
         public long LastFired;
         public float Flash;
@@ -89,7 +91,7 @@ public partial class Hud : CanvasLayer
             var root = new Control
             {
                 Position = new Vector2(20f, 510f + i * 20f),
-                Size = new Vector2(230f, 20f),
+                Size = new Vector2(268f, 20f),
                 Visible = false,
             };
             canvas.AddChild(root);
@@ -109,7 +111,7 @@ public partial class Hud : CanvasLayer
             };
             root.AddChild(glyph);
 
-            var name = new Label { Position = new Vector2(28f, 1f), Size = new Vector2(108f, 18f) };
+            var name = new Label { Position = new Vector2(28f, 1f), Size = new Vector2(116f, 18f) };
             name.AddThemeFontOverride("font", RetrowaveTheme.BodyBoldFont);
             name.AddThemeFontSizeOverride("font_size", 13);
             name.AddThemeColorOverride("font_color", RowText);
@@ -117,20 +119,34 @@ public partial class Hud : CanvasLayer
 
             var charge = new Bar
             {
-                Position = new Vector2(140f, 6f),
-                Size = new Vector2(70f, 8f),
+                Position = new Vector2(148f, 6f),
+                Size = new Vector2(64f, 8f),
                 Visible = false,
             };
             root.AddChild(charge);
 
             var cooldown = new CooldownCircle
             {
-                Position = new Vector2(212f, 2f),
+                Position = new Vector2(216f, 2f),
                 Size = new Vector2(16f, 16f),
                 Visible = false,
                 FillColor = SlotAccents[i],
             };
             root.AddChild(cooldown);
+
+            var next = new Label
+            {
+                Position = new Vector2(236f, 1f),
+                Size = new Vector2(48f, 18f),
+                HorizontalAlignment = HorizontalAlignment.Right,
+            };
+            next.AddThemeFontOverride("font", RetrowaveTheme.BodyBoldFont);
+            next.AddThemeFontSizeOverride("font_size", 10);
+            next.AddThemeColorOverride("font_color", RowText);
+            next.AddThemeColorOverride("font_shadow_color", new Color(RetrowaveTheme.Void, 0.8f));
+            next.AddThemeConstantOverride("shadow_offset_x", 1);
+            next.AddThemeConstantOverride("shadow_offset_y", 1);
+            root.AddChild(next);
 
             _rows[i] = new SlotRow
             {
@@ -140,6 +156,7 @@ public partial class Hud : CanvasLayer
                 Name = name,
                 Charge = charge,
                 Cooldown = cooldown,
+                Next = next,
             };
         }
 
@@ -148,7 +165,7 @@ public partial class Hud : CanvasLayer
         _hull = new Bar
         {
             Position = new Vector2(20f, 654f),
-            Size = new Vector2(240f, 12f),
+            Size = new Vector2(268f, 12f),
             FillColor = RetrowaveTheme.Magenta,
             BorderColor = new Color(RetrowaveTheme.Magenta, 0.4f),
         };
@@ -239,7 +256,8 @@ public partial class Hud : CanvasLayer
     /// Per-frame rack update: flash, laser charge and torpedo cooldown. Rows show
     /// weapon and tier only; the instrument binding lives in the loadout screen.
     /// </summary>
-    public void UpdateWeapons(IReadOnlyList<WeaponSlot> slots, double delta)
+    public void UpdateWeapons(IReadOnlyList<WeaponSlot> slots, double delta,
+        double now, double songTime, TrackerNoteSchedule? schedule)
     {
         float dt = (float)delta;
         int visible = 0;
@@ -256,7 +274,8 @@ public partial class Hud : CanvasLayer
             }
 
             visible++;
-            var weapon = slots[i].Weapon;
+            WeaponSlot slot = slots[i];
+            var weapon = slot.Weapon;
 
             if (!ReferenceEquals(row.Weapon, weapon))
             {
@@ -304,9 +323,30 @@ public partial class Hud : CanvasLayer
                 row.Cooldown.FillColor = accent;
                 row.Cooldown.Set(launcher.Cooldown01);
             }
+
+            double ready = weapon.ReadyIn(now);
+            double noteIn = schedule?.NextIn(slot.Active, songTime) ?? -1.0;
+            double nextIn;
+            if (weapon.Banked > 0 || weapon is LaserWeapon { Beaming: true })
+                nextIn = ready;
+            else if (noteIn < 0.0)
+                nextIn = -1.0;
+            else
+                nextIn = Math.Max(noteIn, ready);
+
+            row.Next.Text = FormatNextFire(nextIn);
+            row.Next.Modulate = Colors.White;
         }
 
         _backdrop.WeaponRows = Mathf.Max(1, visible);
+    }
+
+    private static string FormatNextFire(double seconds)
+    {
+        if (seconds < 0.0) return "—";
+        if (seconds < 9.95) return $"{seconds:0.0}s";
+        if (seconds < 99.5) return $"{seconds:0}s";
+        return "—";
     }
 
     public void SetLevelUpPrompt(bool visible, int pending)

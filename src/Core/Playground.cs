@@ -60,6 +60,7 @@ public partial class Playground : Node2D
 
     private TrackerPlayer _player = null!;
     private TrackerSong _song = null!;
+    private TrackerNoteSchedule? _noteSchedule;
     private TrackerNoteSource _source = null!;
     private LatencyProbe _probe = null!;
     private CollisionWorld _world = null!;
@@ -170,6 +171,7 @@ public partial class Playground : Node2D
             return;
         }
         _song = song;
+        _noteSchedule = TrackerNoteSchedule.Build(song);
 
         _player = new TrackerPlayer
         {
@@ -361,7 +363,7 @@ public partial class Playground : Node2D
         if (!_ready) return;
 
         _runtime += delta;
-        _hud.UpdateWeapons(_slots, delta);
+        _hud.UpdateWeapons(_slots, delta, _now, _player.PlaybackSeconds, _noteSchedule);
         for (int i = 0; i < _hardpointFlash.Length; i++)
             _hardpointFlash[i] = Mathf.Max(0f, _hardpointFlash[i] - (float)delta * 8f);
         _view.HardpointFlashes = _hardpointFlash;
@@ -1057,7 +1059,7 @@ public partial class Playground : Node2D
 
         RunConfig.SetLoadout(RunConfig.TrackPath, configs);
         _scheduler.Flush();
-        _hud.UpdateWeapons(_slots, 0.0);
+        _hud.UpdateWeapons(_slots, 0.0, _now, _player.PlaybackSeconds, _noteSchedule);
         UpdateHud();
         GD.Print("M8: in-run loadout applied: " +
                  string.Join(", ", _slots.ConvertAll(s => $"{s.Weapon.Def.Id}<-{s.InstrumentName}")));

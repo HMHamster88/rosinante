@@ -64,7 +64,9 @@ in Settings; **F1** toggles the debug overlay in-game.
 
 The run (`scenes/Playground.tscn`) is a full loop: four enemy types, a splitting
 asteroid field, music-driven spawning, XP orbs, level-up cards, mid-run hardpoint
-unlocks, pause and a death screen.
+unlocks, pause and a death screen. Each rack row shows the seconds until that
+weapon's next trigger, taking its internal cooldown and the active instrument's
+next note into account.
 
 In the loadout, instruments are sorted by whole-track play count and colour-coded
 by the slot they feed (`[1]` cyan, `[2]` amber, filled badge for the primary

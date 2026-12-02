@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using Rosinante.Core.Notes;
 using Rosinante.Core.Physics;
@@ -49,6 +50,8 @@ public sealed class TorpedoWeapon : WeaponRuntime
         Fire(ctx);
         _nextFire = ctx.Now + Def.MinInterval;
     }
+
+    public override double ReadyIn(double now) => Math.Max(0.0, _nextFire - now);
 
     public override void Reset()
     {

@@ -96,6 +96,12 @@ public abstract class WeaponRuntime
     {
     }
 
+    /// <summary>
+    /// Seconds until the internal cooldown allows the next shot. Banked notes
+    /// fire when this reaches zero; a weapon with no cooldown returns zero.
+    /// </summary>
+    public virtual double ReadyIn(double now) => 0.0;
+
     public virtual void Reset()
     {
         _charge = 0;
