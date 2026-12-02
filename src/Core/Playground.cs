@@ -836,6 +836,8 @@ public partial class Playground : Node2D
             Loc.T("pause.subtitle", FormatTime(_runTime), _progress.Level),
             (Loc.T("pause.resume"), ResumeGame),
             (Loc.T("pause.restart"), () => GetTree().ReloadCurrentScene()),
+            (Loc.T("pause.mainMenu"),
+                () => GetTree().ChangeSceneToFile("res://scenes/MainMenu.tscn")),
             (Loc.T("pause.quit"), () => GetTree().Quit()));
     }
 
