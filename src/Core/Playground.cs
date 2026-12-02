@@ -74,6 +74,7 @@ public partial class Playground : Node2D
     private CalibrationOverlay _calibration = null!;
     private Hud _hud = null!;
     private ModalOverlay _modal = null!;
+    private SettingsOverlay _settings = null!;
     private CanvasLayer _loadoutLayer = null!;
     private LoadoutScreen? _loadoutOverlay;
     private bool _loadoutFromPause;
@@ -205,6 +206,13 @@ public partial class Playground : Node2D
 
         _modal = new ModalOverlay { Name = "Modal" };
         AddChild(_modal);
+
+        _settings = new SettingsOverlay { Name = "Settings" };
+        AddChild(_settings);
+        _settings.Closed += () =>
+        {
+            if (_state == RunState.Paused) ShowPauseModal();
+        };
 
         _loadoutLayer = new CanvasLayer { Name = "LoadoutOverlay", Layer = 20, Visible = false };
         AddChild(_loadoutLayer);
@@ -433,6 +441,17 @@ public partial class Playground : Node2D
         if (!_ready) return;
         if (_loadoutOverlay is not null) return;
         if (@event is not InputEventKey key || !key.Pressed || key.Echo) return;
+
+        if (_settings.IsShown)
+        {
+            if (key.Keycode == Key.Escape ||
+                ControlBindings.Matches(key, ControlAction.Pause))
+            {
+                _settings.HidePanel();
+                GetViewport().SetInputAsHandled();
+            }
+            return;
+        }
 
         if (ControlBindings.Matches(key, ControlAction.Pause))
         {
@@ -836,9 +855,17 @@ public partial class Playground : Node2D
             Loc.T("pause.subtitle", FormatTime(_runTime), _progress.Level),
             (Loc.T("pause.resume"), ResumeGame),
             (Loc.T("pause.restart"), () => GetTree().ReloadCurrentScene()),
+            (Loc.T("pause.settings"), OpenSettingsFromPause),
             (Loc.T("pause.mainMenu"),
                 () => GetTree().ChangeSceneToFile("res://scenes/MainMenu.tscn")),
             (Loc.T("pause.quit"), () => GetTree().Quit()));
+    }
+
+    private void OpenSettingsFromPause()
+    {
+        if (_state != RunState.Paused) return;
+        _modal.HideModal();
+        _settings.ShowPanel();
     }
 
     private void ResumeGame()
