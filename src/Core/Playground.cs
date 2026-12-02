@@ -108,6 +108,8 @@ public partial class Playground : Node2D
     private bool _autoPick;
     private double _autoPickTimer;
     private bool _smokeLoadout;
+    private bool _pauseDemo;
+    private bool _settingsDemo;
     private bool _smokeLoadoutOpened;
     private double _smokeLoadoutTimer;
     private int _smokeLevel;
@@ -256,6 +258,8 @@ public partial class Playground : Node2D
         if (_startLevel > 1) _progress.DebugSetLevel(_startLevel);
         ApplyStress();
         UpdateHud();
+        if (_pauseDemo) PauseGame();
+        if (_settingsDemo) _settings.ShowPanel();
         GD.Print($"M6: '{song.ModuleTitle}' [{song.Format}] {song.Channels}ch " +
                  $"{song.LengthSeconds:F1}s, {_instruments.Count} instruments, " +
                  $"loadout '{LoadoutName}' ({_slots.Count} slots), " +
@@ -760,13 +764,17 @@ public partial class Playground : Node2D
             ? BuildUnlockOptions()
             : _upgradePool.Draw(3, _slots, _progress, _ship, _random);
 
-        var buttons = new (string Label, Action OnPressed)[_currentOptions.Count];
+        Color[] accents =
+        {
+            RetrowaveTheme.Cyan, RetrowaveTheme.Orange, RetrowaveTheme.Teal, RetrowaveTheme.Purple,
+        };
+        var buttons = new (string Label, Action OnPressed, Color Accent)[_currentOptions.Count];
         for (int i = 0; i < _currentOptions.Count; i++)
         {
             int index = i;
             var option = _currentOptions[i];
             buttons[i] = (Loc.T("levelup.card", i + 1, option.Title, option.Description),
-                () => ChooseUpgrade(index));
+                () => ChooseUpgrade(index), accents[i % accents.Length]);
         }
 
         string subtitle = unlock
@@ -853,12 +861,12 @@ public partial class Playground : Node2D
     {
         _modal.ShowModal(Loc.T("pause.title"),
             Loc.T("pause.subtitle", FormatTime(_runTime), _progress.Level),
-            (Loc.T("pause.resume"), ResumeGame),
-            (Loc.T("pause.restart"), () => GetTree().ReloadCurrentScene()),
-            (Loc.T("pause.settings"), OpenSettingsFromPause),
+            (Loc.T("pause.resume"), ResumeGame, RetrowaveTheme.Cyan),
+            (Loc.T("pause.restart"), () => GetTree().ReloadCurrentScene(), RetrowaveTheme.Orange),
+            (Loc.T("pause.settings"), OpenSettingsFromPause, RetrowaveTheme.Purple),
             (Loc.T("pause.mainMenu"),
-                () => GetTree().ChangeSceneToFile("res://scenes/MainMenu.tscn")),
-            (Loc.T("pause.quit"), () => GetTree().Quit()));
+                () => GetTree().ChangeSceneToFile("res://scenes/MainMenu.tscn"), RetrowaveTheme.Muted),
+            (Loc.T("pause.quit"), () => GetTree().Quit(), RetrowaveTheme.Danger));
     }
 
     private void OpenSettingsFromPause()
@@ -890,9 +898,10 @@ public partial class Playground : Node2D
 
         _modal.ShowModal(Loc.T("end.title"),
             Loc.T("end.stats", FormatTime(_runTime), _director.Kills, _progress.Level, _pickups.Collected),
-            (Loc.T("end.retry"), () => GetTree().ReloadCurrentScene()),
-            (Loc.T("pause.loadout"), () => GetTree().ChangeSceneToFile("res://scenes/Loadout.tscn")),
-            (Loc.T("pause.quit"), () => GetTree().Quit()));
+            (Loc.T("end.retry"), () => GetTree().ReloadCurrentScene(), RetrowaveTheme.Cyan),
+            (Loc.T("pause.loadout"), () => GetTree().ChangeSceneToFile("res://scenes/Loadout.tscn"),
+                RetrowaveTheme.Orange),
+            (Loc.T("pause.quit"), () => GetTree().Quit(), RetrowaveTheme.Danger));
     }
 
     // ---------------------------------------------------------------- loadout
@@ -1304,6 +1313,19 @@ public partial class Playground : Node2D
             if (arg == "--smoke-loadout")
             {
                 _smokeLoadout = true;
+                continue;
+            }
+
+            // Open overlays on the first frame for UI captures.
+            if (arg == "--pause-demo")
+            {
+                _pauseDemo = true;
+                continue;
+            }
+
+            if (arg == "--settings-demo")
+            {
+                _settingsDemo = true;
                 continue;
             }
 

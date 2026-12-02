@@ -63,7 +63,8 @@ public partial class ModalOverlay : CanvasLayer
         Visible = false;
     }
 
-    public void ShowModal(string title, string subtitle, params (string Label, Action OnPressed)[] buttons)
+    public void ShowModal(string title, string subtitle,
+        params (string Label, Action OnPressed, Color Accent)[] buttons)
     {
         foreach (Node child in _list.GetChildren())
         {
@@ -74,7 +75,7 @@ public partial class ModalOverlay : CanvasLayer
         _title.Text = title;
         _subtitle.Text = subtitle;
 
-        foreach (var (label, action) in buttons)
+        foreach (var (label, action, accent) in buttons)
         {
             var button = new Button
             {
@@ -88,11 +89,11 @@ public partial class ModalOverlay : CanvasLayer
             button.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Chrome);
             button.AddThemeColorOverride("font_pressed_color", RetrowaveTheme.Void);
             button.AddThemeStyleboxOverride("normal", RetrowaveTheme.ButtonStyle(
-                new Color(RetrowaveTheme.Cyan, 0.35f), new Color(RetrowaveTheme.Panel, 0.85f)));
+                new Color(accent, 0.45f), new Color(RetrowaveTheme.Panel, 0.85f)));
             button.AddThemeStyleboxOverride("hover", RetrowaveTheme.ButtonStyle(
-                RetrowaveTheme.Cyan, new Color(RetrowaveTheme.Indigo, 0.9f)));
+                accent, new Color(RetrowaveTheme.Indigo, 0.9f)));
             button.AddThemeStyleboxOverride("pressed", RetrowaveTheme.ButtonStyle(
-                RetrowaveTheme.Cyan, RetrowaveTheme.Cyan));
+                accent, accent));
             button.Pressed += action;
             _list.AddChild(button);
         }

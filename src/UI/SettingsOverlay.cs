@@ -39,7 +39,7 @@ public partial class SettingsOverlay : CanvasLayer
         var panel = new PanelContainer
         {
             Position = new Vector2(280f, 140f),
-            Size = new Vector2(720f, 440f),
+            Size = new Vector2(720f, 332f),
         };
         panel.AddThemeStyleboxOverride("panel", RetrowaveTheme.PanelStyle(
             new Color(RetrowaveTheme.Cyan, 0.55f), 0.96f, 1, 10));

@@ -160,6 +160,44 @@ public static class RetrowaveTheme
         return texture;
     }
 
+    private static Texture2D? _grabber;
+    private static Texture2D? _grabberHot;
+
+    /// <summary>Round neon knob for horizontal and vertical sliders.</summary>
+    public static Texture2D GrabberTexture(bool hot)
+    {
+        if (hot && _grabberHot is not null) return _grabberHot;
+        if (!hot && _grabber is not null) return _grabber;
+
+        const int size = 18;
+        float radius = size * 0.5f - 0.5f;
+        Color fill = hot ? Magenta : Cyan;
+        var image = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float distance = new Vector2(x + 0.5f, y + 0.5f)
+                    .DistanceTo(new Vector2(size * 0.5f, size * 0.5f));
+                if (distance > radius)
+                {
+                    image.SetPixel(x, y, Colors.Transparent);
+                    continue;
+                }
+
+                Color color = distance > radius - 1.8f ? Void : fill;
+                if (distance < 2.6f) color = hot ? new Color("ffd9ef") : new Color("d9feff");
+                image.SetPixel(x, y, color);
+            }
+        }
+
+        var texture = ImageTexture.CreateFromImage(image);
+        if (hot) _grabberHot = texture;
+        else _grabber = texture;
+        return texture;
+    }
+
     /// <summary>Applies the neon switch icons and label colours to a toggle.</summary>
     public static void StyleToggle(CheckButton toggle)
     {
@@ -253,6 +291,10 @@ public static class RetrowaveTheme
         {
             BgColor = Pink,
         });
+        theme.SetIcon("grabber", "HSlider", GrabberTexture(false));
+        theme.SetIcon("grabber_highlight", "HSlider", GrabberTexture(true));
+        theme.SetIcon("grabber", "VSlider", GrabberTexture(false));
+        theme.SetIcon("grabber_highlight", "VSlider", GrabberTexture(true));
 
         return theme;
     }
