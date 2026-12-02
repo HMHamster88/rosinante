@@ -42,6 +42,7 @@ public partial class InstrumentRibbonList : Control
 
     private const float MinWindowSeconds = 5f;
     private const int MaxColumns = 256;
+    private const float HorizontalBarHeight = 6f;
 
     private readonly List<RibbonInstrument> _rows = new();
     private readonly Dictionary<int, float> _flash = new();
@@ -54,6 +55,8 @@ public partial class InstrumentRibbonList : Control
     private float _playheadSeconds;
     private float _zoom01; // 0 = whole track, 1 = five seconds
     private ulong _manualScrollUntilMs;
+    private bool _draggingHorizontal;
+    private float _horizontalGrabPx;
 
     public event Action<int>? InstrumentSelected;
     public event Action<double>? SeekRequested;
@@ -121,6 +124,7 @@ public partial class InstrumentRibbonList : Control
     }
 
     public float Zoom01 => _zoom01;
+    public float ScrollSeconds => _scrollSeconds;
     public float VisibleSeconds
     {
         get
@@ -393,17 +397,78 @@ public partial class InstrumentRibbonList : Control
 
         if (maxScroll > 0f && view.Width > 0f && length > 0f)
         {
-            float width = Mathf.Max(24f, view.Width * view.Visible / length);
-            float x = view.X + _scrollSeconds / maxScroll * Mathf.Max(1f, view.Width - width);
-            DrawRect(new Rect2(view.X, Size.Y - 4, view.Width, 3), new Color("#0f1a2b"));
-            DrawRect(new Rect2(x, Size.Y - 4, width, 3), new Color("#2f4665"));
+            float thumbWidth = Mathf.Max(24f, view.Width * view.Visible / length);
+            float thumbX = view.X + _scrollSeconds / maxScroll *
+                Mathf.Max(1f, view.Width - thumbWidth);
+            float y = Size.Y - HorizontalBarHeight;
+            DrawRect(new Rect2(view.X, y, view.Width, HorizontalBarHeight), new Color("#0f1a2b"));
+            DrawRect(new Rect2(thumbX, y, thumbWidth, HorizontalBarHeight), new Color("#2f4665"));
         }
+    }
+
+    private void HorizontalMetrics(out float x, out float width, out float thumbWidth,
+        out float maxScroll)
+    {
+        float length = (float)(_song?.LengthSeconds ?? 0.0);
+        float visible = VisibleSeconds;
+        x = LabelWidth;
+        width = Mathf.Max(40f, Size.X - LabelWidth - RibbonPadding);
+        maxScroll = Mathf.Max(0f, length - visible);
+        thumbWidth = length > 0f ? Mathf.Max(24f, width * visible / length) : 0f;
+    }
+
+    private bool IsInHorizontalBar(Vector2 position)
+    {
+        HorizontalMetrics(out float x, out float width, out _, out float maxScroll);
+        return maxScroll > 0f &&
+               position.X >= x && position.X <= x + width &&
+               position.Y >= Size.Y - HorizontalBarHeight && position.Y <= Size.Y;
+    }
+
+    private void BeginHorizontalDrag(Vector2 position)
+    {
+        HorizontalMetrics(out float x, out float width, out float thumbWidth, out float maxScroll);
+        if (maxScroll <= 0f) return;
+
+        float thumbX = x + _scrollSeconds / maxScroll * Mathf.Max(1f, width - thumbWidth);
+        _horizontalGrabPx = position.X >= thumbX && position.X <= thumbX + thumbWidth
+            ? position.X - thumbX
+            : thumbWidth * 0.5f;
+        _draggingHorizontal = true;
+        DragHorizontalTo(position.X);
+    }
+
+    private void DragHorizontalTo(float pointerX)
+    {
+        HorizontalMetrics(out float x, out float width, out float thumbWidth, out float maxScroll);
+        if (maxScroll <= 0f) return;
+
+        float track = Mathf.Max(1f, width - thumbWidth);
+        float thumbX = Mathf.Clamp(pointerX - _horizontalGrabPx, x, x + track);
+        _scrollSeconds = (thumbX - x) / track * maxScroll;
+        _manualScrollUntilMs = Time.GetTicksMsec() + 1500;
+        QueueRedraw();
     }
 
     public override void _GuiInput(InputEvent @event)
     {
+        if (@event is InputEventMouseMotion motion && _draggingHorizontal)
+        {
+            DragHorizontalTo(motion.Position.X);
+            AcceptEvent();
+            return;
+        }
+
         if (@event is InputEventMouseButton button)
         {
+            if (button.ButtonIndex == MouseButton.Left && !button.Pressed)
+            {
+                if (!_draggingHorizontal) return;
+                _draggingHorizontal = false;
+                AcceptEvent();
+                return;
+            }
+
             float horizontalStep = Mathf.Max(0.5f, VisibleSeconds * 0.1f);
 
             if (button.Pressed &&
@@ -437,6 +502,14 @@ public partial class InstrumentRibbonList : Control
 
             if (button.Pressed && button.ButtonIndex == MouseButton.Left)
             {
+                _draggingHorizontal = false;
+                if (IsInHorizontalBar(button.Position))
+                {
+                    BeginHorizontalDrag(button.Position);
+                    AcceptEvent();
+                    return;
+                }
+
                 HandleClick(button.Position);
                 AcceptEvent();
             }
@@ -510,6 +583,8 @@ public partial class InstrumentRibbonList : Control
 
     private void HandleClick(Vector2 position)
     {
+        if (IsInHorizontalBar(position)) return;
+
         int rowIndex = (int)((position.Y + _scroll) / RowHeight);
         if (rowIndex < 0 || rowIndex >= _rows.Count) return;
         RibbonInstrument row = _rows[rowIndex];
@@ -571,6 +646,8 @@ public partial class InstrumentRibbonList : Control
 
     public override Variant _GetDragData(Vector2 atPosition)
     {
+        if (IsInHorizontalBar(atPosition)) return default;
+
         int rowIndex = (int)((atPosition.Y + _scroll) / RowHeight);
         if (rowIndex < 0 || rowIndex >= _rows.Count) return default;
 

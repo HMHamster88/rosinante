@@ -12,6 +12,7 @@ using Rosinante.Player;
 using Rosinante.Progression;
 using Rosinante.Weapons;
 using Rosinante.TrackerGodot;
+using Rosinante.UI;
 
 namespace Rosinante.Tests;
 
@@ -47,6 +48,7 @@ public partial class SmokeTests : Node
         TestShipSteering();
         TestHardpoints();
         TestHardpointAutoAim();
+        TestRibbonScrollbarDrag();
         TestEnemyBehaviours();
         TestHostileBolts();
         TestAsteroidSplitting();
@@ -687,6 +689,52 @@ public partial class SmokeTests : Node
             5, targets, new Random(7));
         Check("auto-aim picks one of the five closest",
             picked is not null && targets.Contains(picked));
+    }
+
+    private void TestRibbonScrollbarDrag()
+    {
+        var song = new TrackerSong
+        {
+            LengthSeconds = 300,
+            TimelineBuckets = 1024,
+            InstrumentBuckets = new int[2 * 1024],
+        };
+        var ribbon = new InstrumentRibbonList();
+        AddChild(ribbon);
+        ribbon.Size = new Vector2(1000, 220);
+        var rows = new List<RibbonInstrument>
+        {
+            new() { Index = 1, Name = "one", Plays = 1 },
+        };
+        ribbon.Configure(song, rows, 1, canSeek: false);
+        ribbon.SetZoom(0.5f);
+
+        float before = ribbon.ScrollSeconds;
+        int selections = 0;
+        ribbon.InstrumentSelected += _ => selections++;
+        float barY = ribbon.Size.Y - 3f;
+
+        ribbon._GuiInput(new InputEventMouseButton
+        {
+            ButtonIndex = MouseButton.Left,
+            Pressed = true,
+            Position = new Vector2(700, barY),
+        });
+        ribbon._GuiInput(new InputEventMouseMotion
+        {
+            Position = new Vector2(760, barY),
+        });
+        ribbon._GuiInput(new InputEventMouseButton
+        {
+            ButtonIndex = MouseButton.Left,
+            Pressed = false,
+            Position = new Vector2(760, barY),
+        });
+
+        Check("ribbon scrollbar drag pans the ribbon", ribbon.ScrollSeconds > before);
+        Check("ribbon scrollbar drag does not select a row", selections == 0);
+
+        ribbon.Free();
     }
 
     private void TestEnemyBehaviours()
