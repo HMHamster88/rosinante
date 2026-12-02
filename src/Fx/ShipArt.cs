@@ -9,18 +9,18 @@ namespace Rosinante.Fx;
 /// </summary>
 public static class ShipArt
 {
-    public static readonly Color HullFill = new("0c1826");
-    public static readonly Color HullEdge = new("7fe7ff");
-    public static readonly Color HullTrim = new("2aa8c4");
-    public static readonly Color DeckLight = new("c3cad1");
-    public static readonly Color DeckDark = new("74838f");
-    public static readonly Color Red = new("a81f2a");
-    public static readonly Color RedBright = new("ff5a64");
-    public static readonly Color EngineMetal = new("9aa6b1");
-    public static readonly Color EngineDark = new("4a5662");
-    public static readonly Color PodFill = new("1a2837");
-    public static readonly Color PodEdge = new("455c72");
-    public static readonly Color Panel = new("223446");
+    public static readonly Color HullFill = new("0b1424");
+    public static readonly Color HullEdge = new("00f0ff");
+    public static readonly Color HullTrim = new("1f9fbf");
+    public static readonly Color DeckLight = new("dfeef8");
+    public static readonly Color DeckDark = new("7d91ad");
+    public static readonly Color Red = new("ff2e97");
+    public static readonly Color RedBright = new("ff9edb");
+    public static readonly Color EngineMetal = new("9fb4cc");
+    public static readonly Color EngineDark = new("3d4b63");
+    public static readonly Color PodFill = new("131d33");
+    public static readonly Color PodEdge = new("3d5c7a");
+    public static readonly Color Panel = new("1b2a42");
 
     public static readonly Vector2[] Hull =
     {

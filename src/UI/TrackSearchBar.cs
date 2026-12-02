@@ -60,6 +60,15 @@ public partial class TrackSearchBar : HBoxContainer
             ClearButtonEnabled = true,
         };
         _search.AddThemeFontSizeOverride("font_size", 12);
+        _search.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
+        _search.AddThemeColorOverride("font_placeholder_color", RetrowaveTheme.Dim);
+        _search.AddThemeColorOverride("caret_color", RetrowaveTheme.Cyan);
+        _search.AddThemeColorOverride("selection_color",
+            new Color(RetrowaveTheme.Magenta, 0.35f));
+        _search.AddThemeStyleboxOverride("normal", RetrowaveTheme.PanelStyle(
+            new Color(RetrowaveTheme.Cyan, 0.35f), 0.8f, 1, 5));
+        _search.AddThemeStyleboxOverride("focus", RetrowaveTheme.PanelStyle(
+            RetrowaveTheme.Cyan, 0.9f, 1, 5));
         _search.TextChanged += OnSearchChanged;
         _search.TextSubmitted += _ => SelectFirstVisible();
         _search.GuiInput += OnSearchInput;
@@ -72,6 +81,16 @@ public partial class TrackSearchBar : HBoxContainer
         };
         _selected.AddThemeFontSizeOverride("font_size", 12);
         _selected.AddThemeColorOverride("font_color", TextColor);
+        _selected.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Chrome);
+        _selected.AddThemeColorOverride("font_pressed_color", RetrowaveTheme.Void);
+        _selected.AddThemeStyleboxOverride("normal", RetrowaveTheme.ButtonStyle(
+            new Color(RetrowaveTheme.Cyan, 0.35f), new Color(RetrowaveTheme.Panel, 0.9f)));
+        _selected.AddThemeStyleboxOverride("hover", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Cyan, new Color(RetrowaveTheme.Indigo, 0.92f)));
+        _selected.AddThemeStyleboxOverride("pressed", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Cyan, RetrowaveTheme.Cyan));
+        _selected.AddThemeStyleboxOverride("focus", RetrowaveTheme.ButtonStyle(
+            new Color(RetrowaveTheme.Cyan, 0.8f), new Color(RetrowaveTheme.Indigo, 0.4f), true));
         _selected.Pressed += OpenMenu;
         AddChild(_selected);
 
@@ -89,6 +108,14 @@ public partial class TrackSearchBar : HBoxContainer
         {
             Size = new Vector2I(460, 320),
         };
+        _menu.AddThemeStyleboxOverride("panel", RetrowaveTheme.PanelStyle(
+            new Color(RetrowaveTheme.Cyan, 0.5f), 0.97f, 1, 6));
+        _menu.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
+        _menu.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Void);
+        _menu.AddThemeStyleboxOverride("hover", new StyleBoxFlat
+        {
+            BgColor = RetrowaveTheme.Cyan,
+        });
         _menu.IdPressed += id =>
         {
             SelectTrack((int)id);

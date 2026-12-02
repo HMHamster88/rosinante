@@ -18,18 +18,18 @@ public partial class LoadoutScreen : Control
     private const int MenuUnlockedSlots = 2;
     private const int TotalSlots = 5;
 
-    private static readonly Color SlotAColor = new("62fff0");
-    private static readonly Color SlotBColor = new("ffb86b");
-    private static readonly Color SlotCColor = new("9dff8a");
-    private static readonly Color SlotDColor = new("c79bff");
-    private static readonly Color SlotEColor = new("ff7ab6");
-    private static readonly Color UnassignedAccent = new("4a6182");
-    private static readonly Color TextColor = new("dbe7f5");
-    private static readonly Color Muted = new("7d91ad");
-    private static readonly Color Dim = new("4a6182");
-    private static readonly Color CardBase = new("0d1524");
-    private static readonly Color Cyan = new("62fff0");
-    private static readonly Color Amber = new("ffb86b");
+    private static readonly Color SlotAColor = RetrowaveTheme.Cyan;
+    private static readonly Color SlotBColor = RetrowaveTheme.Orange;
+    private static readonly Color SlotCColor = RetrowaveTheme.Teal;
+    private static readonly Color SlotDColor = RetrowaveTheme.Purple;
+    private static readonly Color SlotEColor = RetrowaveTheme.Pink;
+    private static readonly Color UnassignedAccent = RetrowaveTheme.Dim;
+    private static readonly Color TextColor = RetrowaveTheme.Chrome;
+    private static readonly Color Muted = RetrowaveTheme.Muted;
+    private static readonly Color Dim = RetrowaveTheme.Dim;
+    private static readonly Color CardBase = RetrowaveTheme.Panel;
+    private static readonly Color Cyan = RetrowaveTheme.Cyan;
+    private static readonly Color Amber = RetrowaveTheme.Orange;
 
     private sealed class SlotCardModel
     {
@@ -369,9 +369,20 @@ public partial class LoadoutScreen : Control
 
     private void BuildLayout()
     {
-        var background = new ColorRect { Color = new Color("070a12") };
+        Theme = RetrowaveTheme.CreateControlTheme();
+
+        var background = new RetrowaveBackdrop
+        {
+            Name = "RetrowaveBackdrop",
+            ShowSun = false,
+        };
         background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(background);
+
+        var dim = new ColorRect { Color = new Color(RetrowaveTheme.Void, 0.6f) };
+        dim.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        dim.MouseFilter = MouseFilterEnum.Ignore;
+        AddChild(dim);
 
         var margin = new MarginContainer();
         margin.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -400,7 +411,10 @@ public partial class LoadoutScreen : Control
 
         var title = new Label { Text = "ROSINANTE" };
         title.AddThemeFontSizeOverride("font_size", 23);
-        title.AddThemeColorOverride("font_color", Cyan);
+        title.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
+        title.AddThemeColorOverride("font_shadow_color", new Color(RetrowaveTheme.Magenta, 0.7f));
+        title.AddThemeConstantOverride("shadow_offset_x", 2);
+        title.AddThemeConstantOverride("shadow_offset_y", 2);
         titleColumn.AddChild(title);
 
         var subtitle = new Label
@@ -408,7 +422,7 @@ public partial class LoadoutScreen : Control
             Text = Loc.T(InRun ? "loadout.subtitlePaused" : "loadout.subtitle"),
         };
         subtitle.AddThemeFontSizeOverride("font_size", 10);
-        subtitle.AddThemeColorOverride("font_color", Muted);
+        subtitle.AddThemeColorOverride("font_color", RetrowaveTheme.Cyan);
         titleColumn.AddChild(subtitle);
 
         _inRunStatus = new Label
@@ -489,6 +503,20 @@ public partial class LoadoutScreen : Control
             CustomMinimumSize = new Vector2(150, 24),
             TooltipText = Loc.T("loadout.zoom.tooltip"),
         };
+        _zoom.AddThemeStyleboxOverride("slider", new StyleBoxFlat
+        {
+            BgColor = new Color(RetrowaveTheme.Cyan, 0.16f),
+            ContentMarginTop = 3,
+            ContentMarginBottom = 3,
+        });
+        _zoom.AddThemeStyleboxOverride("grabber_area", new StyleBoxFlat
+        {
+            BgColor = new Color(RetrowaveTheme.Cyan, 0.75f),
+        });
+        _zoom.AddThemeStyleboxOverride("grabber_area_highlight", new StyleBoxFlat
+        {
+            BgColor = RetrowaveTheme.Pink,
+        });
         _zoom.ValueChanged += value => _ribbons.SetZoom((float)value);
         instrumentHeader.AddChild(_zoom);
 
@@ -1457,11 +1485,26 @@ public partial class LoadoutScreen : Control
 
     private static Button MakeButton(string text, Vector2 size)
     {
-        return new Button
+        var button = new Button
         {
             Text = text,
             CustomMinimumSize = size,
             Size = size,
+            FocusMode = FocusModeEnum.None,
         };
+        button.AddThemeFontSizeOverride("font_size", 11);
+        button.AddThemeColorOverride("font_color", RetrowaveTheme.Cyan);
+        button.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Chrome);
+        button.AddThemeColorOverride("font_pressed_color", RetrowaveTheme.Void);
+        button.AddThemeStyleboxOverride("normal", RetrowaveTheme.ButtonStyle(
+            new Color(RetrowaveTheme.Cyan, 0.45f), new Color(RetrowaveTheme.Panel, 0.9f)));
+        button.AddThemeStyleboxOverride("hover", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Cyan, new Color(RetrowaveTheme.Indigo, 0.92f)));
+        button.AddThemeStyleboxOverride("pressed", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Cyan, RetrowaveTheme.Cyan));
+        button.AddThemeStyleboxOverride("focus", RetrowaveTheme.ButtonStyle(
+            new Color(RetrowaveTheme.Cyan, 0.8f),
+            new Color(RetrowaveTheme.Indigo, 0.4f), true));
+        return button;
     }
 }

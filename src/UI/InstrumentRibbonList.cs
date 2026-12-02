@@ -30,14 +30,14 @@ public partial class InstrumentRibbonList : Control
     private const int LabelWidth = 360;
     private const int RibbonPadding = 14;
 
-    private static readonly Color Background = new(0.035f, 0.055f, 0.09f, 0.95f);
-    private static readonly Color RowA = new("0d1524");
-    private static readonly Color RowB = new("0b111d");
-    private static readonly Color GridLine = new("#162238");
-    private static readonly Color Density = new("#4d8bd6");
+    private static readonly Color Background = new(0.02f, 0.012f, 0.045f, 0.94f);
+    private static readonly Color RowA = new("0b1024");
+    private static readonly Color RowB = new("080c1b");
+    private static readonly Color GridLine = new("#16294a");
+    private static readonly Color Density = new("#00f0ff");
     private static readonly Color Muted = new("#7d91ad");
     private static readonly Color Dim = new("#4a6182");
-    private static readonly Color Text = new("#dbe7f5");
+    private static readonly Color Text = new("#dfeef8");
     private static readonly Color Playhead = new("#62fff0");
 
     private const float MinWindowSeconds = 5f;
@@ -266,7 +266,7 @@ public partial class InstrumentRibbonList : Control
     private void DrawRow(RibbonInstrument row, int rowIndex, float y, RibbonView view)
     {
         bool selected = row.Selected || row.Index == _selected;
-        Color background = selected ? new Color("111d2f") : rowIndex % 2 == 0 ? RowA : RowB;
+        Color background = selected ? new Color("171033") : rowIndex % 2 == 0 ? RowA : RowB;
         DrawRect(new Rect2(0, y, Size.X, RowHeight - 3), background);
 
         if (selected || row.Slot > 0)
@@ -339,8 +339,9 @@ public partial class InstrumentRibbonList : Control
                     float ratio = Mathf.Clamp(Mathf.Log(1f + count) /
                         Mathf.Log(1f + reference), 0f, 1f);
                     float h = Mathf.Max(2f, 16f * ratio);
+                    Color density = row.Slot > 0 ? row.Accent : Density;
                     DrawRect(new Rect2(x, ry + 17 - h, width, h),
-                        new Color(Density, 0.25f + 0.65f * ratio));
+                        new Color(density, 0.25f + 0.65f * ratio));
                 }
             }
         }

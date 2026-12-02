@@ -26,8 +26,9 @@ public partial class MainMenu : Control
         Loc.SetLanguage(GameSettings.Language);
 
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        Theme = RetrowaveTheme.CreateControlTheme();
 
-        var background = new ColorRect { Color = new Color("070a12") };
+        var background = new RetrowaveBackdrop { Name = "RetrowaveBackdrop" };
         background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(background);
 
@@ -37,8 +38,13 @@ public partial class MainMenu : Control
             Size = new Vector2(1280f, 70f),
             HorizontalAlignment = HorizontalAlignment.Center,
         };
-        _title.AddThemeFontSizeOverride("font_size", 54);
-        _title.AddThemeColorOverride("font_color", new Color("9ff5ff"));
+        _title.AddThemeFontSizeOverride("font_size", 58);
+        _title.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
+        _title.AddThemeColorOverride("font_shadow_color", RetrowaveTheme.Magenta);
+        _title.AddThemeConstantOverride("shadow_offset_x", 4);
+        _title.AddThemeConstantOverride("shadow_offset_y", 4);
+        _title.AddThemeColorOverride("font_outline_color", RetrowaveTheme.Fade(RetrowaveTheme.Cyan, 0.6f));
+        _title.AddThemeConstantOverride("outline_size", 2);
         AddChild(_title);
 
         _subtitle = new Label
@@ -48,7 +54,7 @@ public partial class MainMenu : Control
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         _subtitle.AddThemeFontSizeOverride("font_size", 16);
-        _subtitle.AddThemeColorOverride("font_color", new Color("8fa3bf"));
+        _subtitle.AddThemeColorOverride("font_color", RetrowaveTheme.Cyan);
         AddChild(_subtitle);
 
         var buttons = new VBoxContainer
@@ -59,7 +65,7 @@ public partial class MainMenu : Control
         buttons.AddThemeConstantOverride("separation", 14);
         AddChild(buttons);
 
-        _play = MakeButton();
+        _play = MakeButton(primary: true);
         _play.Pressed += () => GetTree().ChangeSceneToFile("res://scenes/Loadout.tscn");
         buttons.AddChild(_play);
 
@@ -279,13 +285,32 @@ public partial class MainMenu : Control
         _hint.Text = Loc.T("menu.hint");
     }
 
-    private static Button MakeButton()
+    private static Button MakeButton(bool primary = false)
     {
         var button = new Button
         {
             CustomMinimumSize = new Vector2(300f, 54f),
+            FocusMode = FocusModeEnum.All,
         };
         button.AddThemeFontSizeOverride("font_size", 19);
+
+        Color border = primary ? RetrowaveTheme.Magenta : RetrowaveTheme.Cyan;
+        Color hover = primary ? RetrowaveTheme.Pink : RetrowaveTheme.Teal;
+        button.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
+        button.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Chrome);
+        button.AddThemeColorOverride("font_pressed_color", RetrowaveTheme.Void);
+        button.AddThemeColorOverride("font_focus_color", RetrowaveTheme.Chrome);
+        button.AddThemeColorOverride("font_outline_color", RetrowaveTheme.Void);
+        button.AddThemeConstantOverride("outline_size", 2);
+
+        button.AddThemeStyleboxOverride("normal", RetrowaveTheme.ButtonStyle(
+            border, new Color(RetrowaveTheme.Panel, 0.86f), primary));
+        button.AddThemeStyleboxOverride("hover", RetrowaveTheme.ButtonStyle(
+            hover, new Color(RetrowaveTheme.Indigo, 0.92f), true));
+        button.AddThemeStyleboxOverride("pressed", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Void, border, true));
+        button.AddThemeStyleboxOverride("focus", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Fade(hover, 0.8f), new Color(RetrowaveTheme.Indigo, 0.4f), true));
         return button;
     }
 }

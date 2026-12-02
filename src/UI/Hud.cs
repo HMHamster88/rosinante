@@ -18,10 +18,10 @@ public partial class Hud : CanvasLayer
 {
     private static readonly Color[] SlotAccents =
     {
-        new("62fff0"), new("ffb86b"), new("9dff8a"), new("c79bff"), new("ff7ab6"),
+        new("00f0ff"), new("ff9e3d"), new("22e6c8"), new("9d4edd"), new("ff6ad5"),
     };
 
-    private static readonly Color RowText = new("dbe7f5");
+    private static readonly Color RowText = new("dfeef8");
     private static readonly Color BaseText = new("9fb4cc");
 
     private sealed class SlotRow
@@ -61,17 +61,22 @@ public partial class Hud : CanvasLayer
         canvas.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(canvas);
 
+        var backdrop = new HudBackdrop { MouseFilter = Control.MouseFilterEnum.Ignore };
+        backdrop.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        canvas.AddChild(backdrop);
+
         _xp = new Bar
         {
             Position = new Vector2(0f, 0f),
             Size = new Vector2(1280f, 6f),
-            FillColor = new Color("62fff0"),
+            FillColor = RetrowaveTheme.Cyan,
+            BorderColor = new Color(RetrowaveTheme.Cyan, 0.35f),
         };
         canvas.AddChild(_xp);
 
-        _level = AddLabel(canvas, "LV 1", new Vector2(16f, 10f), 17, new Color("9ff5ff"));
-        _timer = AddLabel(canvas, "00:00", new Vector2(600f, 8f), 18, new Color("dbe7f5"));
-        _kills = AddLabel(canvas, "0 KILLS", new Vector2(1130f, 12f), 14, new Color("8fa3bf"));
+        _level = AddLabel(canvas, "LV 1", new Vector2(16f, 10f), 17, RetrowaveTheme.Cyan);
+        _timer = AddLabel(canvas, "00:00", new Vector2(600f, 8f), 18, RetrowaveTheme.Chrome);
+        _kills = AddLabel(canvas, "0 KILLS", new Vector2(1130f, 12f), 14, RetrowaveTheme.Muted);
 
         for (int i = 0; i < _rows.Length; i++)
         {
@@ -122,16 +127,18 @@ public partial class Hud : CanvasLayer
             };
         }
 
-        _hullText = AddLabel(canvas, "HULL 100/100", new Vector2(20f, 632f), 13, new Color("c9d6e8"));
+        _hullText = AddLabel(canvas, "HULL 100/100", new Vector2(20f, 632f), 13,
+            RetrowaveTheme.Chrome);
         _hull = new Bar
         {
             Position = new Vector2(20f, 654f),
             Size = new Vector2(240f, 12f),
-            FillColor = new Color("7fe7ff"),
+            FillColor = RetrowaveTheme.Magenta,
+            BorderColor = new Color(RetrowaveTheme.Magenta, 0.4f),
         };
         canvas.AddChild(_hull);
 
-        _status = AddLabel(canvas, "", new Vector2(960f, 654f), 12, new Color("6f89a8"));
+        _status = AddLabel(canvas, "", new Vector2(960f, 654f), 12, RetrowaveTheme.Muted);
         _status.Size = new Vector2(300f, 40f);
         _status.HorizontalAlignment = HorizontalAlignment.Right;
 
@@ -143,10 +150,15 @@ public partial class Hud : CanvasLayer
             FocusMode = Control.FocusModeEnum.None,
         };
         _levelUp.AddThemeFontSizeOverride("font_size", 18);
-        _levelUp.AddThemeColorOverride("font_color", new Color("070a12"));
+        _levelUp.AddThemeColorOverride("font_color", RetrowaveTheme.Void);
         _levelUp.AddThemeStyleboxOverride("normal", new StyleBoxFlat
         {
-            BgColor = new Color("62fff0"),
+            BgColor = RetrowaveTheme.Cyan,
+            BorderColor = RetrowaveTheme.Chrome,
+            BorderWidthLeft = 1,
+            BorderWidthTop = 1,
+            BorderWidthRight = 1,
+            BorderWidthBottom = 1,
             CornerRadiusTopLeft = 6,
             CornerRadiusTopRight = 6,
             CornerRadiusBottomLeft = 6,
@@ -163,12 +175,15 @@ public partial class Hud : CanvasLayer
             FocusMode = Control.FocusModeEnum.None,
         };
         _loadout.AddThemeFontSizeOverride("font_size", 12);
-        _loadout.AddThemeColorOverride("font_color", new Color("9ff5ff"));
-        _loadout.AddThemeColorOverride("font_hover_color", new Color("e8ffff"));
-        _loadout.AddThemeColorOverride("font_pressed_color", new Color("ffffff"));
-        _loadout.AddThemeStyleboxOverride("normal", HudButtonStyle(new Color("0a1322"), new Color("2aa8c4")));
-        _loadout.AddThemeStyleboxOverride("hover", HudButtonStyle(new Color("10243a"), new Color("62fff0")));
-        _loadout.AddThemeStyleboxOverride("pressed", HudButtonStyle(new Color("142c44"), new Color("62fff0")));
+        _loadout.AddThemeColorOverride("font_color", RetrowaveTheme.Cyan);
+        _loadout.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Chrome);
+        _loadout.AddThemeColorOverride("font_pressed_color", RetrowaveTheme.Void);
+        _loadout.AddThemeStyleboxOverride("normal", HudButtonStyle(
+            new Color(RetrowaveTheme.Panel, 0.9f), new Color(RetrowaveTheme.Cyan, 0.5f)));
+        _loadout.AddThemeStyleboxOverride("hover", HudButtonStyle(
+            new Color(RetrowaveTheme.Indigo, 0.92f), RetrowaveTheme.Cyan));
+        _loadout.AddThemeStyleboxOverride("pressed", HudButtonStyle(
+            RetrowaveTheme.Cyan, RetrowaveTheme.Cyan));
         _loadout.Pressed += () => LoadoutPressed?.Invoke();
         canvas.AddChild(_loadout);
     }

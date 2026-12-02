@@ -50,6 +50,8 @@ public partial class TransportBar : HBoxContainer
             CustomMinimumSize = new Vector2(70, 34),
         };
         _loop.AddThemeFontSizeOverride("font_size", 9);
+        _loop.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
+        _loop.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Cyan);
         _loop.Toggled += toggled => _player?.SetLoop(toggled);
         AddChild(_loop);
 
@@ -60,7 +62,7 @@ public partial class TransportBar : HBoxContainer
             Text = "0:00 / 0:00",
         };
         _time.AddThemeFontSizeOverride("font_size", 12);
-        _time.AddThemeColorOverride("font_color", Text);
+        _time.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
         AddChild(_time);
 
         _slider = new HSlider
@@ -72,6 +74,20 @@ public partial class TransportBar : HBoxContainer
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ShrinkCenter,
         };
+        _slider.AddThemeStyleboxOverride("slider", new StyleBoxFlat
+        {
+            BgColor = new Color(RetrowaveTheme.Cyan, 0.16f),
+            ContentMarginTop = 3,
+            ContentMarginBottom = 3,
+        });
+        _slider.AddThemeStyleboxOverride("grabber_area", new StyleBoxFlat
+        {
+            BgColor = new Color(RetrowaveTheme.Cyan, 0.7f),
+        });
+        _slider.AddThemeStyleboxOverride("grabber_area_highlight", new StyleBoxFlat
+        {
+            BgColor = RetrowaveTheme.Magenta,
+        });
         _slider.DragStarted += () => _dragging = true;
         _slider.DragEnded += _ =>
         {
@@ -172,9 +188,18 @@ public partial class TransportBar : HBoxContainer
         {
             Text = text,
             CustomMinimumSize = new Vector2(width, 34),
+            FocusMode = Control.FocusModeEnum.None,
         };
         button.AddThemeFontSizeOverride("font_size", 13);
-        button.AddThemeColorOverride("font_color", Text);
+        button.AddThemeColorOverride("font_color", RetrowaveTheme.Cyan);
+        button.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Chrome);
+        button.AddThemeColorOverride("font_pressed_color", RetrowaveTheme.Void);
+        button.AddThemeStyleboxOverride("normal", RetrowaveTheme.ButtonStyle(
+            new Color(RetrowaveTheme.Cyan, 0.3f), new Color(RetrowaveTheme.Panel, 0.9f)));
+        button.AddThemeStyleboxOverride("hover", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Cyan, new Color(RetrowaveTheme.Indigo, 0.92f)));
+        button.AddThemeStyleboxOverride("pressed", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Cyan, RetrowaveTheme.Cyan));
         return button;
     }
 }

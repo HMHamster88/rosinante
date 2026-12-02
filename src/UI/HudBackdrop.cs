@@ -1,0 +1,51 @@
+using Godot;
+
+namespace Rosinante.UI;
+
+/// <summary>
+/// Dark Retrowave panels, corner brackets and scanlines drawn behind the HUD
+/// controls. Keeps the in-run overlay legible over the neon arena.
+/// </summary>
+public partial class HudBackdrop : Control
+{
+    public override void _Draw()
+    {
+        Vector2 size = Size;
+        if (size.X <= 1f || size.Y <= 1f) return;
+
+        DrawRect(new Rect2(0f, 0f, size.X, 42f),
+            new Color(RetrowaveTheme.Void, 0.62f));
+        DrawLine(new Vector2(0f, 42f), new Vector2(size.X, 42f),
+            new Color(RetrowaveTheme.Cyan, 0.35f), 1f);
+
+        DrawStyleBox(RetrowaveTheme.PanelStyle(
+                new Color(RetrowaveTheme.Cyan, 0.5f), 0.62f),
+            new Rect2(8f, 508f, 252f, 112f));
+        DrawStyleBox(RetrowaveTheme.PanelStyle(
+                new Color(RetrowaveTheme.Magenta, 0.45f), 0.62f),
+            new Rect2(8f, 620f, 264f, 52f));
+        DrawStyleBox(RetrowaveTheme.PanelStyle(
+                new Color(RetrowaveTheme.Purple, 0.4f), 0.55f),
+            new Rect2(936f, 628f, 332f, 46f));
+
+        DrawCorner(new Vector2(0f, 0f), 1f, 1f, RetrowaveTheme.Cyan);
+        DrawCorner(new Vector2(size.X, 0f), -1f, 1f, RetrowaveTheme.Magenta);
+        DrawCorner(new Vector2(0f, size.Y), 1f, -1f, RetrowaveTheme.Magenta);
+        DrawCorner(new Vector2(size.X, size.Y), -1f, -1f, RetrowaveTheme.Cyan);
+
+        for (float y = 0f; y < size.Y; y += 4f)
+            DrawLine(new Vector2(0f, y), new Vector2(size.X, y),
+                new Color(1f, 1f, 1f, 0.014f), 1f);
+
+        DrawLine(new Vector2(0f, size.Y - 2f), new Vector2(size.X, size.Y - 2f),
+            new Color(RetrowaveTheme.Magenta, 0.22f), 2f);
+    }
+
+    private void DrawCorner(Vector2 origin, float dx, float dy, Color color)
+    {
+        const float length = 34f;
+        Color faded = new(color, 0.55f);
+        DrawLine(origin, origin + new Vector2(length * dx, 0f), faded, 2f);
+        DrawLine(origin, origin + new Vector2(0f, length * dy), faded, 2f);
+    }
+}

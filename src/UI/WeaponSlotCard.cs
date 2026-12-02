@@ -8,9 +8,9 @@ namespace Rosinante.UI;
 /// <summary>Compact weapon slot card; also a drag-and-drop target for instruments.</summary>
 public partial class WeaponSlotCard : PanelContainer
 {
-    private static readonly Color CardBase = new("#0d1524");
-    private static readonly Color Dim = new("#4a6182");
-    private static readonly Color Line = new("#1b2a42");
+    private static readonly Color CardBase = RetrowaveTheme.Panel;
+    private static readonly Color Dim = RetrowaveTheme.Dim;
+    private static readonly Color Line = new("#16294a");
 
     private int _index;
     private bool _unlocked;
@@ -73,6 +73,15 @@ public partial class WeaponSlotCard : PanelContainer
         _weapon.AddItem(Loc.T("weapon.laser"), (int)WeaponKind.Laser);
         _weapon.AddItem(Loc.T("weapon.torpedo"), (int)WeaponKind.Torpedo);
         _weapon.AddItem(Loc.T("weapon.cannon"), (int)WeaponKind.Cannon);
+        _weapon.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
+        _weapon.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Chrome);
+        _weapon.AddThemeColorOverride("font_pressed_color", RetrowaveTheme.Void);
+        _weapon.AddThemeStyleboxOverride("normal", RetrowaveTheme.ButtonStyle(
+            new Color(RetrowaveTheme.Cyan, 0.3f), new Color(RetrowaveTheme.Panel, 0.9f)));
+        _weapon.AddThemeStyleboxOverride("hover", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Cyan, new Color(RetrowaveTheme.Indigo, 0.92f)));
+        _weapon.AddThemeStyleboxOverride("pressed", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Cyan, RetrowaveTheme.Cyan));
         _weapon.ItemSelected += selected =>
         {
             if (_unlocked && !_configuring)

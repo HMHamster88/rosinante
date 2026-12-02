@@ -24,10 +24,16 @@ public partial class BattleView : Node2D
 {
     private static readonly Color BoltColor = new("9ff5ff");
     private static readonly Color HostileBoltColor = new("ff4fd8");
-    private static readonly Color RockColor = new("9aa7b4");
+    private static readonly Color RockColor = new("9d4edd");
     private static readonly Color EliteColor = new("c084fc");
     private static readonly Color DebugColor = new(0.2f, 1f, 0.6f, 0.55f);
+    private static readonly Color DeepPurple = new("2a0f4a");
+    private static readonly Color SpaceVoid = new("05020c");
+    private static readonly Color NeonCyan = new("00f0ff");
+    private static readonly Color NeonMagenta = new("ff2e97");
     private static readonly Vector2 Offscreen = new(-100000f, -100000f);
+
+    private readonly List<Vector2> _stars = new(220);
 
     private readonly Vector2[] _orbSegments = new Vector2[PickupSystem.MaxOrbs * 8];
     private readonly Vector2[] _boltSegments = new Vector2[ProjectileSystem.MaxBolts * 2];
@@ -83,6 +89,14 @@ public partial class BattleView : Node2D
 
     public override void _Ready()
     {
+        var random = new Random(1986);
+        for (int i = 0; i < 220; i++)
+        {
+            _stars.Add(new Vector2(
+                random.Next(-2600, 2600),
+                random.Next(-2000, 2000)));
+        }
+
         if (Projectiles is not null)
             Projectiles.Explosion += AddExplosion;
     }
@@ -130,6 +144,7 @@ public partial class BattleView : Node2D
     {
         long start = (long)Time.GetTicksUsec();
 
+        DrawBackground();
         DrawArena();
         DrawBeams();
         DrawBolts();
@@ -164,6 +179,61 @@ public partial class BattleView : Node2D
         _drawFrames++;
     }
 
+    private void DrawBackground()
+    {
+        float left = ViewCenter.X - 900f;
+        float top = ViewCenter.Y - 540f;
+        const int bands = 24;
+        float bandHeight = 1080f / bands;
+
+        for (int i = 0; i < bands; i++)
+        {
+            Color color = DeepPurple.Lerp(SpaceVoid, i / (bands - 1f));
+            DrawRect(new Rect2(left, top + i * bandHeight, 1800f, bandHeight + 1f), color);
+        }
+
+        DrawCircle(ViewCenter + new Vector2(-440f, -280f), 460f,
+            new Color(NeonMagenta, 0.04f));
+        DrawCircle(ViewCenter + new Vector2(520f, 320f), 420f,
+            new Color(NeonCyan, 0.03f));
+
+        float minX = ViewCenter.X - 780f;
+        float maxX = ViewCenter.X + 780f;
+        float minY = ViewCenter.Y - 520f;
+        float maxY = ViewCenter.Y + 520f;
+        foreach (Vector2 star in _stars)
+        {
+            if (star.X < minX || star.X > maxX || star.Y < minY || star.Y > maxY) continue;
+            DrawCircle(star, 1.2f, new Color(0.85f, 0.95f, 1f, 0.55f));
+        }
+
+        const float spacing = 160f;
+        int startX = (int)Math.Floor((ViewCenter.X - 760f) / spacing);
+        int endX = (int)Math.Ceiling((ViewCenter.X + 760f) / spacing);
+        for (int i = startX; i <= endX; i++)
+        {
+            float x = i * spacing;
+            Color color = i % 4 == 0
+                ? new Color(NeonMagenta, 0.18f)
+                : new Color(NeonCyan, 0.10f);
+            DrawLine(new Vector2(x, minY), new Vector2(x, maxY), color, 1f);
+        }
+
+        int startY = (int)Math.Floor((ViewCenter.Y - 500f) / spacing);
+        int endY = (int)Math.Ceiling((ViewCenter.Y + 500f) / spacing);
+        for (int i = startY; i <= endY; i++)
+        {
+            float y = i * spacing;
+            Color color = i % 4 == 0
+                ? new Color(NeonMagenta, 0.18f)
+                : new Color(NeonCyan, 0.10f);
+            DrawLine(new Vector2(minX, y), new Vector2(maxX, y), color, 1f);
+        }
+
+        DrawArc(ViewCenter, 620f, 0f, Mathf.Tau, 96,
+            new Color(NeonCyan, 0.035f), 1f, false);
+    }
+
     private void DrawArena()
     {
         // The barrier only matters near the edge; skip it for most of the run.
@@ -171,13 +241,13 @@ public partial class BattleView : Node2D
         if (distance + 900f >= Arena.SoftRadius)
         {
             DrawArc(Vector2.Zero, Arena.SoftRadius, 0f, Mathf.Tau, 96,
-                new Color(0.3f, 0.55f, 1f, 0.07f), 2f, false);
+                new Color(NeonCyan, 0.10f), 2f, false);
         }
 
         if (distance + 900f >= Arena.HardRadius)
         {
             DrawArc(Vector2.Zero, Arena.HardRadius, 0f, Mathf.Tau, 96,
-                new Color(0.45f, 0.7f, 1f, 0.16f), 3f, false);
+                new Color(NeonMagenta, 0.22f), 3f, false);
         }
     }
 
@@ -195,14 +265,19 @@ public partial class BattleView : Node2D
         _flame[0] = new Vector2(-29.6f, -2.4f);
         _flame[1] = new Vector2(-29.6f - flameLength, 0f);
         _flame[2] = new Vector2(-29.6f, 2.4f);
-        DrawColoredPolygon(_flame, new Color(1f, 0.62f, 0.24f, 0.82f));
+        DrawColoredPolygon(_flame, new Color(NeonMagenta, 0.82f));
 
-        DrawColoredPolygon(ShipArt.EngineBlock, new Color("101821"));
+        _flame[0] = new Vector2(-29.6f, -1.2f);
+        _flame[1] = new Vector2(-29.6f - flameLength * 0.62f, 0f);
+        _flame[2] = new Vector2(-29.6f, 1.2f);
+        DrawColoredPolygon(_flame, new Color(NeonCyan, 0.78f));
+
+        DrawColoredPolygon(ShipArt.EngineBlock, new Color("101a2b"));
         DrawClosed(ShipArt.EngineBlock, ShipArt.PodEdge, 1f);
         DrawColoredPolygon(ShipArt.NozzleBell, ShipArt.EngineMetal);
-        DrawClosed(ShipArt.NozzleBell, new Color("c9d1d8"), 1.2f);
-        DrawCircle(new Vector2(-29.6f, 0f), 4.6f, new Color("05080d"));
-        DrawCircle(new Vector2(-29.6f, 0f), 2.2f, new Color("ffb45c"));
+        DrawClosed(ShipArt.NozzleBell, new Color("d6f6ff"), 1.2f);
+        DrawCircle(new Vector2(-29.6f, 0f), 4.6f, new Color("05020c"));
+        DrawCircle(new Vector2(-29.6f, 0f), 2.2f, NeonMagenta);
 
         // Hardpoint sponsons first; the hull overlaps their inner edges.
         DrawColoredPolygon(ShipArt.PodForePort, ShipArt.PodFill);
@@ -474,7 +549,7 @@ public partial class BattleView : Node2D
             _rockOutline[i] = _rockPoints[i];
         }
 
-        DrawColoredPolygon(_rockPoints, new Color(0.36f, 0.4f, 0.46f, 0.9f));
+        DrawColoredPolygon(_rockPoints, new Color(0.1f, 0.06f, 0.2f, 0.92f));
 
         _rockOutline[count] = _rockPoints[0];
         DrawPolyline(_rockOutline, color, 1.5f, true);
@@ -516,7 +591,7 @@ public partial class BattleView : Node2D
         if (used == 0) return;
 
         FillTail(_orbSegments, used);
-        DrawMultiline(_orbSegments, new Color("8dffb0"), 1.8f, false);
+        DrawMultiline(_orbSegments, new Color("22e6c8"), 1.8f, false);
     }
 
     private void DrawBolts()

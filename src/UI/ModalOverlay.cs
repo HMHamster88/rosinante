@@ -21,7 +21,7 @@ public partial class ModalOverlay : CanvasLayer
     {
         Layer = 20;
 
-        _dim = new ColorRect { Color = new Color(0f, 0f, 0f, 0.72f) };
+        _dim = new ColorRect { Color = new Color(RetrowaveTheme.Void, 0.8f) };
         _dim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(_dim);
 
@@ -30,19 +30,9 @@ public partial class ModalOverlay : CanvasLayer
             Position = new Vector2(240f, 120f),
             Size = new Vector2(800f, 480f),
         };
-        _panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color("0d1524"),
-            BorderColor = new Color("2aa8c4"),
-            BorderWidthBottom = 1,
-            BorderWidthTop = 1,
-            BorderWidthLeft = 1,
-            BorderWidthRight = 1,
-            CornerRadiusTopLeft = 8,
-            CornerRadiusTopRight = 8,
-            CornerRadiusBottomLeft = 8,
-            CornerRadiusBottomRight = 8,
-        });
+        _panel.AddThemeStyleboxOverride("panel", RetrowaveTheme.PanelStyle(
+            new Color(RetrowaveTheme.Cyan, 0.55f), 0.96f, 1, 10));
+        _panel.Theme = RetrowaveTheme.CreateControlTheme();
         AddChild(_panel);
 
         var margin = new MarginContainer();
@@ -58,11 +48,14 @@ public partial class ModalOverlay : CanvasLayer
 
         _title = new Label();
         _title.AddThemeFontSizeOverride("font_size", 28);
-        _title.AddThemeColorOverride("font_color", new Color("9ff5ff"));
+        _title.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
+        _title.AddThemeColorOverride("font_shadow_color", new Color(RetrowaveTheme.Magenta, 0.7f));
+        _title.AddThemeConstantOverride("shadow_offset_x", 3);
+        _title.AddThemeConstantOverride("shadow_offset_y", 3);
 
         _subtitle = new Label { AutowrapMode = TextServer.AutowrapMode.Word };
         _subtitle.AddThemeFontSizeOverride("font_size", 15);
-        _subtitle.AddThemeColorOverride("font_color", new Color("c9d6e8"));
+        _subtitle.AddThemeColorOverride("font_color", RetrowaveTheme.Muted);
 
         _list = new VBoxContainer();
         _list.AddThemeConstantOverride("separation", 10);
@@ -95,6 +88,15 @@ public partial class ModalOverlay : CanvasLayer
                 AutowrapMode = TextServer.AutowrapMode.Word,
             };
             button.AddThemeFontSizeOverride("font_size", 16);
+            button.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
+            button.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Chrome);
+            button.AddThemeColorOverride("font_pressed_color", RetrowaveTheme.Void);
+            button.AddThemeStyleboxOverride("normal", RetrowaveTheme.ButtonStyle(
+                new Color(RetrowaveTheme.Cyan, 0.35f), new Color(RetrowaveTheme.Panel, 0.85f)));
+            button.AddThemeStyleboxOverride("hover", RetrowaveTheme.ButtonStyle(
+                RetrowaveTheme.Cyan, new Color(RetrowaveTheme.Indigo, 0.9f)));
+            button.AddThemeStyleboxOverride("pressed", RetrowaveTheme.ButtonStyle(
+                RetrowaveTheme.Cyan, RetrowaveTheme.Cyan));
             button.Pressed += action;
             _list.AddChild(button);
         }

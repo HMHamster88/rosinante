@@ -30,7 +30,7 @@ public partial class ControlsOverlay : CanvasLayer
     {
         Layer = 31;
 
-        var dim = new ColorRect { Color = new Color(0f, 0f, 0f, 0.8f) };
+        var dim = new ColorRect { Color = new Color(RetrowaveTheme.Void, 0.84f) };
         dim.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(dim);
 
@@ -39,19 +39,9 @@ public partial class ControlsOverlay : CanvasLayer
             Position = new Vector2(280f, 30f),
             Size = new Vector2(720f, 660f),
         };
-        panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color("0d1524"),
-            BorderColor = new Color("2aa8c4"),
-            BorderWidthBottom = 1,
-            BorderWidthTop = 1,
-            BorderWidthLeft = 1,
-            BorderWidthRight = 1,
-            CornerRadiusTopLeft = 8,
-            CornerRadiusTopRight = 8,
-            CornerRadiusBottomLeft = 8,
-            CornerRadiusBottomRight = 8,
-        });
+        panel.AddThemeStyleboxOverride("panel", RetrowaveTheme.PanelStyle(
+            new Color(RetrowaveTheme.Cyan, 0.5f), 0.96f, 1, 10));
+        panel.Theme = RetrowaveTheme.CreateControlTheme();
         AddChild(panel);
 
         var margin = new MarginContainer();
@@ -67,12 +57,15 @@ public partial class ControlsOverlay : CanvasLayer
 
         _title = new Label();
         _title.AddThemeFontSizeOverride("font_size", 26);
-        _title.AddThemeColorOverride("font_color", new Color("9ff5ff"));
+        _title.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
+        _title.AddThemeColorOverride("font_shadow_color", new Color(RetrowaveTheme.Magenta, 0.7f));
+        _title.AddThemeConstantOverride("shadow_offset_x", 3);
+        _title.AddThemeConstantOverride("shadow_offset_y", 3);
         box.AddChild(_title);
 
         _subtitle = new Label { AutowrapMode = TextServer.AutowrapMode.Word };
         _subtitle.AddThemeFontSizeOverride("font_size", 12);
-        _subtitle.AddThemeColorOverride("font_color", new Color("8fa3bf"));
+        _subtitle.AddThemeColorOverride("font_color", RetrowaveTheme.Muted);
         box.AddChild(_subtitle);
 
         var scroll = new ScrollContainer
@@ -124,6 +117,7 @@ public partial class ControlsOverlay : CanvasLayer
             CustomMinimumSize = new Vector2(0f, 44f),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         };
+        StyleNeonButton(_reset);
         _reset.Pressed += ResetDefaults;
         actions.AddChild(_reset);
 
@@ -132,6 +126,7 @@ public partial class ControlsOverlay : CanvasLayer
             CustomMinimumSize = new Vector2(0f, 44f),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         };
+        StyleNeonButton(_back);
         _back.Pressed += HidePanel;
         actions.AddChild(_back);
 
@@ -245,7 +240,7 @@ public partial class ControlsOverlay : CanvasLayer
     {
         var header = new Label { Text = Loc.T(textKey) };
         header.AddThemeFontSizeOverride("font_size", 10);
-        header.AddThemeColorOverride("font_color", new Color("4a6182"));
+        header.AddThemeColorOverride("font_color", RetrowaveTheme.Purple);
         list.AddChild(header);
         return header;
     }
@@ -269,7 +264,7 @@ public partial class ControlsOverlay : CanvasLayer
             VerticalAlignment = VerticalAlignment.Center,
         };
         label.AddThemeFontSizeOverride("font_size", 13);
-        label.AddThemeColorOverride("font_color", new Color("c9d6e8"));
+        label.AddThemeColorOverride("font_color", RetrowaveTheme.Chrome);
 
         var button = new Button
         {
@@ -278,7 +273,15 @@ public partial class ControlsOverlay : CanvasLayer
             FocusMode = Control.FocusModeEnum.None,
         };
         button.AddThemeFontSizeOverride("font_size", 12);
-        button.AddThemeColorOverride("font_color", new Color("9ff5ff"));
+        button.AddThemeColorOverride("font_color", RetrowaveTheme.Cyan);
+        button.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Chrome);
+        button.AddThemeColorOverride("font_pressed_color", RetrowaveTheme.Void);
+        button.AddThemeStyleboxOverride("normal", RetrowaveTheme.ButtonStyle(
+            new Color(RetrowaveTheme.Cyan, 0.3f), new Color(RetrowaveTheme.Panel, 0.9f)));
+        button.AddThemeStyleboxOverride("hover", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Cyan, new Color(RetrowaveTheme.Indigo, 0.92f)));
+        button.AddThemeStyleboxOverride("pressed", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Cyan, RetrowaveTheme.Cyan));
         button.Pressed += () => BeginListening(action, button);
 
         row.AddChild(label);
@@ -287,5 +290,19 @@ public partial class ControlsOverlay : CanvasLayer
 
         _labels[action] = label;
         _buttons[action] = button;
+    }
+
+    private static void StyleNeonButton(Button button)
+    {
+        button.AddThemeFontSizeOverride("font_size", 14);
+        button.AddThemeColorOverride("font_color", RetrowaveTheme.Cyan);
+        button.AddThemeColorOverride("font_hover_color", RetrowaveTheme.Chrome);
+        button.AddThemeColorOverride("font_pressed_color", RetrowaveTheme.Void);
+        button.AddThemeStyleboxOverride("normal", RetrowaveTheme.ButtonStyle(
+            new Color(RetrowaveTheme.Cyan, 0.4f), new Color(RetrowaveTheme.Panel, 0.9f)));
+        button.AddThemeStyleboxOverride("hover", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Cyan, new Color(RetrowaveTheme.Indigo, 0.92f)));
+        button.AddThemeStyleboxOverride("pressed", RetrowaveTheme.ButtonStyle(
+            RetrowaveTheme.Cyan, RetrowaveTheme.Cyan));
     }
 }
