@@ -61,7 +61,14 @@ loadout UI and instrument ribbons are unchanged.
 The tracker build defines `LIBOPENMPT_AVAILABLE` and copies
 `LibOpenMPTSharp.dll` next to `Rosinante.Tracker.dll` in `tracker/artifacts`.
 If the sibling checkout is missing, the project still builds the classic engine
-and `--engine=libopenmpt` warns before falling back. Both engines can be
+and `--engine=libopenmpt` warns before falling back.
+
+Seeks pre-roll up to eight seconds of playback silently before the target row.
+That rebuilds sustained notes, portamento slides and sample positions, so
+seeking into the middle of a pattern matches continuous playback instead of
+starting from an empty channel state. The pre-roll also passes the target row's
+speed/tempo, avoiding the "double speed" seek that a reset to module defaults
+would cause. Both engines can be
 compared with the existing diagnostics:
 
 ```powershell
