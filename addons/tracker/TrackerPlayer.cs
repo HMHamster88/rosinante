@@ -47,7 +47,7 @@ public partial class TrackerPlayer : AudioStreamPlayer
     public int ChunkFrames { get; set; } = 512;
 
     private TrackerModule? _module;
-    private TrackerEngine? _engine;
+    private ITrackerEngine? _engine;
     private AudioStreamGenerator? _generator;
     private AudioStreamGeneratorPlayback? _playback;
     private float[] _pcm = [];
@@ -56,6 +56,9 @@ public partial class TrackerPlayer : AudioStreamPlayer
     private int[]? _instrumentPlayCounts;
     private int _lastRow = -1;
     private int _lastPattern = -1;
+    private int _lastEmittedOrder = -1;
+    private int _lastEmittedPattern = -1;
+    private int _lastEmittedRow = -1;
     private bool _ended;
     private bool _pendingRowEvent;
     private bool _suppressRowEvents;
@@ -156,7 +159,9 @@ public partial class TrackerPlayer : AudioStreamPlayer
         _lastPattern = -1;
         _ended = false;
 
-        _engine = new TrackerEngine(module, rate);
+        _engine = TrackerEngineSelection.CreateEngine(module, data, rate);
+        if (TrackerEngineSelection.LastEngineWarning is string engineWarning)
+            GD.PushWarning("tracker engine: " + engineWarning);
         _engine.SetRepeat(Loop);
         _engine.RowStarted += OnRowStarted;
         // The engine processes row 0 while constructing, before we can hear it.
@@ -498,6 +503,14 @@ public partial class TrackerPlayer : AudioStreamPlayer
     {
         if (_module == null || _suppressRowEvents) return;
 
+        // The initial pending event can coincide with the first row the new
+        // engine processes on its first Read; emit each row once.
+        if (order == _lastEmittedOrder && pattern == _lastEmittedPattern && row == _lastEmittedRow)
+            return;
+        _lastEmittedOrder = order;
+        _lastEmittedPattern = pattern;
+        _lastEmittedRow = row;
+
         if (pattern != _lastPattern)
         {
             _lastPattern = pattern;
@@ -591,6 +604,9 @@ public partial class TrackerPlayer : AudioStreamPlayer
     {
         _lastRow = -1;
         _lastPattern = -1;
+        _lastEmittedOrder = -1;
+        _lastEmittedPattern = -1;
+        _lastEmittedRow = -1;
         Array.Clear(_channelInstrument);
     }
 

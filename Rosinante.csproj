@@ -20,6 +20,13 @@
       <HintPath>$(MSBuildThisFileDirectory)tracker\artifacts\Rosinante.Tracker.dll</HintPath>
       <Private>true</Private>
     </Reference>
+    <!-- Copied by the tracker build when the optional LibOpenMPTSharp adapter
+         is compiled in. Keep it beside Rosinante.Tracker.dll at runtime. -->
+    <Reference Include="LibOpenMPTSharp"
+               Condition="Exists('$(MSBuildThisFileDirectory)tracker\artifacts\LibOpenMPTSharp.dll')">
+      <HintPath>$(MSBuildThisFileDirectory)tracker\artifacts\LibOpenMPTSharp.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
   </ItemGroup>
 
   <!-- Fail early with an actionable message instead of a missing-assembly error. -->

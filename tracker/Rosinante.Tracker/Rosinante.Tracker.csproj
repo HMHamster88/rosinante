@@ -10,12 +10,26 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <IsPackable>false</IsPackable>
+
+    <!-- Optional sibling-repo reference until LibOpenMPTSharp is on NuGet.
+         Override LibOpenMPTSharpProject to point at another checkout, or set it
+         to a missing path to build the classic engine only. -->
+    <LibOpenMPTSharpProject>$(MSBuildThisFileDirectory)..\..\..\libopenmpt-sharp\src\LibOpenMPTSharp\LibOpenMPTSharp.csproj</LibOpenMPTSharpProject>
   </PropertyGroup>
+
+  <PropertyGroup Condition="Exists('$(LibOpenMPTSharpProject)')">
+    <DefineConstants>$(DefineConstants);LIBOPENMPT_AVAILABLE</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(LibOpenMPTSharpProject)')">
+    <ProjectReference Include="$(LibOpenMPTSharpProject)" />
+  </ItemGroup>
 
   <Target Name="CopyTrackerArtifact" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
     <MakeDir Directories="$(TrackerArtifactsDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(TrackerArtifactsDir)" />
     <Copy SourceFiles="$(TargetDir)$(TargetName).pdb" DestinationFolder="$(TrackerArtifactsDir)" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
+    <Copy SourceFiles="$(TargetDir)LibOpenMPTSharp.dll" DestinationFolder="$(TrackerArtifactsDir)" Condition="Exists('$(TargetDir)LibOpenMPTSharp.dll')" />
   </Target>
 
 </Project>

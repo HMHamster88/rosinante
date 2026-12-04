@@ -5,9 +5,10 @@ using Rosinante.Tracker;
 namespace Rosinante.Core;
 
 /// <summary>
-/// Applies <c>--engine=port|sharpmod</c> once per process. The managed port is
-/// the only engine since M6; requesting the removed SharpMod engine logs a
-/// warning and keeps the port.
+/// Applies <c>--engine=port|libopenmpt</c> once per process. The managed port is
+/// the default; <c>libopenmpt</c> selects the LibOpenMPTSharp adapter when it is
+/// compiled into the tracker assembly. Requesting the removed SharpMod engine
+/// logs a warning and keeps the current engine.
 /// </summary>
 public static class EngineChoice
 {

@@ -50,6 +50,25 @@ Options: `-GodotPath`, `-SkipTracker`, `-SkipImport`, `-Test`, `-Export`, `-Wind
 The script always builds the tracker in **Release**, because only that
 configuration refreshes `tracker/artifacts/Rosinante.Tracker.dll`.
 
+## Tracker engines
+
+`--engine=port` (default) uses the standalone `Rosinante.Tracker` player.
+`--engine=libopenmpt` selects the LibOpenMPTSharp adapter when the sibling
+`libopenmpt-sharp` checkout was present at tracker build time. The adapter keeps
+the existing pattern/timeline metadata and only swaps the PCM producer, so the
+loadout UI and instrument ribbons are unchanged.
+
+The tracker build defines `LIBOPENMPT_AVAILABLE` and copies
+`LibOpenMPTSharp.dll` next to `Rosinante.Tracker.dll` in `tracker/artifacts`.
+If the sibling checkout is missing, the project still builds the classic engine
+and `--engine=libopenmpt` warns before falling back. Both engines can be
+compared with the existing diagnostics:
+
+```powershell
+& $godot --headless --path . -- --engine=libopenmpt --render-one=ELYSIUM.MOD --render-limit=5
+& $godot --headless --path . -- --engine=port --render-one=ELYSIUM.MOD --render-limit=5
+```
+
 M0 scene (`scenes/Boot.tscn`, optional) plays `tests/music/rosinante_test.mod` and prints
 the instrument list, whole-track play counts and the first note events.
 

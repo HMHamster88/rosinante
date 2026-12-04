@@ -79,6 +79,16 @@ public sealed class EngineSelectionTests
         Assert.Equal(TrackerEngineKind.SharpMod, kind);
     }
 
+    [Theory]
+    [InlineData("libopenmpt")]
+    [InlineData("openmpt")]
+    [InlineData("libopenmptsharp")]
+    public void LibOpenMPTAliasesParse(string value)
+    {
+        Assert.True(TrackerEngineSelection.TryParse(value, out TrackerEngineKind kind));
+        Assert.Equal(TrackerEngineKind.LibOpenMPT, kind);
+    }
+
     private static void Reset() =>
         TrackerEngineSelection.ApplyCommandLine(new[] { "--engine=port" });
 }

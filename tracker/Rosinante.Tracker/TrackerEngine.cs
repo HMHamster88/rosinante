@@ -58,7 +58,6 @@ public sealed class TrackerEngine : ITrackerEngine
     public bool TryGetCell(int pattern, int row, int channel, out TrackerCell cell) =>
         _module.TryGetCell(pattern, row, channel, out cell);
 
-    /// <summary>Diagnostic/test hook; not part of <see cref="ITrackerEngine"/>.</summary>
     public bool TryGetChannelState(int channel, out ChannelState state) =>
         _player.TryGetChannelState(channel, out state);
 

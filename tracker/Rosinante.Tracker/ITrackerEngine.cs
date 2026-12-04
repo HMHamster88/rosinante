@@ -1,4 +1,5 @@
 using System;
+using Rosinante.Tracker.Playback;
 
 namespace Rosinante.Tracker;
 
@@ -36,14 +37,39 @@ public interface ITrackerEngine : IDisposable
     int CurrentOrder { get; }
     int CurrentPattern { get; }
     int CurrentRow { get; }
+    int CurrentSpeed { get; }
+    int CurrentTempo { get; }
 
     double DurationSeconds { get; }
     double PositionSeconds { get; }
+
+    /// <summary>
+    /// Fires when a row is generated (order, pattern, row). Rows may be very
+    /// short, so polling the position between reads can miss them; this event
+    /// cannot.
+    /// </summary>
+    event Action<int, int, int>? RowStarted;
 
     /// <summary>Enabled = wrap at the song's restart point (gameplay default).</summary>
     void SetRepeat(bool repeat);
 
     void SeekToOrderRow(int order, int row);
+
+    /// <summary>
+    /// Row-level seek with an explicit display position. The row is the seek
+    /// granularity; <paramref name="startSeconds"/> places the transport
+    /// playhead at the requested time within that row's start.
+    /// </summary>
+    void SeekToOrderRow(int order, int row, double startSeconds);
+
+    /// <summary>Mutes one channel without stopping it; the mixer skips its output.</summary>
+    void SetChannelMute(int channel, bool muted);
+
+    /// <summary>Returns the current mute state of one channel.</summary>
+    bool GetChannelMute(int channel);
+
+    /// <summary>Reads a cheap snapshot of one playing channel, for UI highlighting.</summary>
+    bool TryGetChannelState(int channel, out ChannelState state);
 
     /// <summary>
     /// Fills <paramref name="interleavedStereo"/> with stereo frames (L,R,L,R…)
