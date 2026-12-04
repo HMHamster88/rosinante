@@ -161,9 +161,7 @@ public partial class TrackerPlayer : AudioStreamPlayer
         _lastPattern = -1;
         _ended = false;
 
-        _engine = TrackerEngineSelection.CreateEngine(module, data, rate);
-        if (TrackerEngineSelection.LastEngineWarning is string engineWarning)
-            GD.PushWarning("tracker engine: " + engineWarning);
+        _engine = new LibOpenMPTEngine(module, data, rate);
         _engine.SetRepeat(Loop);
         _engine.RowStarted += OnRowStarted;
         // The engine processes row 0 while constructing, before we can hear it.
@@ -264,7 +262,7 @@ public partial class TrackerPlayer : AudioStreamPlayer
         _pendingRowEvent = false;
     }
 
-    /// <summary>Enables looping; unlike SharpMod this needs no re-parse.</summary>
+    /// <summary>Enables looping without re-parsing the module.</summary>
     public void SetLoop(bool loop)
     {
         Loop = loop;

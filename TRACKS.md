@@ -11,7 +11,7 @@ $exe = "$env:TEMP\openmpt123\openmpt123\amd64\openmpt123.exe"
 Our side: the managed OpenMPT port (`tracker/`), measured two ways:
 `--track-info` prints the imported `LengthSeconds` (the value the loadout
 timeline normalises against), and `--render-one=FILE --render-limit=SECONDS`
-renders through `TrackerEngine.Read` with repeat disabled, reporting `ENDAT` or
+renders through `LibOpenMPTEngine.Read` with repeat disabled, reporting `ENDAT` or
 `LOOPAT` (the order where playback wraps).
 
 ```powershell

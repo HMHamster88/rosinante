@@ -144,7 +144,6 @@ public partial class Playground : Node2D
 
     public override void _Ready()
     {
-        EngineChoice.ConfigureFromCommandLine();
         GameSettings.Load();
         Loc.Load();
         Loc.SetLanguage(GameSettings.Language);

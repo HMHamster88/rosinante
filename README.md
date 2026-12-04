@@ -50,30 +50,28 @@ Options: `-GodotPath`, `-SkipTracker`, `-SkipImport`, `-Test`, `-Export`, `-Wind
 The script always builds the tracker in **Release**, because only that
 configuration refreshes `tracker/artifacts/Rosinante.Tracker.dll`.
 
-## Tracker engines
+## Tracker engine
 
-`--engine=port` (default) uses the standalone `Rosinante.Tracker` player.
-`--engine=libopenmpt` selects the LibOpenMPTSharp adapter when the sibling
-`libopenmpt-sharp` checkout was present at tracker build time. The adapter keeps
-the existing pattern/timeline metadata and only swaps the PCM producer, so the
-loadout UI and instrument ribbons are unchanged.
+`Rosinante.Tracker` uses **LibOpenMPTSharp** exclusively for playback. This is a
+pure-C# port of libopenmpt; there is no in-tree playback engine or native
+dependency. The tracker build references the sibling `../libopenmpt-sharp`
+checkout and copies `LibOpenMPTSharp.dll` next to `Rosinante.Tracker.dll` in
+`tracker/artifacts`. Keep the two repositories side by side when building the
+tracker.
 
-The tracker build defines `LIBOPENMPT_AVAILABLE` and copies
-`LibOpenMPTSharp.dll` next to `Rosinante.Tracker.dll` in `tracker/artifacts`.
-If the sibling checkout is missing, the project still builds the classic engine
-and `--engine=libopenmpt` warns before falling back.
+The adapter keeps the existing pattern/timeline metadata from the in-tree
+loaders and uses LibOpenMPTSharp for the PCM stream, so the loadout UI and
+instrument ribbons are unchanged.
 
 Seeks pre-roll up to two seconds of playback silently before the target row.
 That rebuilds sustained notes, portamento slides and sample positions, so
 seeking into the middle of a pattern matches continuous playback instead of
 starting from an empty channel state. The pre-roll also passes the target row's
 speed/tempo, avoiding the "double speed" seek that a reset to module defaults
-would cause. Both engines can be
-compared with the existing diagnostics:
+would cause.
 
 ```powershell
-& $godot --headless --path . -- --engine=libopenmpt --render-one=ELYSIUM.MOD --render-limit=5
-& $godot --headless --path . -- --engine=port --render-one=ELYSIUM.MOD --render-limit=5
+& $godot --headless --path . -- --render-one=ELYSIUM.MOD --render-limit=5
 ```
 
 M0 scene (`scenes/Boot.tscn`, optional) plays `tests/music/rosinante_test.mod` and prints

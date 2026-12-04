@@ -68,26 +68,6 @@ public sealed class ItLoaderTests
     }
 
     [Theory]
-    [InlineData("Foregone.it", 0.99)]
-    public void LibraryModulesTrackTheOpenMptEnvelope(string name, double threshold)
-    {
-        ReferenceTrack reference = ReferenceJson.Read(
-            Path.Combine(RepoPaths.Reference, name + ".json"));
-        EnvelopeData envelope = RenderEnvelope(name, 44100);
-
-        double cosine = SignalCompare.EnvelopeCosine(envelope, reference.Envelope);
-        double oursRms = Math.Sqrt(envelope.Rms.Select(v => (double)v * v).Average());
-        double refRms = Math.Sqrt(reference.Envelope.Rms.Select(v => (double)v * v).Average());
-        double levelDb = 20 * Math.Log10(Math.Max(1e-9, oursRms) / Math.Max(1e-9, refRms));
-
-        _output.WriteLine($"{name}: envelope {cosine:F5} (gate {threshold:F2}), " +
-                          $"level {levelDb:+0.00;-0.00} dB");
-
-        Assert.True(cosine > threshold, $"{name}: envelope cosine {cosine:F4} is too low");
-        Assert.InRange(levelDb, -4.0, 4.0);
-    }
-
-    [Theory]
     [InlineData("Foregone.it")]
     public void DurationsMatchTheReference(string name)
     {
@@ -96,29 +76,6 @@ public sealed class ItLoaderTests
         double ours = SongLength.Seconds(Load(name));
         _output.WriteLine($"{name}: {ours:F3}s vs reference {reference.DurationSeconds:F3}s");
         Assert.InRange(ours, reference.DurationSeconds - 0.3, reference.DurationSeconds + 0.15);
-    }
-
-    private static EnvelopeData RenderEnvelope(string name, int sampleRate)
-    {
-        TrackerModule module = Load(name);
-        using var engine = new TrackerEngine(module, sampleRate);
-        engine.SetRepeat(false);
-
-        int frames = (int)Math.Round((engine.DurationSeconds + 0.1) * sampleRate);
-        var audio = new float[frames * 2];
-        int written = 0;
-        while (written < frames)
-        {
-            int read = engine.Read(audio.AsSpan(written * 2));
-            if (read == 0) break;
-            written += read;
-        }
-
-        var pcm = new short[written * 2];
-        for (int i = 0; i < pcm.Length; i++)
-            pcm[i] = (short)Math.Clamp(audio[i] * 32768f, short.MinValue, short.MaxValue);
-
-        return EnvelopeBuilder.Build(pcm, 2, sampleRate);
     }
 
     private static TrackerModule Load(string name) =>

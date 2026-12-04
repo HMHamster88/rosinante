@@ -10,19 +10,12 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <IsPackable>false</IsPackable>
-
-    <!-- Optional sibling-repo reference until LibOpenMPTSharp is on NuGet.
-         Override LibOpenMPTSharpProject to point at another checkout, or set it
-         to a missing path to build the classic engine only. -->
-    <LibOpenMPTSharpProject>$(MSBuildThisFileDirectory)..\..\..\libopenmpt-sharp\src\LibOpenMPTSharp\LibOpenMPTSharp.csproj</LibOpenMPTSharpProject>
   </PropertyGroup>
 
-  <PropertyGroup Condition="Exists('$(LibOpenMPTSharpProject)')">
-    <DefineConstants>$(DefineConstants);LIBOPENMPT_AVAILABLE</DefineConstants>
-  </PropertyGroup>
-
-  <ItemGroup Condition="Exists('$(LibOpenMPTSharpProject)')">
-    <ProjectReference Include="$(LibOpenMPTSharpProject)" />
+  <ItemGroup>
+    <!-- The only playback engine. Pattern/timeline metadata still comes from
+         the in-tree loaders; audio comes from LibOpenMPTSharp. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\..\libopenmpt-sharp\src\LibOpenMPTSharp\LibOpenMPTSharp.csproj" />
   </ItemGroup>
 
   <Target Name="CopyTrackerArtifact" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">

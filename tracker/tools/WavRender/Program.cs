@@ -114,8 +114,9 @@ internal static class Program
     private static void Render(string file, string outputDir, int sampleRate,
         double tailSeconds, float[] buffer)
     {
-        TrackerModule module = TrackerLoader.Load(File.ReadAllBytes(file));
-        using var engine = new TrackerEngine(module, sampleRate);
+        byte[] data = File.ReadAllBytes(file);
+        TrackerModule module = TrackerLoader.Load(data);
+        using var engine = new LibOpenMPTEngine(module, data, sampleRate);
         engine.SetRepeat(false);
 
         long target = (long)Math.Round((engine.DurationSeconds + tailSeconds) * sampleRate);

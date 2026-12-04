@@ -1,4 +1,3 @@
-#if LIBOPENMPT_AVAILABLE
 using System;
 using System.Collections.Generic;
 using LibOpenMPT;
@@ -13,9 +12,8 @@ namespace Rosinante.Tracker;
 /// <see cref="TrackerModule"/> parse so the UI keeps the same cell and sample
 /// model; only playback is delegated to LibOpenMPTSharp.
 ///
-/// One instance owns one module and is not thread-safe, matching
-/// <see cref="TrackerEngine"/>: the audio thread drives <see cref="Read"/> and
-/// the main thread may seek between frames.
+/// One instance owns one module and is not thread-safe: the audio thread drives
+/// <see cref="Read"/> and the main thread may seek between frames.
 /// </summary>
 public sealed class LibOpenMPTEngine : ITrackerEngine
 {
@@ -218,4 +216,3 @@ public sealed class LibOpenMPTEngine : ITrackerEngine
         _engine.Dispose();
     }
 }
-#endif

@@ -20,9 +20,9 @@ public sealed record TrackerSongInfo(
 }
 
 /// <summary>
-/// The only surface the game uses to drive music. Implemented by the current
-/// SharpMod adapter and (from M2) by the managed port; gameplay code never sees
-/// format-specific types.
+/// The only surface the game uses to drive music. Implemented by
+/// <see cref="LibOpenMPTEngine"/>; gameplay code never sees format-specific
+/// types.
 /// </summary>
 public interface ITrackerEngine : IDisposable
 {

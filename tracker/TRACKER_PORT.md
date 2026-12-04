@@ -1,5 +1,10 @@
 # Managed OpenMPT port (`tracker/`)
 
+> **Engine note (current):** the in-tree playback engine described below has
+> been removed. `Rosinante.Tracker` now uses LibOpenMPTSharp for audio; the
+> in-tree loaders still provide pattern/timeline metadata. Runtime engine
+> selection (`--engine=...`) no longer exists.
+>
 > **Fixture note (current):** `Godown.xm`, `Run.it`, `Organic.it` and
 > `Uttitle.it` were removed from the repository because their distribution rights
 > were unclear. Comparison scores below that mention them are a historical

@@ -10,9 +10,9 @@ using Xunit;
 namespace Rosinante.Tracker.Tests;
 
 /// <summary>
-/// Integration checks for the LibOpenMPTSharp playback adapter. These do not
-/// compare audio with the classic engine; the port's bit-exact rendering is
-/// covered by LibOpenMPTSharp's own native/golden suites.
+/// Integration checks for the LibOpenMPTSharp playback adapter. Rendering
+/// bit-exactness is covered by LibOpenMPTSharp's own native/golden suites; these
+/// tests cover the Rosinante-facing adapter, seek and metadata paths.
 /// </summary>
 public sealed class LibOpenMPTEngineTests
 {

@@ -1373,7 +1373,7 @@ public partial class SmokeTests : Node
         }
 
         var module = Rosinante.Tracker.Loaders.TrackerLoader.Load(tracks[0].Song.Data);
-        using var engine = new Rosinante.Tracker.TrackerEngine(module, 22050);
+        using var engine = new Rosinante.Tracker.LibOpenMPTEngine(module, tracks[0].Song.Data, 22050);
         engine.SetRepeat(false);
 
         int rows = 0;

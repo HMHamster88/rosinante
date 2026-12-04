@@ -20,7 +20,6 @@ public partial class MainMenu : Control
 
     public override void _Ready()
     {
-        EngineChoice.ConfigureFromCommandLine();
         GameSettings.Load();
         Loc.Load();
         Loc.SetLanguage(GameSettings.Language);
@@ -181,10 +180,8 @@ public partial class MainMenu : Control
                 try
                 {
                     var module = Rosinante.Tracker.Loaders.TrackerLoader.Load(track.Song.Data);
-                    using var engine = Rosinante.Tracker.TrackerEngineSelection.CreateEngine(
+                    using var engine = new Rosinante.Tracker.LibOpenMPTEngine(
                         module, track.Song.Data, 44100);
-                    if (Rosinante.Tracker.TrackerEngineSelection.LastEngineWarning is string engineWarning)
-                        GD.PushWarning("tracker engine: " + engineWarning);
                     engine.SetRepeat(false);
 
                     var buffer = new float[44100 * 2];
