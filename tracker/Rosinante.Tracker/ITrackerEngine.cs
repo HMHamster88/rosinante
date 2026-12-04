@@ -56,11 +56,21 @@ public interface ITrackerEngine : IDisposable
     void SeekToOrderRow(int order, int row);
 
     /// <summary>
+    /// Seeks with the speed/tempo that are in effect at the target row. Without
+    /// them the engine resets to the module defaults, which changes the row rate
+    /// for sections that use a different speed.
+    /// </summary>
+    void SeekToOrderRow(int order, int row, int speed, int tempo);
+
+    /// <summary>
     /// Row-level seek with an explicit display position. The row is the seek
     /// granularity; <paramref name="startSeconds"/> places the transport
     /// playhead at the requested time within that row's start.
     /// </summary>
     void SeekToOrderRow(int order, int row, double startSeconds);
+
+    /// <summary>Row-level seek with display position and row speed/tempo.</summary>
+    void SeekToOrderRow(int order, int row, double startSeconds, int speed, int tempo);
 
     /// <summary>Mutes one channel without stopping it; the mixer skips its output.</summary>
     void SetChannelMute(int channel, bool muted);

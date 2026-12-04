@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Rosinante.Tracker.Loaders;
 using Rosinante.Tracker.Modules;
+using Rosinante.Tracker.Playback;
 using Xunit;
 
 namespace Rosinante.Tracker.Tests;
@@ -85,6 +87,24 @@ public sealed class LibOpenMPTEngineTests
 
         Assert.True(engine.Read(audio) > 0);
         Assert.InRange(engine.PositionSeconds, 0.5, 1.5);
+    }
+
+    [Fact]
+    public void SeekUsesTheRowsSpeedAndTempo()
+    {
+        byte[] data = File.ReadAllBytes(Path.Combine(RepoPaths.Music, "2nd_pm.s3m"));
+        TrackerModule module = TrackerLoader.Load(data);
+        RowTiming target = SongLength.Rows(module).First(r => r.Order == 65 && r.Row == 0);
+
+        using var engine = new LibOpenMPTEngine(module, data, Rate);
+        engine.SeekToOrderRow(target.Order, target.Row, target.StartSeconds, target.Speed, target.Tempo);
+
+        int frames = (int)(Rate * 0.25);
+        var audio = new float[frames * 2];
+        Assert.Equal(frames, engine.Read(audio));
+        Assert.Equal(target.Speed, engine.CurrentSpeed);
+        Assert.Equal(target.Tempo, engine.CurrentTempo);
+        Assert.InRange(engine.CurrentRow, 1, 3);
     }
 
     [Fact]

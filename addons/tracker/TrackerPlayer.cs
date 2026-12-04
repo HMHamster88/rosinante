@@ -48,6 +48,7 @@ public partial class TrackerPlayer : AudioStreamPlayer
 
     private TrackerModule? _module;
     private ITrackerEngine? _engine;
+    private IReadOnlyList<RowTiming>? _seekRows;
     private AudioStreamGenerator? _generator;
     private AudioStreamGeneratorPlayback? _playback;
     private float[] _pcm = [];
@@ -151,6 +152,7 @@ public partial class TrackerPlayer : AudioStreamPlayer
         int rate = (int)Math.Max(8000f, MixRate);
 
         _module = module;
+        _seekRows = null;
         _pcm = new float[chunk * 2];
         _frames = new Vector2[chunk];
         _channelInstrument = new int[Math.Max(1, module.ChannelCount)];
@@ -275,15 +277,15 @@ public partial class TrackerPlayer : AudioStreamPlayer
     public void SeekToOrderRow(int order, int row, double displaySeconds) =>
         SeekToOrderRowCore(order, row, displaySeconds);
 
-    private void SeekToOrderRowCore(int order, int row, double? displaySeconds)
+    private void SeekToOrderRowCore(int order, int row, double? displaySeconds, int speed = 0, int tempo = 0)
     {
         if (_engine == null) return;
 
         _suppressRowEvents = true;
         if (displaySeconds.HasValue)
-            _engine.SeekToOrderRow(order, row, displaySeconds.Value);
+            _engine.SeekToOrderRow(order, row, displaySeconds.Value, speed, tempo);
         else
-            _engine.SeekToOrderRow(order, row);
+            _engine.SeekToOrderRow(order, row, speed, tempo);
         _suppressRowEvents = false;
         ResetRowState();
         _pendingRowEvent = true;
@@ -302,29 +304,28 @@ public partial class TrackerPlayer : AudioStreamPlayer
     /// <summary>Seeks to the row containing the requested time (binary search).</summary>
     public void SeekToSeconds(double seconds)
     {
-        if (_engine == null || _engine.DurationSeconds <= 0) return;
+        if (_engine == null || _engine.DurationSeconds <= 0 || _module == null) return;
 
         double target = Math.Clamp(seconds, 0.0, _engine.DurationSeconds);
-        TrackerSong? song = Song;
-        float[] starts = song?.RowStartSeconds ?? [];
-        int[] orders = song?.RowOrder ?? [];
-        int[] rows = song?.RowRow ?? [];
 
-        if (starts.Length == 0 || orders.Length != starts.Length || rows.Length != starts.Length)
+        // Use the live module's row walk rather than the imported timeline so
+        // the seek also knows the speed/tempo in effect at the target row.
+        _seekRows ??= SongLength.Rows(_module);
+        IReadOnlyList<RowTiming> rows = _seekRows;
+        if (rows.Count == 0)
         {
-            // Older resources: fall back to the proportional order jump.
             double fraction = Math.Clamp(target / _engine.DurationSeconds, 0.0, 1.0);
             SeekToOrderRow((int)(fraction * _engine.OrderCount), 0);
             return;
         }
 
         int low = 0;
-        int high = starts.Length - 1;
+        int high = rows.Count - 1;
         int found = 0;
         while (low <= high)
         {
             int middle = (low + high) / 2;
-            if (starts[middle] <= target)
+            if (rows[middle].StartSeconds <= target)
             {
                 found = middle;
                 low = middle + 1;
@@ -335,7 +336,8 @@ public partial class TrackerPlayer : AudioStreamPlayer
             }
         }
 
-        SeekToOrderRow(orders[found], rows[found], target);
+        RowTiming timing = rows[found];
+        SeekToOrderRowCore(timing.Order, timing.Row, target, timing.Speed, timing.Tempo);
     }
 
     /// <summary>Mutes/unmutes one engine channel without stopping playback.</summary>

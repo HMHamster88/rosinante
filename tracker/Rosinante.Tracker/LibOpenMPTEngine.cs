@@ -58,9 +58,21 @@ public sealed class LibOpenMPTEngine : ITrackerEngine
         _positionOffsetSeconds = 0;
     }
 
+    public void SeekToOrderRow(int order, int row, int speed, int tempo)
+    {
+        _engine.SeekToOrderRow(order, row, speed, tempo);
+        _positionOffsetSeconds = 0;
+    }
+
     public void SeekToOrderRow(int order, int row, double startSeconds)
     {
         _engine.SeekToOrderRow(order, row);
+        _positionOffsetSeconds = Math.Clamp(startSeconds, 0, DurationSeconds);
+    }
+
+    public void SeekToOrderRow(int order, int row, double startSeconds, int speed, int tempo)
+    {
+        _engine.SeekToOrderRow(order, row, speed, tempo);
         _positionOffsetSeconds = Math.Clamp(startSeconds, 0, DurationSeconds);
     }
 

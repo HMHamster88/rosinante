@@ -4,13 +4,19 @@ using Rosinante.Tracker.Modules;
 
 namespace Rosinante.Tracker.Playback;
 
-/// <summary>One row visited by the song-length walk, with its exact start time.</summary>
+/// <summary>
+/// One row visited by the song-length walk, with its exact start time and the
+/// speed/tempo that are in effect when the row starts (before the row's own
+/// speed/tempo effects run).
+/// </summary>
 public readonly record struct RowTiming(
     int Order,
     int Pattern,
     int Row,
     double StartSeconds,
-    double DurationSeconds);
+    double DurationSeconds,
+    int Speed,
+    int Tempo);
 
 /// <summary>
 /// First-pass song length, in seconds. Walks the order list exactly like the
@@ -27,7 +33,7 @@ public static class SongLength
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleRate);
 
         double end = 0;
-        Walk(module, sampleRate, static (int _, int _, int _, double start, double duration, ref double state) =>
+        Walk(module, sampleRate, static (int _, int _, int _, double start, double duration, int _, int _, ref double state) =>
             state = Math.Max(state, start + duration), ref end);
         return end;
     }
@@ -44,13 +50,15 @@ public static class SongLength
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleRate);
 
         var rows = new List<RowTiming>();
-        Walk(module, sampleRate, (int order, int pattern, int row, double start, double duration, ref List<RowTiming> state) =>
-            state.Add(new RowTiming(order, pattern, row, start, duration)), ref rows);
+        Walk(module, sampleRate, (int order, int pattern, int row, double start, double duration,
+            int speed, int tempo, ref List<RowTiming> state) =>
+            state.Add(new RowTiming(order, pattern, row, start, duration, speed, tempo)), ref rows);
         return rows;
     }
 
     private delegate void RowVisitor<TState>(
-        int order, int pattern, int row, double start, double duration, ref TState state);
+        int order, int pattern, int row, double start, double duration,
+        int speed, int tempo, ref TState state);
 
     private static void Walk<TState>(TrackerModule module, int sampleRate,
         RowVisitor<TState> visit, ref TState state)
@@ -82,6 +90,7 @@ public static class SongLength
             bool hasJump = false;
             int loopJumpRow = -1;
 
+            int oldSpeed = speed;
             int oldTempo = tempo;
 
             for (int channel = 0; channel < module.ChannelCount; channel++)
@@ -136,7 +145,7 @@ public static class SongLength
             long tick = TickSamples(sampleRate, tempo);
             double rowDuration = (firstTick + (rowTicks - 1) * tick) / (double)sampleRate;
 
-            visit(order, pattern, row, seconds, rowDuration, ref state);
+            visit(order, pattern, row, seconds, rowDuration, oldSpeed, oldTempo, ref state);
             seconds += rowDuration;
 
             patternDelay = 0;

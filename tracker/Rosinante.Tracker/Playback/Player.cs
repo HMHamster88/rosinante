@@ -163,6 +163,25 @@ public sealed class Player
         _positionOffsetSeconds = Math.Clamp(startSeconds, 0, DurationSeconds);
     }
 
+    /// <summary>
+    /// Row-level seek with the speed/tempo in effect at the target. A plain
+    /// seek uses the module defaults, which can change the row rate.
+    /// </summary>
+    public void SeekToOrderRow(int order, int row, int speed, int tempo)
+    {
+        SeekToOrderRow(order, row);
+        if (speed > 0) _speed = speed;
+        if (tempo > 0) _tempo = tempo;
+    }
+
+    /// <summary>Row-level seek with display position and row speed/tempo.</summary>
+    public void SeekToOrderRow(int order, int row, double startSeconds, int speed, int tempo)
+    {
+        SeekToOrderRow(order, row, startSeconds);
+        if (speed > 0) _speed = speed;
+        if (tempo > 0) _tempo = tempo;
+    }
+
     public int Read(Span<float> destination)
     {
         int requested = destination.Length / 2;
