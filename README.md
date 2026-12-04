@@ -63,7 +63,7 @@ The tracker build defines `LIBOPENMPT_AVAILABLE` and copies
 If the sibling checkout is missing, the project still builds the classic engine
 and `--engine=libopenmpt` warns before falling back.
 
-Seeks pre-roll up to eight seconds of playback silently before the target row.
+Seeks pre-roll up to two seconds of playback silently before the target row.
 That rebuilds sustained notes, portamento slides and sample positions, so
 seeking into the middle of a pattern matches continuous playback instead of
 starting from an empty channel state. The pre-roll also passes the target row's

@@ -24,7 +24,7 @@ public sealed class LibOpenMPTEngine : ITrackerEngine
     /// sustained notes, portamento state and sample positions so a seek in the
     /// middle of a pattern sounds like continuous playback.
     /// </summary>
-    private const double PreRollSeconds = 8.0;
+    private const double PreRollSeconds = 2.0;
 
     private readonly TrackerModule _module;
     private readonly Module _engine;
