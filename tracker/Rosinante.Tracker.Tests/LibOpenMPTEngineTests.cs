@@ -108,6 +108,27 @@ public sealed class LibOpenMPTEngineTests
     }
 
     [Fact]
+    public void SeekPreRollMatchesContinuousPlayback()
+    {
+        // 4:07 (247 s) is in the middle of sustained tone-portamento notes.
+        // A plain reset loses them; the adapter's short pre-roll must rebuild
+        // exactly the state continuous playback has at that row.
+        byte[] data = File.ReadAllBytes(Path.Combine(RepoPaths.Music, "2nd_pm.s3m"));
+        TrackerModule module = TrackerLoader.Load(data);
+        RowTiming target = SongLength.Rows(module).First(r => r.Order == 71 && r.Row == 21);
+
+        using var continuous = new LibOpenMPTEngine(module, data, Rate);
+        Skip(continuous, target.StartSeconds);
+        float[] expected = ReadExact(continuous, Rate / 2);
+
+        using var seek = new LibOpenMPTEngine(module, data, Rate);
+        seek.SeekToOrderRow(target.Order, target.Row, target.StartSeconds, target.Speed, target.Tempo);
+        float[] actual = ReadExact(seek, Rate / 2);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
     public void RepeatCanResumeAnEndedSong()
     {
         byte[] data = File.ReadAllBytes(Fixture("audio-notes.mod"));
@@ -127,6 +148,37 @@ public sealed class LibOpenMPTEngineTests
         Assert.False(engine.Ended);
         Assert.True(engine.Read(audio) > 0);
         Assert.False(engine.Ended);
+    }
+
+    private static void Skip(ITrackerEngine engine, double seconds)
+    {
+        long frames = (long)Math.Round(seconds * Rate);
+        var buffer = new float[4096 * 2];
+        long done = 0;
+        while (done < frames)
+        {
+            int want = (int)Math.Min(4096, frames - done);
+            int got = engine.Read(buffer.AsSpan(0, want * 2));
+            if (got <= 0)
+                break;
+            done += got;
+        }
+    }
+
+    private static float[] ReadExact(ITrackerEngine engine, int frames)
+    {
+        var audio = new float[frames * 2];
+        int done = 0;
+        while (done < frames)
+        {
+            int got = engine.Read(audio.AsSpan(done * 2));
+            if (got <= 0)
+                break;
+            done += got;
+        }
+        if (done < frames)
+            Array.Resize(ref audio, done * 2);
+        return audio;
     }
 
     private static string Fixture(string name) =>
