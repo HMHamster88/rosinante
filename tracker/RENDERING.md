@@ -7,7 +7,7 @@ referenced by the game and ships nothing. No native code is involved.
 ## Build and render the library
 
 ```powershell
-dotnet build tracker/Rosinante.Tracker.sln -c Release
+dotnet build tracker/Rosinante.Music.sln -c Release
 dotnet run --project tracker/tools/WavRender -c Release -- --out build/renders/ours
 ```
 

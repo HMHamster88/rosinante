@@ -1,10 +1,10 @@
 using Godot;
 using System;
 using System.Collections.Generic;
-using Rosinante.Tracker;
-using Rosinante.Tracker.Loaders;
-using Rosinante.Tracker.Modules;
-using Rosinante.Tracker.Playback;
+using Rosinante.Music;
+using Rosinante.Music.Loaders;
+using Rosinante.Music.Modules;
+using Rosinante.Music.Playback;
 
 namespace Rosinante.TrackerGodot;
 
@@ -308,7 +308,7 @@ public partial class TrackerPlayer : AudioStreamPlayer
 
         // Use the live module's row walk rather than the imported timeline so
         // the seek also knows the speed/tempo in effect at the target row.
-        _seekRows ??= Rosinante.Tracker.Playback.SongLength.Rows(_module);
+        _seekRows ??= Rosinante.Music.Playback.SongLength.Rows(_module);
         IReadOnlyList<RowTiming> rows = _seekRows;
         if (rows.Count == 0)
         {
@@ -468,7 +468,7 @@ public partial class TrackerPlayer : AudioStreamPlayer
 
         int[] lastInstrument = new int[channels];
 
-        foreach (RowTiming timing in Rosinante.Tracker.Playback.SongLength.Rows(module))
+        foreach (RowTiming timing in Rosinante.Music.Playback.SongLength.Rows(module))
         {
             if (timing.Pattern < 0 || timing.Pattern >= module.Patterns.Count)
                 continue;

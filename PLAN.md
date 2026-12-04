@@ -38,7 +38,7 @@ You fly the **Rosinante**, a near-future gunship, through an asteroid field swar
 **Tracker integration:**
 
 1. `tracker/` is a standalone solution; build it in Release once.
-2. `Rosinante.csproj` references `tracker/artifacts/Rosinante.Tracker.dll` with `Private=true`.
+2. `Rosinante.csproj` references `tracker/artifacts/Rosinante.Music.dll` with `Private=true`.
 3. Enable the **Rosinante Tracker** editor plugin (`addons/tracker/`), which registers the module importer.
 4. Create `Rosinante.sln` (Godot's .NET export requires it).
 

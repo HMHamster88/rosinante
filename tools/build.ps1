@@ -15,10 +15,10 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
 $root = Split-Path -Parent $PSScriptRoot
-$trackerProject = Join-Path $root "tracker\Rosinante.Tracker\Rosinante.Tracker.csproj"
-$trackerArtifact = Join-Path $root "tracker\artifacts\Rosinante.Tracker.dll"
+$trackerProject = Join-Path $root "tracker\Rosinante.Music\Rosinante.Music.csproj"
+$trackerArtifact = Join-Path $root "tracker\artifacts\Rosinante.Music.dll"
 $gameSolution = Join-Path $root "Rosinante.sln"
-$testsProject = Join-Path $root "tracker\Rosinante.Tracker.Tests\Rosinante.Tracker.Tests.csproj"
+$testsProject = Join-Path $root "tracker\Rosinante.Music.Tests\Rosinante.Music.Tests.csproj"
 $exportDir = Join-Path $root "build\windows"
 $exportExe = Join-Path $exportDir "Rosinante.exe"
 
@@ -55,7 +55,7 @@ try {
         Write-Host "==> Skipping tracker build (artifact present)." -ForegroundColor DarkGray
     }
     else {
-        # The game references tracker/artifacts/Rosinante.Tracker.dll. The
+        # The game references tracker/artifacts/Rosinante.Music.dll. The
         # artifact is copied only for Release builds, so always build it Release.
         Invoke-Step "Build tracker (Release artifact)" {
             dotnet build $trackerProject -c Release

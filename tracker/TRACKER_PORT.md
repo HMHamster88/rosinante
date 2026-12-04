@@ -1,7 +1,7 @@
 # Managed OpenMPT port (`tracker/`)
 
 > **Engine note (current):** the in-tree playback engine described below has
-> been removed. `Rosinante.Tracker` now uses LibOpenMPTSharp for audio; the
+> been removed. `Rosinante.Music` now uses LibOpenMPTSharp for audio; the
 > in-tree loaders still provide pattern/timeline metadata. Runtime engine
 > selection (`--engine=...`) no longer exists.
 >
@@ -172,7 +172,7 @@ loaders, so `.umx` files work everywhere a module does.
 
 - The game now runs entirely on the managed port. `addons/sharpmod/` and
   `Engine/SharpMod.Engine.csproj` are gone; the only tracker dependency is
-  `tracker/artifacts/Rosinante.Tracker.dll` (copied into the export).
+  `tracker/artifacts/Rosinante.Music.dll` (copied into the export).
 - `addons/tracker/` replaces the addon surface one-for-one:
   `TrackerSong` (resource/importer format v8), `TrackerPlayer`
   (`AudioStreamGenerator` + the same `RowChanged`/`PatternChanged` signals and
@@ -408,11 +408,11 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 
 | Path | Purpose | Ships |
 | --- | --- | --- |
-| `tracker/Rosinante.Tracker/` | The port: `ITrackerEngine`, cell model, loaders, player, mixer | as a DLL |
-| `tracker/Rosinante.Tracker.Testing/` | Synthetic MOD/IT writers, fixture catalog, WAV/envelope helpers, reference schema | no |
-| `tracker/Rosinante.Tracker.Tests/` | xUnit suite (`dotnet test`) | no |
+| `tracker/Rosinante.Music/` | The port: `ITrackerEngine`, cell model, loaders, player, mixer | as a DLL |
+| `tracker/Rosinante.Music.Testing/` | Synthetic MOD/IT writers, fixture catalog, WAV/envelope helpers, reference schema | no |
+| `tracker/Rosinante.Music.Tests/` | xUnit suite (`dotnet test`) | no |
 | `tracker/tools/ReferenceGen/` | Dev-only driver that regenerates fixtures and the reference pack | no |
-| `tracker/Rosinante.Tracker.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests and 14 IT fixtures | no |
+| `tracker/Rosinante.Music.Tests/Fixtures/Modules/` | 18 committed synthetic MODs + manifests and 14 IT fixtures | no |
 | `tracker/reference/` | Committed ground truth for the shipped library | no |
 | `tracker/corpus/` | Upstream OpenMPT fixtures (`test.mod`, `test.s3m`, `test.xm`) | no |
 | `tracker/artifacts/` | Release build output consumed by the game (git-ignored) | DLL |
@@ -422,12 +422,12 @@ Absolute-level gates (±4 dB) now run alongside the envelope gates.
 The tracker is a standalone solution; the game never builds its projects.
 
 ```powershell
-dotnet build tracker/Rosinante.Tracker.sln -c Release    # writes tracker/artifacts/
-dotnet test  tracker/Rosinante.Tracker.Tests/Rosinante.Tracker.Tests.csproj -c Debug
+dotnet build tracker/Rosinante.Music.sln -c Release    # writes tracker/artifacts/
+dotnet test  tracker/Rosinante.Music.Tests/Rosinante.Music.Tests.csproj -c Debug
 dotnet build Rosinante.sln -c Debug                      # consumes the DLL
 ```
 
-`Rosinante.csproj` references `tracker/artifacts/Rosinante.Tracker.dll` with
+`Rosinante.csproj` references `tracker/artifacts/Rosinante.Music.dll` with
 `Private=true`, so the assembly is copied to the game output and into the
 export. The artifact is git-ignored: a fresh clone builds the tracker solution
 once, and the game build fails with that instruction if the DLL is missing.
@@ -473,7 +473,7 @@ needed for the reference pack.
 ```powershell
 # Synthetic fixtures + manifests (also writes the fourteen IT fixtures)
 dotnet run --project tracker/tools/ReferenceGen -- fixtures `
-  --out tracker/Rosinante.Tracker.Tests/Fixtures/Modules
+  --out tracker/Rosinante.Music.Tests/Fixtures/Modules
 
 # Reference pack (render settings must stay fixed: 44.1 kHz stereo, 16-bit,
 # no dither, 8-tap interpolation, openmpt123 default ramping)
@@ -482,12 +482,12 @@ dotnet run --project tracker/tools/ReferenceGen -- references `
   --openmpt $openmpt `
   --out tracker/reference `
   --music assets/music --music tests/music `
-  --music tracker/Rosinante.Tracker.Tests/Fixtures/Modules
+  --music tracker/Rosinante.Music.Tests/Fixtures/Modules
 
 # One module only (replaces the scan for that run)
 dotnet run --project tracker/tools/ReferenceGen -- references `
   --openmpt $openmpt --out tracker/reference `
-  --file tracker/Rosinante.Tracker.Tests/Fixtures/Modules/it-instrument.it
+  --file tracker/Rosinante.Music.Tests/Fixtures/Modules/it-instrument.it
 ```
 
 `tracker/reference` is about 15.8 MB. Do not add rendered WAVs next to the
@@ -510,7 +510,7 @@ each module into a temp directory first (a test enforces this).
 
 OpenMPT is BSD-3-Clause. A translation is a derivative work, so:
 
-- `tracker/Rosinante.Tracker/LICENSE-OPENMPT` carries the upstream notice;
+- `tracker/Rosinante.Music/LICENSE-OPENMPT` carries the upstream notice;
 - every ported file starts with `Port of <path> (OpenMPT 1.32.12, rev 25840).
   BSD-3-Clause.`;
 - the upstream test modules in `tracker/corpus/` keep their BSD terms.

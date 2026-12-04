@@ -6,9 +6,9 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Rosinante.Tracker.Testing;
-using Rosinante.Tracker.Testing.Reference;
-using Rosinante.Tracker.Testing.Synthetic;
+using Rosinante.Music.Testing;
+using Rosinante.Music.Testing.Reference;
+using Rosinante.Music.Testing.Synthetic;
 
 namespace Rosinante.Tools.ReferenceGen;
 

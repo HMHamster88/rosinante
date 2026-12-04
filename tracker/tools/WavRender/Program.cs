@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Rosinante.Tracker;
-using Rosinante.Tracker.Loaders;
-using Rosinante.Tracker.Modules;
-using Rosinante.Tracker.Testing;
+using Rosinante.Music;
+using Rosinante.Music.Loaders;
+using Rosinante.Music.Modules;
+using Rosinante.Music.Testing;
 
 namespace Rosinante.Tools.WavRender;
 
@@ -78,7 +78,7 @@ internal static class Program
         outputDir = Path.GetFullPath(outputDir);
         Directory.CreateDirectory(outputDir);
 
-        Console.WriteLine($"Rosinante.Tracker WAV render");
+        Console.WriteLine($"Rosinante.Music WAV render");
         Console.WriteLine($"  rate   {sampleRate} Hz, 16-bit stereo");
         Console.WriteLine($"  tail   {tailSeconds:0.###} s");
         Console.WriteLine($"  out    {outputDir}");

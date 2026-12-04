@@ -16,11 +16,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="Rosinante.Tracker">
-      <HintPath>$(MSBuildThisFileDirectory)tracker\artifacts\Rosinante.Tracker.dll</HintPath>
+    <Reference Include="Rosinante.Music">
+      <HintPath>$(MSBuildThisFileDirectory)tracker\artifacts\Rosinante.Music.dll</HintPath>
       <Private>true</Private>
     </Reference>
-    <!-- Copied by the tracker build; keep it beside Rosinante.Tracker.dll at runtime. -->
+    <!-- Copied by the tracker build; keep it beside Rosinante.Music.dll at runtime. -->
     <Reference Include="LibOpenMPTSharp">
       <HintPath>$(MSBuildThisFileDirectory)tracker\artifacts\LibOpenMPTSharp.dll</HintPath>
       <Private>true</Private>
@@ -29,10 +29,10 @@
 
   <!-- Fail early with an actionable message instead of a missing-assembly error. -->
   <Target Name="CheckTrackerAssembly" BeforeTargets="ResolveAssemblyReferences">
-    <Error Condition="!Exists('$(MSBuildThisFileDirectory)tracker\artifacts\Rosinante.Tracker.dll')"
-           Text="Rosinante.Tracker.dll is missing. Build the tracker solution first: dotnet build tracker/Rosinante.Tracker.sln -c Release" />
+    <Error Condition="!Exists('$(MSBuildThisFileDirectory)tracker\artifacts\Rosinante.Music.dll')"
+           Text="Rosinante.Music.dll is missing. Build the tracker solution first: dotnet build tracker/Rosinante.Music.sln -c Release" />
     <Error Condition="!Exists('$(MSBuildThisFileDirectory)tracker\artifacts\LibOpenMPTSharp.dll')"
-           Text="LibOpenMPTSharp.dll is missing. Build the tracker solution first: dotnet build tracker/Rosinante.Tracker.sln -c Release" />
+           Text="LibOpenMPTSharp.dll is missing. Build the tracker solution first: dotnet build tracker/Rosinante.Music.sln -c Release" />
   </Target>
 
 </Project>

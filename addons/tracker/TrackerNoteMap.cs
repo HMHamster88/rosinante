@@ -1,7 +1,7 @@
 using System;
-using Rosinante.Tracker;
-using Rosinante.Tracker.Modules;
-using Rosinante.Tracker.Tables;
+using Rosinante.Music;
+using Rosinante.Music.Modules;
+using Rosinante.Music.Tables;
 
 namespace Rosinante.TrackerGodot;
 

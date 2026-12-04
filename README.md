@@ -17,7 +17,7 @@ Full design and milestones: [PLAN.md](PLAN.md).
 pwsh ./tools/make_test_mod.ps1
 
 # 2. Build the standalone tracker, then the game
-dotnet build tracker/Rosinante.Tracker.sln -c Release
+dotnet build tracker/Rosinante.Music.sln -c Release
 dotnet build Rosinante.sln
 
 # 3. Import assets once (registers the tracker importer)
@@ -48,14 +48,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1 -Configura
 Options: `-GodotPath`, `-SkipTracker`, `-SkipImport`, `-Test`, `-Export`, `-Windows`.
 `-Windows` and `-Export` are aliases; both refresh `build/windows/`.
 The script always builds the tracker in **Release**, because only that
-configuration refreshes `tracker/artifacts/Rosinante.Tracker.dll`.
+configuration refreshes `tracker/artifacts/Rosinante.Music.dll`.
 
 ## Tracker engine
 
-`Rosinante.Tracker` uses **LibOpenMPTSharp** exclusively for playback. This is a
+`Rosinante.Music` uses **LibOpenMPTSharp** exclusively for playback. This is a
 pure-C# port of libopenmpt; there is no in-tree playback engine or native
 dependency. The tracker build references the sibling `../libopenmpt-sharp`
-checkout and copies `LibOpenMPTSharp.dll` next to `Rosinante.Tracker.dll` in
+checkout and copies `LibOpenMPTSharp.dll` next to `Rosinante.Music.dll` in
 `tracker/artifacts`. Keep the two repositories side by side when building the
 tracker.
 

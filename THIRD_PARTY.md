@@ -2,10 +2,10 @@
 
 ## OpenMPT (engine port and test fixtures)
 
-- `tracker/Rosinante.Tracker/` is a C# translation of OpenMPT's playback core,
+- `tracker/Rosinante.Music/` is a C# translation of OpenMPT's playback core,
   pinned to `libopenmpt-0.8.10` (OpenMPT 1.32.12, rev 25840). OpenMPT is
   BSD-3-Clause; the full text is in
-  `tracker/Rosinante.Tracker/LICENSE-OPENMPT` and every ported file cites its
+  `tracker/Rosinante.Music/LICENSE-OPENMPT` and every ported file cites its
   upstream source. Since M6 the translation is the only engine on the runtime
   path.
 - `tracker/corpus/test.{mod,s3m,xm}` are copied unmodified from the same tag's

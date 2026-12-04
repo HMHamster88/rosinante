@@ -120,7 +120,7 @@ public partial class MainMenu : Control
         {
             foreach (var track in TrackLibrary.Discover())
             {
-                var module = Rosinante.Tracker.Loaders.TrackerLoader.Load(track.Song.Data);
+                var module = Rosinante.Music.Loaders.TrackerLoader.Load(track.Song.Data);
                 var counts = new System.Collections.Generic.Dictionary<string, int>();
 
                 foreach (var pattern in module.Patterns)
@@ -135,10 +135,10 @@ public partial class MainMenu : Control
                             // Speed/tempo and the format's extended command are
                             // reported with their full parameter; everything else
                             // groups by high nibble to stay short.
-                            string key = cell.Effect is Rosinante.Tracker.TrackerEffect.SetSpeed
-                                    or Rosinante.Tracker.TrackerEffect.SetTempo
-                                    or Rosinante.Tracker.TrackerEffect.ModCommandExtended
-                                    or Rosinante.Tracker.TrackerEffect.S3MCommandExtended
+                            string key = cell.Effect is Rosinante.Music.TrackerEffect.SetSpeed
+                                    or Rosinante.Music.TrackerEffect.SetTempo
+                                    or Rosinante.Music.TrackerEffect.ModCommandExtended
+                                    or Rosinante.Music.TrackerEffect.S3MCommandExtended
                                 ? $"{cell.Effect}|{cell.EffectParam:X2}"
                                 : $"{cell.Effect}|{cell.EffectParam >> 4:X}";
                             counts[key] = counts.TryGetValue(key, out int seen) ? seen + 1 : 1;
@@ -179,8 +179,8 @@ public partial class MainMenu : Control
 
                 try
                 {
-                    var module = Rosinante.Tracker.Loaders.TrackerLoader.Load(track.Song.Data);
-                    using var engine = new Rosinante.Tracker.LibOpenMPTEngine(
+                    var module = Rosinante.Music.Loaders.TrackerLoader.Load(track.Song.Data);
+                    using var engine = new Rosinante.Music.LibOpenMPTEngine(
                         module, track.Song.Data, 44100);
                     engine.SetRepeat(false);
 

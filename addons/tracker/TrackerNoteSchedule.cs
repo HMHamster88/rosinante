@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Rosinante.Tracker;
-using Rosinante.Tracker.Loaders;
-using Rosinante.Tracker.Modules;
-using Rosinante.Tracker.Playback;
+using Rosinante.Music;
+using Rosinante.Music.Loaders;
+using Rosinante.Music.Modules;
+using Rosinante.Music.Playback;
 
 namespace Rosinante.TrackerGodot;
 

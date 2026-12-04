@@ -12,8 +12,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Rosinante.Tracker\Rosinante.Tracker.csproj" />
-    <ProjectReference Include="..\..\Rosinante.Tracker.Testing\Rosinante.Tracker.Testing.csproj" />
+    <ProjectReference Include="..\..\Rosinante.Music\Rosinante.Music.csproj" />
+    <ProjectReference Include="..\..\Rosinante.Music.Testing\Rosinante.Music.Testing.csproj" />
   </ItemGroup>
 
 </Project>

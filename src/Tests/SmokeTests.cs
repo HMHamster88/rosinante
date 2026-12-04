@@ -1372,8 +1372,8 @@ public partial class SmokeTests : Node
             return;
         }
 
-        var module = Rosinante.Tracker.Loaders.TrackerLoader.Load(tracks[0].Song.Data);
-        using var engine = new Rosinante.Tracker.LibOpenMPTEngine(module, tracks[0].Song.Data, 22050);
+        var module = Rosinante.Music.Loaders.TrackerLoader.Load(tracks[0].Song.Data);
+        using var engine = new Rosinante.Music.LibOpenMPTEngine(module, tracks[0].Song.Data, 22050);
         engine.SetRepeat(false);
 
         int rows = 0;

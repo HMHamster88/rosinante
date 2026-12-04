@@ -13,7 +13,7 @@ namespace Rosinante.TrackerGodot;
 [Tool]
 public partial class TrackerSongImporter : EditorImportPlugin
 {
-    private const string ImporterName = "rosinante.tracker";
+    private const string ImporterName = "rosinante.music";
 
     public override string _GetImporterName() => ImporterName;
     public override string _GetVisibleName() => "Rosinante Tracker Song";
