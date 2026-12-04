@@ -5,7 +5,7 @@ using Rosinante.Music.Loaders;
 using Rosinante.Music.Modules;
 using Rosinante.Music.Playback;
 
-namespace Rosinante.TrackerGodot;
+namespace Rosinante.MusicGodot;
 
 /// <summary>
 /// Exact note-on times per sample slot, built from the module on demand. The

@@ -13,7 +13,7 @@ using Rosinante.Player;
 using Rosinante.Progression;
 using Rosinante.UI;
 using Rosinante.Weapons;
-using Rosinante.TrackerGodot;
+using Rosinante.MusicGodot;
 
 namespace Rosinante.Core;
 

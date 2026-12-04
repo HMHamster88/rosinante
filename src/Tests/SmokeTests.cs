@@ -11,7 +11,7 @@ using Rosinante.Hazards;
 using Rosinante.Player;
 using Rosinante.Progression;
 using Rosinante.Weapons;
-using Rosinante.TrackerGodot;
+using Rosinante.MusicGodot;
 using Rosinante.UI;
 
 namespace Rosinante.Tests;

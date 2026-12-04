@@ -1,7 +1,7 @@
 #if TOOLS
 using Godot;
 
-namespace Rosinante.TrackerGodot;
+namespace Rosinante.MusicGodot;
 
 /// <summary>
 /// Registers the module importer with the editor. .mod/.s3m/.xm files become

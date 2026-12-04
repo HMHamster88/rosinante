@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Rosinante.Core;
-using Rosinante.TrackerGodot;
+using Rosinante.MusicGodot;
 
 namespace Rosinante.UI;
 

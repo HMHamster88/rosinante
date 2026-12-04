@@ -6,7 +6,7 @@ using Rosinante.Music.Loaders;
 using Rosinante.Music.Modules;
 using Rosinante.Music.Playback;
 
-namespace Rosinante.TrackerGodot;
+namespace Rosinante.MusicGodot;
 
 /// <summary>
 /// Plays a <see cref="TrackerSong"/> through Godot's audio pipeline using the

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using Godot;
 using Rosinante.Core;
-using Rosinante.TrackerGodot;
+using Rosinante.MusicGodot;
 using Rosinante.Weapons;
 
 namespace Rosinante.UI;

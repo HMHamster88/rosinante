@@ -6,7 +6,7 @@ using Rosinante.Music.Loaders;
 using Rosinante.Music.Modules;
 using Rosinante.Music.Playback;
 
-namespace Rosinante.TrackerGodot;
+namespace Rosinante.MusicGodot;
 
 /// <summary>
 /// A tracker module (MOD / S3M / XM / IT) plus the metadata the managed engine can

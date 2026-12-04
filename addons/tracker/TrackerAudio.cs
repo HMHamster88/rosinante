@@ -1,7 +1,7 @@
 using Godot;
 using System;
 
-namespace Rosinante.TrackerGodot;
+namespace Rosinante.MusicGodot;
 
 /// <summary>
 /// PCM helpers. The managed tracker writes interleaved float stereo frames,

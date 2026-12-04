@@ -3,7 +3,7 @@ using Rosinante.Music;
 using Rosinante.Music.Modules;
 using Rosinante.Music.Tables;
 
-namespace Rosinante.TrackerGodot;
+namespace Rosinante.MusicGodot;
 
 /// <summary>
 /// Sample resolution shared by the timeline, the play counts and the note

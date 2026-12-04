@@ -3,7 +3,7 @@ using Rosinante.Music;
 using Rosinante.Music.Modules;
 using Rosinante.Music.Playback;
 
-namespace Rosinante.TrackerGodot;
+namespace Rosinante.MusicGodot;
 
 /// <summary>
 /// Offline scan of a module's first pass into a per-sample timeline. Runs once

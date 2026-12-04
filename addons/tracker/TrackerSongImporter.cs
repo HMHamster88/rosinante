@@ -3,7 +3,7 @@ using Godot;
 using System;
 using FileAccess = Godot.FileAccess;
 
-namespace Rosinante.TrackerGodot;
+namespace Rosinante.MusicGodot;
 
 /// <summary>
 /// Imports tracker modules into <see cref="TrackerSong"/> resources so they can

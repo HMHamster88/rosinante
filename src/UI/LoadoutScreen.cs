@@ -4,7 +4,7 @@ using System.Text;
 using Godot;
 using Rosinante.Core;
 using Rosinante.Core.Notes;
-using Rosinante.TrackerGodot;
+using Rosinante.MusicGodot;
 using Rosinante.Weapons;
 
 namespace Rosinante.UI;

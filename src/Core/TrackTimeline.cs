@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Rosinante.TrackerGodot;
+using Rosinante.MusicGodot;
 
 namespace Rosinante.Core;
 
