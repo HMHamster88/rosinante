@@ -310,7 +310,7 @@ public partial class TrackerPlayer : AudioStreamPlayer
 
         // Use the live module's row walk rather than the imported timeline so
         // the seek also knows the speed/tempo in effect at the target row.
-        _seekRows ??= SongLength.Rows(_module);
+        _seekRows ??= Rosinante.Tracker.Playback.SongLength.Rows(_module);
         IReadOnlyList<RowTiming> rows = _seekRows;
         if (rows.Count == 0)
         {
