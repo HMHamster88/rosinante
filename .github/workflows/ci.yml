@@ -14,14 +14,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Rosinante.Music references LibOpenMPTSharp. Defaults to
-      # HMHamster88/libopenmpt-sharp; override LIBOPENMPT_REPOSITORY in the
-      # repository variables if the library lives elsewhere. A private library
-      # also needs a LIBOPENMPT_TOKEN secret with read access.
+      # Rosinante.Music references LibOpenMPTSharp. The tag is pinned so a
+      # library push cannot break Rosinante CI; bump LIBOPENMPT_REF (or set it
+      # as a repository variable) when adopting a new library revision. A
+      # private library also needs a LIBOPENMPT_TOKEN secret with read access.
       - name: Checkout LibOpenMPTSharp
         uses: actions/checkout@v4
         with:
           repository: ${{ vars.LIBOPENMPT_REPOSITORY || 'HMHamster88/libopenmpt-sharp' }}
+          ref: ${{ vars.LIBOPENMPT_REF || 'v0.1.0' }}
           path: libopenmpt-sharp
           token: ${{ secrets.LIBOPENMPT_TOKEN || github.token }}
 
