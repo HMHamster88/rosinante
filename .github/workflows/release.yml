@@ -1,0 +1,90 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.7.2
+  # Consumed by Rosinante.Music.csproj through the environment.
+  LibOpenMPTSharpProject: ${{ github.workspace }}/libopenmpt-sharp/src/LibOpenMPTSharp/LibOpenMPTSharp.csproj
+
+jobs:
+  windows:
+    name: Windows export + GitHub Release
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout LibOpenMPTSharp
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.LIBOPENMPT_REPOSITORY || 'HMHamster88/libopenmpt-sharp' }}
+          ref: ${{ vars.LIBOPENMPT_REF || 'v0.1.0' }}
+          path: libopenmpt-sharp
+          token: ${{ secrets.LIBOPENMPT_TOKEN || github.token }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install Godot
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "godot.zip"
+          $url = "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION-stable/Godot_v$env:GODOT_VERSION-stable_mono_win64.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $env:RUNNER_TEMP -Force
+          $exe = Get-ChildItem $env:RUNNER_TEMP -Filter "*_console.exe" -Recurse |
+            Where-Object { $_.Name -like "Godot_v$env:GODOT_VERSION*" } |
+            Select-Object -First 1
+          if (-not $exe) { throw "Godot console executable not found after extraction" }
+          "GODOT_CONSOLE=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "using $($exe.FullName)"
+
+      - name: Install export templates
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "templates.zip"
+          $url = "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION-stable/Godot_v$env:GODOT_VERSION-stable_mono_export_templates.tpz"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          $extract = Join-Path $env:RUNNER_TEMP "templates"
+          Expand-Archive -Path $zip -DestinationPath $extract -Force
+          $dest = Join-Path $env:APPDATA "Godot\export_templates\$($env:GODOT_VERSION).stable.mono"
+          New-Item -ItemType Directory -Path $dest -Force | Out-Null
+          Copy-Item (Join-Path $extract "templates\*") $dest -Recurse -Force
+          Write-Host "templates -> $dest"
+
+      - name: Build, test and export
+        shell: pwsh
+        run: ./tools/build.ps1 -Configuration Release -Windows -Test
+
+      - name: Package Windows build
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $zip = "Rosinante-$tag-windows.zip"
+          Get-ChildItem build/windows -Filter *.TMP -File -ErrorAction SilentlyContinue | Remove-Item -Force
+          Compress-Archive -Path "build/windows/*" -DestinationPath $zip -Force
+          "RELEASE_ZIP=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "packaged $zip"
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $repo = "${{ github.repository }}"
+          $zip = "${{ env.RELEASE_ZIP }}"
+          gh release view $tag --repo $repo 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip --repo $repo --clobber
+          } else {
+            gh release create $tag --repo $repo --title "Rosinante $tag" --generate-notes --verify-tag $zip
+          }
