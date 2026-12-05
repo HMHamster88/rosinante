@@ -1,3 +1,7 @@
 # Godot import metadata is rewritten on every import; keep it LF so a Windows
 # checkout does not mark it dirty (and trigger a reimport) on every run.
 *.import text eol=lf
+
+# The track manifest is generated with LF line endings by
+# tools/update_track_manifest.ps1; keep checkouts stable on Windows.
+assets/music/tracks.txt text eol=lf
