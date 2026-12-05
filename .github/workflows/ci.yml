@@ -37,18 +37,20 @@ jobs:
         shell: pwsh
         run: |
           ./tools/update_track_manifest.ps1
-          if (-not (git diff --exit-code -- assets/music/tracks.txt)) {
+          git diff --quiet -- assets/music/tracks.txt
+          if ($LASTEXITCODE -ne 0) {
             throw "assets/music/tracks.txt is stale; run tools/update_track_manifest.ps1"
           }
+          Write-Host "track manifest is up to date"
 
       - name: Test module is reproducible
         shell: pwsh
         run: |
-          if (git diff --exit-code -- tests/music/rosinante_test.mod) {
-            Write-Host "test module matches the generator"
-          } else {
+          git diff --quiet -- tests/music/rosinante_test.mod
+          if ($LASTEXITCODE -ne 0) {
             throw "tools/make_test_mod.ps1 output differs from the committed module"
           }
+          Write-Host "test module matches the generator"
 
       - name: Build tracker
         run: >
