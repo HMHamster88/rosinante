@@ -13,6 +13,9 @@
     <!-- tracker/ is a standalone solution; the game only consumes its DLL. -->
     <Compile Remove="tracker\**\*.cs" />
     <Compile Remove="tools\**\*.cs" />
+    <!-- CI checks out the sibling library inside the workspace; it is consumed
+         as a DLL, never compiled into the game. -->
+    <Compile Remove="libopenmpt-sharp\**\*.cs" />
   </ItemGroup>
 
   <ItemGroup>
