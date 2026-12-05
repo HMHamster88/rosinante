@@ -10,12 +10,16 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <IsPackable>false</IsPackable>
+
+    <!-- Local default: the sibling checkout. CI overrides this property with
+         the path of its own libopenmpt-sharp checkout. -->
+    <LibOpenMPTSharpProject Condition="'$(LibOpenMPTSharpProject)' == ''">$(MSBuildThisFileDirectory)..\..\..\libopenmpt-sharp\src\LibOpenMPTSharp\LibOpenMPTSharp.csproj</LibOpenMPTSharpProject>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- The only playback engine. Pattern/timeline metadata still comes from
          the in-tree loaders; audio comes from LibOpenMPTSharp. -->
-    <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\..\libopenmpt-sharp\src\LibOpenMPTSharp\LibOpenMPTSharp.csproj" />
+    <ProjectReference Include="$(LibOpenMPTSharpProject)" />
   </ItemGroup>
 
   <Target Name="CopyTrackerArtifact" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
